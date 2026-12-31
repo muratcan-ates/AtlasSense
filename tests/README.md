@@ -39,6 +39,14 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.13 · Yeniden eğitilmiş sokak modeli
+
+1. **Canlı tanıma** altında **Mobil 0.13 · Sokak** seçin. İlk işlem 500 ms’yi geçerse ek tarama atlanmalı. AR’de ek tarama hiç çalışmamalı. Durdurulan kareyi açınca model seçimi korunmalı.
+2. **Kamerasız hız testi** ile önce 0.13, ardından 0.12 için ölçüm yapın. Her iki model için ayrı süreler ve ek bölge sayıları görünmeli. İzin istemeden ve kullanıcı fotoğraflarına erişmeden tamamlanmalı.
+3. **Kamera ve fotoğraf** altında aynı fotoğrafta iki koniyi etiketleyin. **Mobil 0.13 ve Mobil 0.12** karşılaştırmasında ortak, tek modele özgü ve kaçan etiket sayılarının toplamı iki olmalı. İki model aynı sayıda farklı nesne bulduğunda bunun metinden anlaşılabildiğini denetleyin. Bir kutuyu değiştirince eski sonuçlar silinmeli.
+4. [Yerel saha aracı](../ml/field-set.md) ile etiketli görüntüleri karşılaştırın. Tanımlı bir türde boş kutu listesi negatif örnektir. Kontrol edilmeyen türler yanlış işaret üretmemeli. Özgün adlar ve konum bilgileri raporda yer almamalı.
+5. [Model kartındaki](../ml/README.md#kendi-fotoğrafların-ve-yeniden-üretim) dört komutla doğrulama, bağımsız tutulan fotoğraflar, tarayıcı ve beş karelik kaydırma deneyini çalıştırın. İmza ve eşik testleri seçim raporunu tarayıcı ve Python ayarlarıyla karşılaştırır. Süreler donanıma ve yüke göre değişebilir.
+
 ### 0.12 · Seçici tarama ve kutu incelemesi
 
 1. **Canlı tanıma** ekranında isteğe bağlı sokak modelini açıp **Mobil 0.12 · Seçici tarama** seçin. Normal kamerada ilk geçiş en çok 500 ms sürdüğünde bir koni sinyali varsa tek bölge taranabilir. 3B AR akışında aynı dokunun ikinci kez okunmadığını kontrol edin.

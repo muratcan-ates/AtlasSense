@@ -93,6 +93,8 @@ def export(args):
     args.report.parent.mkdir(exist_ok=True, parents=True)
     encoded = base64.b64encode(weights).decode("ascii")
     version = "0.10" if "context_views" in info else ("0.9" if "teacher" in info else "0.8")
+    if "street_views" in info:
+        version = "0.13"
     args.weights.write_text(
         f"// AtlasSense Mobile {version}. Trained head CC BY-SA 4.0. See ml/README.md for credits.\n"
         f"export const mobileSide={args.side}\n"

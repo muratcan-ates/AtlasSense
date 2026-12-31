@@ -146,3 +146,32 @@ test('selective device timing distinguishes a skipped window from a failed windo
     }
   }
 })
+
+test('street13 counts completed selective crops, excludes warmup and rejects an incomplete scan',async()=>{
+  for(const fail of [false,true]){
+    const button={},status={},history=[]
+    let calls=0
+    const model={
+      async detect(_,options){
+        assert.equal(options.photo,true)
+        calls++
+        this.lastFocus=calls%2?{scanned:1,reason:'scanned'}:{scanned:0,reason:'none'}
+        if(fail&&calls===11)this.lastFocus={scanned:0,reason:'failed'}
+        return []
+      },
+      dispose(){history.push('closed')}
+    }
+    mobileTiming(button,status,{mode:()=> 'street13',source:async()=>({width:44,height:44}),
+      open:async mode=>{history.push(mode);return model},pause:async()=>{},
+      clock:()=>0,measured:(mode,name,ms)=>history.push([mode,name,ms])})
+    await button.onclick()
+    assert.equal(calls,11)
+    if(fail){
+      assert.deepEqual(history,['street13','closed'])
+      assert.match(status.textContent,/yapılamadı/)
+    }else{
+      assert.deepEqual(history,['street13',['street13','Mobil 0.13',0],'closed'])
+      assert.match(status.textContent,/Mobil 0\.13 .*10 denemenin 5 tanesinde/)
+    }
+  }
+})

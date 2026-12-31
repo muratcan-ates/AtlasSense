@@ -1,4 +1,4 @@
-import {completePhotoScan,openMobile} from './mobile-options.mjs'
+import {completePhotoScan,mobileNames,openMobile,selectiveMode,usesMobileFocus} from './mobile-options.mjs'
 import {reserveModelSlot} from './model-slot.mjs'
 
 // A voluntary check on the user's own device, with a built-in synthetic image.
@@ -43,7 +43,7 @@ export function mobileTiming(button,status,{source=prepare,open=openMobile,clock
       run.model=await open(run.mode)
       if(active!==run)return
       status.textContent='Örnek görüntü işleniyor…'
-      const options=['cones','adaptive'].includes(run.mode)?{photo:true}:{}
+      const options=usesMobileFocus(run.mode)?{photo:true}:{}
       await run.model.detect(run.canvas,options)
       const times=[]
       let predictions,scanned=0
@@ -56,19 +56,19 @@ export function mobileTiming(button,status,{source=prepare,open=openMobile,clock
         times.push(clock()-start)
         const info=run.model.lastFocus
         if(!completePhotoScan(run.mode,info))throw Error('Eksik yakın tarama')
-        if(run.mode==='adaptive')scanned+=info.scanned
+        if(selectiveMode(run.mode))scanned+=info.scanned
       }
       if(!times.every(t=>Number.isFinite(t)&&t>=0))throw Error('Zaman ölçülemedi.')
       if(active!==run)return
       times.sort((a,b)=>a-b)
       const ms=Math.round((times[4]+times[5])/2)
-      const name=run.mode==='adaptive'?'Mobil 0.12':run.mode==='cones'?'Mobil 0.11':run.mode==='compact'?'Mobil 0.10':'AtlasSense Mobil 0.9'
+      const name=(run.mode==='mobile'?'AtlasSense ':'')+mobileNames[run.mode]
       result=name+' · 10 denemede ortanca süre '+ms+' ms. En yavaş deneme '+Math.round(times[9])+' ms.'
-      if(run.mode==='adaptive')result+=' 10 denemenin '+scanned+' tanesinde yakın tarama yapıldı.'
+      if(selectiveMode(run.mode))result+=' 10 denemenin '+scanned+' tanesinde yakın tarama yapıldı.'
       measured(run.mode,name,ms)
       // Rendering happens outside of the timing interval. Use only the last
       // result, never the sum of ten repetitions of the same scene.
-      try{onSample(run.canvas,predictions)}catch{result+=' Örnek karşılaştırması açılamadı.'}
+      try{onSample(run.canvas,predictions,run.mode)}catch{result+=' Örnek karşılaştırması açılamadı.'}
     }catch{
       result='Ölçüm yapılamadı. Bağlantıyı ve tarayıcı desteğini kontrol et.'
     }finally{

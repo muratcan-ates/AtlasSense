@@ -1,8 +1,15 @@
+export const mobileNames=Object.freeze({
+  mobile:'Mobil 0.9',compact:'Mobil 0.10',cones:'Mobil 0.11',adaptive:'Mobil 0.12',street13:'Mobil 0.13'
+})
+export const selectiveMode=mode=>mode==='adaptive'||mode==='street13'
+export const usesMobileFocus=mode=>mode==='cones'||selectiveMode(mode)
+
 // Only import the model runtime after an explicit selection. The live
 // camera, photo comparison and timing panel must select the same graph.
 export async function openMobile(mode,progress){
   const api=await import('./mobile-detector.mjs')
   switch(mode){
+    case 'street13':return api.loadStreet13Detector(progress)
     case 'adaptive':return api.loadAdaptiveDetector(progress)
     case 'cones':return api.loadConeDetector(progress)
     case 'compact':return api.loadCompactDetector(progress)
@@ -15,7 +22,7 @@ export async function openMobile(mode,progress){
 // selective scan, but a failed crop must not be scored as a fast scan.
 export function completePhotoScan(mode,info){
   if(mode==='cones')return info?.scanned===2
-  if(mode==='adaptive')return (info?.scanned===0&&info.reason==='none')||
+  if(selectiveMode(mode))return (info?.scanned===0&&info.reason==='none')||
     (info?.scanned===1&&info.reason==='scanned')
   return true
 }

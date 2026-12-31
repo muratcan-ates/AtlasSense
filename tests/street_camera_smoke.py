@@ -46,8 +46,9 @@ STREET = """
 probe.imports++
 async function open(mode){
   probe.opened.push(mode)
+  const selective=mode==='adaptive'||mode==='street13'
   return {
-    name:mode==='adaptive'?'AtlasSense Mobil 0.12':mode==='cones'?'AtlasSense Mobil 0.11':
+    name:mode==='street13'?'AtlasSense Mobil 0.13':mode==='adaptive'?'AtlasSense Mobil 0.12':mode==='cones'?'AtlasSense Mobil 0.11':
       mode==='mobile'?'AtlasSense Mobil':'AtlasSense',
     dispose(){probe.closed++},
     async detect(canvas,options){
@@ -55,7 +56,7 @@ async function open(mode){
       if(mode==='detail')this.lastFocus={areas:[[.2,.4,.2]],scanned:1,reason:'scanned'}
       if(mode==='cones' && (options.photo||options.focus))
         this.lastFocus={areas:[[0,.3,.5],[.5,.3,.5]],scanned:2,reason:'scanned'}
-      if(mode==='adaptive' && (options.photo||options.focus))
+      if(selective && (options.photo||options.focus))
         this.lastFocus=probe.noRegion?{areas:[],scanned:0,reason:'none'}:
           {areas:[[.25,.3,.5]],scanned:1,reason:'scanned'}
       probe.mode=options
@@ -63,7 +64,7 @@ async function open(mode){
       if(canvas!==probe.frame)throw Error('Expected the same input as the primary model')
       probe.frames.push([canvas.width,canvas.height])
       return [
-        (mode==='cones'||mode==='adaptive') && options.focus ?
+        (mode==='cones'||selective) && options.focus ?
           {label:'traffic cone',score:.71,box:[.42,.4,.04,.08]} :
           {label:'traffic cone',score:.96,box:[.42,.4,.16,.20]},
         {label:'trash can',score:.93,box:[.20,.4,.16,.30]},
@@ -266,7 +267,8 @@ def freeze_mobile(page, model):
     expect(confirm).not_to_be_checked()
     page.check('#streetLive')
     expect(confirm).to_be_enabled()
-    zoom = model in ('cones', 'adaptive')
+    selective = model in ('adaptive', 'street13')
+    zoom = model == 'cones' or selective
     if zoom:
         confirm.check()
         page.evaluate('probe.hold=true')
@@ -276,8 +278,9 @@ def freeze_mobile(page, model):
     assert page.evaluate('probe.opened') == [model]
     assert not page.evaluate('probe.mode.photo')
     assert page.evaluate('probe.mode.focus') == zoom
-    if model == 'adaptive':
-        expect(page.locator('#scanTiming')).to_contain_text('AtlasSense Mobil 0.12')
+    if selective:
+        version = '0.13' if model == 'street13' else '0.12'
+        expect(page.locator('#scanTiming')).to_contain_text('AtlasSense Mobil '+version)
     if zoom:
         expect(confirm).to_be_disabled()
         expect(page.locator('#scanTiming')).to_contain_text('Koni için yakın tarama')
@@ -286,7 +289,7 @@ def freeze_mobile(page, model):
         page.wait_for_function('Boolean(probe.next)')
         page.evaluate('probe.hold=false;probe.next()')
         check_layers(page.locator('#scanList li'))
-    if model == 'adaptive':
+    if selective:
         # The camera still requests selective zoom when no crop qualifies.
         page.evaluate('probe.noRegion=true')
         expect(page.locator('#scanTiming')).to_contain_text('Yalnız tam kare')
@@ -302,7 +305,7 @@ def freeze_mobile(page, model):
     assert page.evaluate('probe.opened') == [model, model]
     assert page.evaluate('probe.mode.photo && !probe.mode.focus')
     if zoom:
-        centres = ['Merkez soldan %50, yukarıdan %55.'] if model == 'adaptive' else [
+        centres = ['Merkez soldan %50, yukarıdan %55.'] if selective else [
             'Merkez soldan %25, yukarıdan %55.', 'Merkez soldan %75, yukarıdan %55.']
         expect(page.locator('#focusTitle')).to_contain_text(f'Yakın tarama bölgeleri ({len(centres)})')
         page.click('#focusTitle')
@@ -310,7 +313,7 @@ def freeze_mobile(page, model):
         expect(page.locator('#image')).to_have_attribute('aria-label', re.compile('Kesik çizgiler'))
     else:
         expect(page.locator('#focusAreas')).to_be_hidden()
-    if model == 'adaptive':
+    if selective:
         # A full-frame result must clear the previous crop on reanalysis.
         page.evaluate('probe.noRegion=true')
         page.click('#detect')
@@ -333,7 +336,8 @@ def check(page):
                          ('mobile-detector.mjs', STREET+"export const loadMobileDetector=()=>open('mobile');"
                           "export const loadCompactDetector=()=>open('compact');"
                           "export const loadConeDetector=()=>open('cones');"
-                          "export const loadAdaptiveDetector=()=>open('adaptive')")]:
+                          "export const loadAdaptiveDetector=()=>open('adaptive');"
+                          "export const loadStreet13Detector=()=>open('street13')")]:
         page.route('http://localhost/' + path, javascript(module))
     page.add_init_script(CAMERA)
     page.add_init_script(XR_DEVICE)
@@ -344,11 +348,11 @@ def check(page):
     photo(page)
     xr(page, 'detail')
     assert page.evaluate('probe.opened') == ['mobile', 'detail', 'detail', 'mobile', 'detail']
-    for mode in ('mobile', 'compact', 'cones', 'adaptive'):
+    for mode in ('mobile', 'compact', 'cones', 'adaptive', 'street13'):
         page.reload()
         xr(page, mode)
         assert page.evaluate('probe.opened') == [mode]
-    for mode in ('compact', 'cones', 'adaptive'):
+    for mode in ('compact', 'cones', 'adaptive', 'street13'):
         page.reload()
         freeze_mobile(page, mode)
 

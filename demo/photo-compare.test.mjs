@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {compareReviewed} from './sample-check.mjs'
-import {inspectRegion,photoComparison,positionText} from './photo-compare.mjs'
+import {comparisonSummary,inspectRegion,photoComparison,photoProfiles,positionText} from './photo-compare.mjs'
 
 const cone={label:'traffic cone',box:[.2,.3,.1,.2]}
 const data={reviewed:['traffic cone','storefront'],boxes:[cone]}
@@ -22,6 +22,39 @@ test('photo scoring counts explicit negatives, excludes unreviewed classes and m
   ])
   assert.deepEqual(counts(compareReviewed([],data)),[[0,0,1],[0,0,0]])
   assert.equal(data.boxes[0].label,'traffic cone')
+})
+
+test('equal hit counts reveal different cones without counting unreviewed objects',()=>{
+  const at=x=>({...detected,box:[x,.3,.1,.2]})
+  const labels={reviewed:['traffic cone'],boxes:[cone,sign,at(.4),at(.6),at(.8)]}
+  const before=structuredClone(labels)
+  const a=compareReviewed([at(.4),at(.21),detected,sign],labels)
+  const b=compareReviewed([detected,at(.6),sign],labels)
+  assert.deepEqual(a.matched,new Set([0,2]))
+  assert.deepEqual(b.matched,new Set([0,3]))
+  assert.deepEqual(labels,before)
+  assert.equal(comparisonSummary([a,b],['Mobil 0.13','Mobil 0.12']),
+    'Seçilen türlerdeki 4 etiketten 1 tanesini iki model de buldu, 1 tanesini ikisi de kaçırdı. '+
+    '1 etiketi yalnızca Mobil 0.13, 1 etiketi yalnızca Mobil 0.12 buldu. '+
+    'Mobil 0.13 ile 1, Mobil 0.12 ile 0 yanlış işaret oluştu.')
+})
+
+test('overlapping boxes of different classes remain distinct across model reports',()=>{
+  const labels={...data,boxes:[sign,cone]}
+  const results=[[sign,detected],[sign]].map(found=>compareReviewed(found,labels))
+  assert.deepEqual(results[0].matched,new Set([0,1]))
+  assert.deepEqual(results[1].matched,new Set([0]))
+  assert.match(comparisonSummary(results,['A','B']),
+    /2 etiketten 1 tanesini iki model de buldu, 0 tanesini ikisi de kaçırdı. 1 etiketi yalnızca A, 0 etiketi yalnızca B buldu/)
+})
+
+test('a reviewed negative reports false positives only, even with boxes outside the review',()=>{
+  for(const boxes of [[],[sign]]){
+    const labels={reviewed:['traffic cone'],boxes}
+    const results=[[sign],[sign,detected,detected]].map(found=>compareReviewed(found,labels))
+    assert.equal(comparisonSummary(results,['A','B']),
+      'Seçilen türlerde etiket yok. Yalnızca yanlış işaretler sayıldı. A ile 0, B ile 2 yanlış işaret oluştu.')
+  }
 })
 
 test('both models see the same photograph sequentially, without using one prediction as truth',async()=>{
@@ -182,4 +215,30 @@ test('photo magnification keeps the full selected box within the frame, includin
     assert.ok(x>=u&&y>=v&&x+w<=u+s+1e-9&&y+h<=v+s+1e-9)
   }
   assert.equal(inspectRegion([0,0,1,.5]),null)
+})
+
+test('street13 comparison requires both selective scans and releases each graph in order',async()=>{
+  const id='street13-adaptive',photo={}
+  assert.equal(new Map(photoProfiles()).get(id),'Mobil 0.13 ve Mobil 0.12')
+  for(const failure of ['street13','adaptive',null]){
+    const history=[],published=[]
+    const runner=photoComparison({
+      async load(mode){
+        history.push(mode)
+        const lastFocus=mode===failure?{scanned:0,reason:'budget'}:
+          mode==='street13'?{scanned:1,reason:'scanned'}:{scanned:0,reason:'none'}
+        return {lastFocus,detect(frame,options){
+          assert.equal(frame,photo)
+          assert.equal(options.photo,true)
+          return mode==='street13'?[detected]:[]
+        },dispose:()=>history.push('closed')}
+      },
+      notify(){},report:(results,mode)=>published.push([mode,results.map(counts)])
+    })
+    await runner.run(photo,data,id)
+    const expected=['street13','closed']
+    if(failure!=='street13')expected.push('adaptive','closed')
+    assert.deepEqual(history,expected)
+    assert.deepEqual(published,failure?[]:[[id,[[[1,0,0],[0,0,0]],[[0,0,1],[0,0,0]]]]])
+  }
 })

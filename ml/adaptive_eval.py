@@ -26,14 +26,15 @@ def describe_crops(crops):
     return dict(skipped=frequencies[None], **summary)
 
 
-def propose(raw):
+def propose(raw, *, grid=48, hint=POLICY["hint"]):
     """Score three overlapping half-width regions. Prefer the centre on a tie."""
-    hint = POLICY["hint"]
+    if grid not in (32, 40, 48) or raw.shape != (grid, grid, 4, 5):
+        raise ValueError("Unexpected grid")
     gate = log(hint/(1-hint))
     stripes = [0.] * 4
-    for y in range(14, 38):
-        for x in range(48):
-            stripes[x//12] += max(0., float(raw[y, x, 0, 0])-gate)
+    for y in range(round(.3*grid), round(.8*grid)):
+        for x in range(grid):
+            stripes[4*x//grid] += max(0., float(raw[y, x, 0, 0])-gate)
     mass = [a+b for a, b in zip(stripes, stripes[1:])]
     best = max((1, 0, 2), key=mass.__getitem__)
     return (best/4, *WINDOW) if mass[best] else None
@@ -48,10 +49,10 @@ def keep_landmark(p, votes, grid):
     return True
 
 
-def refine(full, extra):
+def refine(full, extra, policy=POLICY):
     """Only adjust a full-frame cone once, preserving its score and identity."""
-    extra = sorted((p for p in extra if p["score"] >= POLICY["threshold"]), key=lambda p: -p["score"])
-    selected = merge(full, extra, POLICY["threshold"], POLICY["cuts"])
+    extra = sorted((p for p in extra if p["score"] >= policy["threshold"]), key=lambda p: -p["score"])
+    selected = merge(full, extra, policy["threshold"], policy["cuts"])
     used = set()
     for i, p in enumerate(full):
         if p["label"] != CONE:

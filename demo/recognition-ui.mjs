@@ -1,4 +1,5 @@
 import {renderSample} from './sample-check.mjs'
+import {mobileNames} from './mobile-options.mjs'
 import {mobileTiming} from './mobile-timing.mjs'
 import {localModels} from './live-models.mjs'
 import {StreetTemporal} from './street-temporal.mjs'
@@ -18,14 +19,16 @@ export function recognitionUI(startXR,inspectFrame){
     mode:()=>by('timeMode').value,
     measured(mode,name,ms){
       text(mode+'Time',name+' · '+ms+' ms')
-      hide('timeHistory',['compactTime','mobileTime','conesTime','adaptiveTime'].filter(id=>by(id).textContent).length<2)
+      hide('timeHistory',Object.keys(mobileNames).filter(key=>by(key+'Time').textContent).length<2)
     },
     reset(){
       hide('sampleResults',true)
       by('sampleReview').replaceChildren()
     },
-    onSample(source,predictions){
-      renderSample(by('sampleReview'),source,predictions)
+    onSample(source,predictions,mode){
+      const {tp,fp,fn}=renderSample(by('sampleReview'),source,predictions)
+      const id=mode+'Time'
+      text(id,by(id).textContent+' · '+tp+' doğru, '+fp+' yanlış, '+fn+' kaçan')
       hide('sampleResults',false)
     }
   })

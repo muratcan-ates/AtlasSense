@@ -3,10 +3,11 @@
 const base='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.2/dist/'
 const moduleURL=base+'ort.wasm.min.mjs'
 
-async function runtime(compact){
+async function runtime(variant){
   const [ort,weights,{decodeMobile}]=await Promise.all([
     import(moduleURL),
-    compact?import('./compact-weights.mjs'):import('./mobile-weights.mjs'),
+    variant==='street13'?import('./street13-weights.mjs'):
+      variant==='compact'?import('./compact-weights.mjs'):import('./mobile-weights.mjs'),
     import('./mobile-head.mjs')
   ])
   return {ort,...weights,decodeMobile}
@@ -19,10 +20,12 @@ function unpack(encoded){
   return model
 }
 
-async function openModel(getRuntime,require384){
+async function openModel(getRuntime,expected){
   // The v0.8 module has no size field. Each session owns its own shape.
   const {ort,mobileWeights,mobileCuts,mobileSide:side=256,decodeMobile}=await getRuntime()
-  if(![256,320,384].includes(side)||(require384&&side!==384))throw Error('Geçersiz mobil model boyutu.')
+  if(![256,320,384].includes(side)||(expected&&side!==expected.side))throw Error('Geçersiz mobil model boyutu.')
+  if(expected?.cuts && (mobileCuts?.length!==4 || expected.cuts.some((t,i)=>mobileCuts[i]!==t)))
+    throw Error('Mobil model eşikleri uyuşmuyor.')
   const grid=side/8
   ort.env.logLevel='error'
   ort.env.wasm.numThreads=1
@@ -78,20 +81,20 @@ function snapshot(ctx,source,side,rgb,[x,y,size]=[0,0,1]){
   }
 }
 
-export function loadMobileDetector(progress=()=>{},getRuntime=()=>runtime(false)){
+export function loadMobileDetector(progress=()=>{},getRuntime=()=>runtime()){
   return load('AtlasSense Mobil',progress,getRuntime)
 }
 
-export function loadCompactDetector(progress=()=>{},getRuntime=()=>runtime(true)){
+export function loadCompactDetector(progress=()=>{},getRuntime=()=>runtime('compact')){
   return load('AtlasSense Mobil 0.10',progress,getRuntime)
 }
 
-export async function loadConeDetector(progress=()=>{},getRuntime=()=>runtime(false)){
+export async function loadConeDetector(progress=()=>{},getRuntime=()=>runtime()){
   const {scanMobileCones}=await import('./mobile-cones.mjs')
   return load('AtlasSense Mobil 0.11',progress,getRuntime,scanMobileCones)
 }
 
-export async function loadAdaptiveDetector(progress=()=>{},getRuntime=()=>runtime(false)){
+export async function loadAdaptiveDetector(progress=()=>{},getRuntime=()=>runtime()){
   const [{scanAdaptive,planAdaptive},{adaptiveCuts,keepLandmark}]=await Promise.all([
     import('./adaptive-focus.mjs'),import('./mobile-head.mjs')
   ])
@@ -100,12 +103,17 @@ export async function loadAdaptiveDetector(progress=()=>{},getRuntime=()=>runtim
   }))
 }
 
-async function load(name,progress,getRuntime,refine,prepare){
+export async function loadStreet13Detector(progress=()=>{},getRuntime=()=>runtime('street13')){
+  const {street13Policy,prepareStreet13,scanStreet13}=await import('./street13.mjs')
+  return load('AtlasSense Mobil 0.13',progress,getRuntime,scanStreet13,prepareStreet13,street13Policy)
+}
+
+async function load(name,progress,getRuntime,refine,prepare,expected=refine?{side:384}:null){
   const canvas=document.createElement('canvas')
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
   if(!ctx)throw Error('Görüntü işlenemedi.')
   progress(name+' yükleniyor…')
-  const {session,Tensor,side,grid,decode,decodeMobile}=await openModel(getRuntime,!!refine).catch(cause=>{
+  const {session,Tensor,side,grid,decode,decodeMobile}=await openModel(getRuntime,expected).catch(cause=>{
     throw Error(name+' yüklenemedi.',{cause})
   })
 

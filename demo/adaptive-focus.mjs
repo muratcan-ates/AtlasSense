@@ -3,15 +3,14 @@ import {overlap} from './street-head.mjs'
 
 export const adaptiveFocusPolicy=Object.freeze({hint:.60,threshold:.72,budget:500})
 
-// The 384px model emits four groups of five values per cell. Only the
+// Each model emits four groups of five values per cell. Only the
 // first logit (traffic cone) may schedule a crop. It never creates a box.
-export function planAdaptive(raw){
-  if(!(raw instanceof Float32Array)||raw.length!==48*48*4*5)throw Error('Koni tarama verisi geçersiz.')
-  const {hint}=adaptiveFocusPolicy
+export function planAdaptive(raw,grid=48,hint=adaptiveFocusPolicy.hint){
+  if(![32,40,48].includes(grid)||!(raw instanceof Float32Array)||raw.length!==grid*grid*4*5)throw Error('Koni tarama verisi geçersiz.')
   const gate=Math.log(hint/(1-hint)),stripes=[0,0,0,0]
-  for(let y=14;y<38;y++)for(let x=0;x<48;x++){
-    const z=raw[(y*48+x)*20]
-    if(Number.isFinite(z)&&z>gate)stripes[Math.floor(x/12)]+=z-gate
+  for(let y=Math.round(.3*grid);y<Math.round(.8*grid);y++)for(let x=0;x<grid;x++){
+    const z=raw[(y*grid+x)*20]
+    if(Number.isFinite(z)&&z>gate)stripes[Math.floor(4*x/grid)]+=z-gate
   }
   // Pairs of adjacent stripes cover the left, middle and right half.
   // On ties prefer the middle, then the left.
@@ -46,14 +45,14 @@ function combine(full,extra){
   return items
 }
 
-export async function scanAdaptive({full,proposal,photo,focus,started,clock,closed,read}){
+export async function scanAdaptive({full,proposal,photo,focus,started,clock,closed,read},policy=adaptiveFocusPolicy){
   if(closed())return {items:[],info:null}
   if(!photo&&!focus)return {items:full,info:null}
   const skip=reason=>({items:full,info:{areas:[],scanned:0,reason}})
   if(!proposal)return skip('none')
   if(!photo){
     const elapsed=clock()-started
-    if(!Number.isFinite(elapsed)||elapsed<0||elapsed>adaptiveFocusPolicy.budget)return skip('budget')
+    if(!Number.isFinite(elapsed)||elapsed<0||elapsed>policy.budget)return skip('budget')
   }
   let found
   try{
@@ -63,6 +62,6 @@ export async function scanAdaptive({full,proposal,photo,focus,started,clock,clos
   }
   if(closed())return {items:[],info:null}
   if(!Array.isArray(found))return skip('failed')
-  const extra=projectCones(found,proposal,adaptiveFocusPolicy.threshold)
+  const extra=projectCones(found,proposal,policy.threshold)
   return {items:combine(full,extra),info:{areas:[proposal],scanned:1,reason:'scanned'}}
 }

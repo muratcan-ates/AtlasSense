@@ -1,4 +1,4 @@
-"""Replay v0.12 on simulated movement and compare against the same v0.11 sequences.
+"""Replay v0.12 or --street13 on identical simulated motion from held-out stills.
 
 Use the unmodified JS frame gate. Count distinct annotated objects as well as
 repeated frame-local detections. This is a still-image experiment without depth.
@@ -11,12 +11,14 @@ import subprocess
 from PIL import Image
 
 from obstacle_sequences import CROPS, INTERVAL_MS, ROOT, summarize
-from adaptive_eval import POLICY, describe_crops, keep_landmark, propose, refine
+from adaptive_eval import POLICY, describe_crops
 from compact_eval import external_rows
-from cone_eval import detector, project
+from cone_eval import detector
+from distill_eval import model
 from features import LABELS
-from mobile_eval import HERE, TEST_SHA, held_out
-from mobile_metrics import decode
+from mobile_eval import HERE, TEST_SHA, held_out, signature
+from street13_eval import baseline, detector as street_detector
+from street13_policy import POLICY as STREET_POLICY, predict
 
 REPLAY = """
 import {readFileSync} from 'node:fs'
@@ -30,7 +32,7 @@ console.log(JSON.stringify(results))
 """
 
 
-def simulate(row, infer):
+def simulate(row, infer, street_meta=None):
     with Image.open(row["path"]) as im:
         image = im.convert("RGB")
     w, h = image.size
@@ -40,41 +42,54 @@ def simulate(row, infer):
     for x, y, dx, dy in CROPS:
         bounds = (x*w, y*h, min(w, (x+dx)*w), min(h, (y+dy)*h))
         still = image.resize((a, b), Image.Resampling.BILINEAR, box=bounds)
-        raw = infer(still, return_raw=True)
-        items = decode(raw, POLICY["cuts"], 48, accept=keep_landmark)
-        region = propose(raw)
+        if street_meta is None:
+            items, region = baseline(still, infer)
+        else:
+            items, region = predict(still, infer, street_meta)
         regions.append(region)
-        if region:
-            u, v, s = region
-            area = (u*a, v*b, (u+s)*a, (v+s)*b)
-            items = refine(items, project(infer(still, area), u, v, s))
         frames.append(items)
     return dict(width=a, height=b, frames=frames), regions
 
 
 def run(args):
     dest = args.output.resolve()
-    if dest.parent == HERE and dest.name != "adaptive-sequences.json":
+    street = getattr(args, "street13", False)
+    expected = "street13-sequences.json" if street else "adaptive-sequences.json"
+    if dest.parent == HERE and dest.name != expected:
         raise ValueError("Use a new path under ml/work")
     groups = held_out([args.objects, args.facades, args.turkiye, args.cones])
     groups["external"] = list(external_rows(args.external))
     if len({r["digest"] for group in groups.values() for r in group}) != sum(map(len, groups.values())):
         raise ValueError("Repeated image")
-    infer, meta = detector()
+    external_sha = signature(groups["external"])
+    if external_sha != json.loads((HERE/"cone-test.json").read_text())["external_sha256"]:
+        raise ValueError("External split changed")
     archive = json.loads((HERE/"temporal-obstacles.json").read_text())
     if (archive["test_sha256"] != TEST_SHA["LVIS v1"] or archive["interval_ms"] != INTERVAL_MS
             or archive["pan_zoom_crops_xywh"] != [list(c) for c in CROPS]):
         raise ValueError("v0.11 protocol differs")
+    if street:
+        previous = json.loads((HERE/"adaptive-sequences.json").read_text(encoding="utf-8"))
+        if (previous["test_sha256"] != TEST_SHA or previous["external_sha256"] != external_sha
+                or previous["pan_zoom_crops_xywh"] != archive["pan_zoom_crops_xywh"]
+                or previous["interval_ms"] != INTERVAL_MS or previous["policy"] != POLICY):
+            raise ValueError("v0.12 sequence protocol differs")
+        blob, meta = model(ROOT/"demo/street13-weights.mjs")
+        if meta["onnx_sha256"] == previous["model"]["onnx_sha256"]:
+            raise ValueError("Expected a distinct trained graph")
+        infer = street_detector(blob, meta)
+    else:
+        infer, meta = detector()
     report = dict(
         scope="Five views of each held-out still. No real motion, speed budget, base detector, depth, AR or map.",
         input="Bilinear resize to at most 640 px on the long edge, then ONNX size.",
         gate="Shipped JS. Storefront repetition and optional weak small obstacle confirmation. No entrance gate.",
         metric="Per-frame IoU >= 0.5, reviewed labels. Seen counts each original annotation at most once per still.",
         tracks="Lost, gained and first_hit_delayed compare filtered with raw, not different models.",
-        test_sha256=TEST_SHA, external_sha256=json.loads((HERE/"cone-test.json").read_text())["external_sha256"],
-        interval_ms=INTERVAL_MS, pan_zoom_crops_xywh=CROPS, model=meta, policy=POLICY)
+        test_sha256=TEST_SHA, external_sha256=external_sha,
+        interval_ms=INTERVAL_MS, pan_zoom_crops_xywh=CROPS, model=meta, policy=STREET_POLICY if street else POLICY)
     for name, rows in groups.items():
-        frames, areas = zip(*(simulate(row, infer) for row in rows))
+        frames, areas = zip(*(simulate(row, infer, meta if street else None) for row in rows))
         stream = json.dumps(dict(step=INTERVAL_MS, sequences=frames))
         filtered = json.loads(subprocess.check_output(
             ["node", "--input-type=module", "-e", REPLAY], cwd=ROOT, text=True, input=stream))
@@ -91,4 +106,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("objects", "facades", "turkiye", "cones", "external", "output"):
         parser.add_argument("--"+key, type=Path, required=True)
+    parser.add_argument("--street13", action="store_true", help="Use the v0.13 graph and photo policy")
     run(parser.parse_args())

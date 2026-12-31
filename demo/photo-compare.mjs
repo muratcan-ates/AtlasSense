@@ -1,14 +1,14 @@
-import {completePhotoScan,openMobile} from './mobile-options.mjs'
+import {completePhotoScan,mobileNames,openMobile} from './mobile-options.mjs'
 import {reserveModelSlot} from './model-slot.mjs'
 import {compareReviewed,drawMarks,markStyles} from './sample-check.mjs'
 
-const modelNames={mobile:'Mobil 0.9',compact:'Mobil 0.10',cones:'Mobil 0.11',adaptive:'Mobil 0.12'}
 const pairs=new Map([
   ['compact',['compact','mobile']],['cones',['cones','mobile']],
-  ['adaptive',['adaptive','mobile']],['adaptive-cones',['adaptive','cones']]
+  ['adaptive',['adaptive','mobile']],['adaptive-cones',['adaptive','cones']],
+  ['street13-adaptive',['street13','adaptive']]
 ])
 export function photoProfiles(){
-  return [...pairs].map(([id,modes])=>[id,modes.map(m=>modelNames[m]).join(' ve ')])
+  return [...pairs].map(([id,modes])=>[id,modes.map(m=>mobileNames[m]).join(' ve ')])
 }
 const percent=new Intl.NumberFormat('tr-TR',{style:'percent',maximumFractionDigits:4})
 
@@ -64,8 +64,19 @@ export function positionText([x,y,w,h]){
   return 'Sol '+l+', üst '+t+', sağ '+r+', alt '+b
 }
 
+export function comparisonSummary([a,b],[first,second]){
+  const wrong=`${first} ile ${a.fp}, ${second} ile ${b.fp} yanlış işaret oluştu.`
+  const total=a.tp+a.fn
+  if(!total)return 'Seçilen türlerde etiket yok. Yalnızca yanlış işaretler sayıldı. '+wrong
+  let both=0
+  for(const index of a.matched)if(b.matched.has(index))both++
+  const onlyA=a.tp-both,onlyB=b.tp-both,neither=total-both-onlyA-onlyB
+  return `Seçilen türlerdeki ${total} etiketten ${both} tanesini iki model de buldu, ${neither} tanesini ikisi de kaçırdı. `+
+    `${onlyA} etiketi yalnızca ${first}, ${onlyB} etiketi yalnızca ${second} buldu. `+wrong
+}
+
 export function comparisonTable(root,results,profile='compact',source){
-  const models=pairs.get(profile).map(mode=>modelNames[mode])
+  const models=pairs.get(profile).map(mode=>mobileNames[mode])
   const node=(tag,text)=>{
     const el=root.ownerDocument.createElement(tag)
     if(text!==undefined)el.textContent=String(text)
@@ -77,6 +88,9 @@ export function comparisonTable(root,results,profile='compact',source){
     return cell
   }
   const table=node('table'),head=node('thead'),titles=node('tr'),body=node('tbody')
+  const summary=node('p',comparisonSummary(results,models))
+  summary.id='reviewPairSummary'
+  table.setAttribute('aria-describedby',summary.id)
   table.className='photoScores'
   table.append(node('caption','İşaretlediğin türler · Tek fotoğraf'),head,body)
   for(const title of ['Tür ve model','Doğru','Yanlış','Kaçan'])titles.append(th('col',title))
@@ -88,7 +102,7 @@ export function comparisonTable(root,results,profile='compact',source){
       body.append(tr)
     }
   }
-  root.replaceChildren(table)
+  root.replaceChildren(summary,table)
   if(source)return inspectBoxes(root,node,results,models,source)
 }
 

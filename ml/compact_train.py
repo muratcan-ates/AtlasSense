@@ -83,7 +83,15 @@ def augment(args, data, scratch):
     if set(counter) != {"Türkiye", "CMP Facade Database", "LVIS v1"}:
         raise ValueError("Missing a source")
     # Back the additional features with disk, not a second in-memory feature pyramid.
-    n = len(rows) + 4*counter["Türkiye"]
+    views = context_views
+    street = getattr(args, "street", False)
+    if street:
+        from street_views import training_views
+        views = training_views
+        if counter != {"Türkiye": 62, "CMP Facade Database": 396, "LVIS v1": 494}:
+            raise ValueError("v0.13 needs all 952 original training photos")
+    n = len(rows) + (7 if street else 4)*counter["Türkiye"]
+    annotations = {name: Counter() for name in counter}
     taps = [np.lib.format.open_memmap(scratch/f"tap{i}.npy", "w+", dtype="<f2",
                                      shape=(n, *tap.shape[1:])) for i, tap in enumerate(data.taps)]
     truth = np.lib.format.open_memmap(scratch/"truth.npy", "w+", dtype="<f2",
@@ -98,11 +106,12 @@ def augment(args, data, scratch):
             images.clear()
 
     for r in rows:
-        for rgb, view in context_views(r, rng):
+        for rgb, view in views(r, rng):
             images.append(rgb)
+            annotations[r["source"]].update(o["label"] for o in view["boxes"])
             label = target(view)
             if r["source"] == "Türkiye":
-                label[..., 5] *= 1.35
+                label[..., 5] *= 1.6 if street else 1.35
             truth[index] = label
             index += 1
             if len(images) == 32:
@@ -110,7 +119,7 @@ def augment(args, data, scratch):
     flush()
     if index != n:
         raise ValueError("Context view count mismatch")
-    return taps, truth, counter
+    return taps, truth, counter, annotations
 
 
 def train(args):
@@ -124,15 +133,16 @@ def train(args):
     head = MobileHead().to(memory_format=torch.channels_last)
     head.load_state_dict(torch.load(args.initial, weights_only=True, map_location="cpu"))
     ema = deepcopy(head).eval().requires_grad_(False)
-    opt = torch.optim.AdamW(head.parameters(), lr=.00115, weight_decay=.025)
+    lr = .00085 if getattr(args, "street", False) else .00115
+    opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=.025)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.schedule_epochs, eta_min=.00014)
     args.output.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory(dir=args.output) as tmp:
-        extra, truth, sources = augment(args, data, Path(tmp))
-        fit(args, data, head, ema, opt, schedule, extra, truth, sources, sha256(initial).hexdigest())
+        extra, truth, sources, annotations = augment(args, data, Path(tmp))
+        fit(args, data, head, ema, opt, schedule, extra, truth, sources, sha256(initial).hexdigest(), annotations)
 
 
-def fit(args, data, head, ema, opt, schedule, extra, truth, sources, initial_sha):
+def fit(args, data, head, ema, opt, schedule, extra, truth, sources, initial_sha, annotations):
 
     total = len(data.train)+len(truth)
     print(sources, len(truth), total, flush=True)
@@ -172,6 +182,9 @@ def fit(args, data, head, ema, opt, schedule, extra, truth, sources, initial_sha
                              context_sources=sources,
                              initial_sha256=initial_sha, context_views=len(truth),
                              train_views=total, validation_frames=len(data.val), seed=args.seed)
+        if getattr(args, "street", False):
+            selection.update(street_views=annotations, turkiye_views=8*sources["Türkiye"],
+                             initial_lr=.00085, turkiye_weight=1.6, threads=args.threads)
         (args.output/"selection.json").write_text(json.dumps(dict(selection, history=records),
                                                              indent=2, ensure_ascii=False)+"\n", encoding="utf-8")
 
@@ -184,4 +197,5 @@ if __name__ == "__main__":
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--schedule-epochs", type=int, default=8)
     parser.add_argument("--seed", type=int, default=1010)
+    parser.add_argument("--street", action="store_true", help="Use the v0.13 street training recipe")
     train(parser.parse_args())

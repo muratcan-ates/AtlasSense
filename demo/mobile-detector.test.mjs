@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadAdaptiveDetector,loadCompactDetector,loadConeDetector,loadMobileDetector} from './mobile-detector.mjs'
+import {loadStreet13Detector,loadAdaptiveDetector,loadCompactDetector,loadConeDetector,loadMobileDetector} from './mobile-detector.mjs'
 import {decodeMobile as decodeGrid} from './mobile-head.mjs'
 
 const frame={width:640,height:480}
@@ -382,4 +382,34 @@ test('selective mode filters tiny shops and counts actual supporting cells for e
   raw.data.set([.48,1,0,1,1],index-5)
   assert.deepEqual((await detector.detect(frame)).map(d=>d.label),['storefront','entrance'])
   await detector.dispose()
+})
+
+test('0.13 checks exported cutoffs before opening WASM and selects crops only on persistent frames',async t=>{
+  const {street13Policy:policy}=await import('./street13.mjs')
+  const {side}=policy,grid=side/8
+  const {open,cuts,raw,draws,decodeMobile,create,session}=fixture(t,side)
+  decodeMobile.mock.mockImplementation(decodeGrid)
+  await assert.rejects(open(side,loadStreet13Detector),/yüklenemedi/)
+  cuts.splice(0,4,...policy.cuts)
+  await assert.rejects(open(side===384?256:384,loadStreet13Detector),/yüklenemedi/)
+  assert.equal(create.mock.callCount(),0)
+  const net=await open(side,loadStreet13Detector)
+  const pos=((grid/2)*grid+grid-1)*20
+  raw.data.set([3,0,0,0,0],pos)
+  const pending=net.detect(frame)
+  assert.equal(draws.length,1)
+  assert.equal((await pending)[0].label,'traffic cone')
+  assert.equal(net.lastFocus,null)
+  assert.equal(draws.length,1)
+  await net.detect(frame,{photo:true})
+  assert.deepEqual(net.lastFocus.areas,[[.5,.3,.5]])
+  assert.deepEqual(draws.at(-1),[frame,320,144,320,240,0,0,side,side])
+  await net.detect(frame,{focus:true,started:performance.now()-1000})
+  assert.equal(net.lastFocus.reason,'budget')
+  raw.data.fill(0)
+  await net.detect(frame,{photo:true})
+  assert.equal(net.lastFocus.reason,'none')
+  assert.equal(draws.length,5)
+  await net.dispose()
+  assert.equal(session.release.mock.callCount(),1)
 })

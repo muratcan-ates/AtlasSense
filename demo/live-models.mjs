@@ -1,4 +1,4 @@
-import {openMobile} from './mobile-options.mjs'
+import {openMobile,usesMobileFocus} from './mobile-options.mjs'
 import {loadDetector} from './live-detector.mjs'
 import {loadRelativeDepth,loadVision} from './vision.js'
 
@@ -57,7 +57,7 @@ export function localModels({relative=false,progress=()=>{},load=loadDetector,
   async function infer(canvas){
     // Both detectors snapshot the same XR canvas before the first yield. Even
     // if the primary fails, don't dispose its partner mid-prediction.
-    const options={photo:Boolean(photoEngine),focus:focus&&relative&&(streetMode==='detail'||streetMode==='cones'||streetMode==='adaptive'),started:performance.now()}
+    const options={photo:Boolean(photoEngine),focus:focus&&relative&&(streetMode==='detail'||usesMobileFocus(streetMode)),started:performance.now()}
     const [base,extra]=await Promise.allSettled([
       predict(detector,canvas),extension?predict(extension,canvas,options):[]
     ])
