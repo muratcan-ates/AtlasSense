@@ -299,6 +299,22 @@ namespace AtlasSense
         }
 
         /// <summary>
+        /// Use the external detector's raw normalized RGB box and matching FrameReady
+        /// timestamp, on the main thread. Null means no accepted measurement.
+        /// Only the suggested class is returned. SpatialScene.Observation supplies
+        /// the world point. Use a new anonymous ID for any storage layer change
+        /// or a separate, manually confirmed landmark.
+        /// </summary>
+        public DetectionCandidate? ObserveDetection(string anonymousTrackId, string label, float score,
+            Rect normalizedBox, long timestampNs, bool isMoving = false)
+        {
+            if (!DetectionCandidate.TryCreate(label, score, out var candidate, isMoving)) return null;
+            if (!ObserveBox(anonymousTrackId, candidate.StorageLayer, normalizedBox, timestampNs).HasValue)
+                return null;
+            return candidate;
+        }
+
+        /// <summary>
         /// Main thread only. Pass the original raw RGB image box (top-left, +x right,
         /// +y down, normalized to 0..1). Undo model padding, rotation and mirroring first.
         /// Submit one track ID per frame in capture order. Null means unavailable.

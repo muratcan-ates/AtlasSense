@@ -1,4 +1,6 @@
-// One immersive session per instance. No RGB image, microphone or persistent anchors.
+import {cameraReader} from './xr-camera.mjs'
+
+// One immersive session per instance. Camera pixel access is explicit opt-in.
 // The browser's viewer ray intersects tracked planes. A missing hit is not free space.
 function hitPoint(frame,source,local){
   const result=frame.getHitTestResults(source)[0]
@@ -20,16 +22,54 @@ function end(session){
   try{session?.end().catch(()=>{})}catch{}
 }
 
-export function xrSession(root,{onFrame,onReset,onEnd}){
+export function xrSession(root,{onFrame,onReset,onEnd,auto}){
   let started=false,closed=false,lost=false
   let session,local,source,canvas,gl,layer,raf,lastTime
   let cpuDepth=false,nextDepth=0
+  let reader,missingSince,failed=false
+
+  function clearCamera(){
+    reader?.dispose()
+    reader=missingSince=undefined
+  }
+  function unavailable(reason){
+    clearCamera()
+    failed=true
+    auto.unavailable(reason)
+  }
+  function capture(time,view){
+    if(!auto || failed || !auto.wants(time))return null
+    if(!globalThis.XRWebGLBinding || !('camera' in view)){
+      unavailable('unsupported')
+      return null
+    }
+    if(session.enabledFeatures && !session.enabledFeatures.includes('camera-access')){
+      unavailable('permission')
+      return null
+    }
+    let output=null
+    try{
+      reader??=cameraReader(session,gl)
+      output=reader.read(view,layer.framebuffer)
+    }catch(error){
+      unavailable(['SecurityError','NotAllowedError'].includes(error?.name)?'permission':'capture')
+      return null
+    }
+    // A provider may miss the first few images during startup.
+    if(output)missingSince=undefined
+    else{
+      missingSince??=time
+      if(time-missingSince>=1500)unavailable('capture')
+    }
+    return output
+  }
 
   function reset(){
     if(closed || lost)return
     lost=true
     lastTime=undefined
     nextDepth=0
+    clearCamera()
     onReset()
   }
   function visibility(){
@@ -49,6 +89,7 @@ export function xrSession(root,{onFrame,onReset,onEnd}){
     if(raf!==undefined){
       try{session.cancelAnimationFrame(raf)}catch{}
     }
+    clearCamera()
     release(source)
     if(requestEnd)end(session)
     // This canvas is private to the session. Release its GPU context on repeated visits.
@@ -74,12 +115,15 @@ export function xrSession(root,{onFrame,onReset,onEnd}){
     lost=false
     lastTime=time
     // Depth is optional and only valid synchronously inside this exact XR frame.
+    const image=capture(time,view)
+    if(closed)return
     let depth=null
-    if(cpuDepth && time>=nextDepth){
-      nextDepth=time+100
+    if(cpuDepth && (time>=nextDepth || image)){
+      // An extra detector frame cannot postpone the periodic surface scan.
+      if(time>=nextDepth)nextDepth=time+100
       try{depth=frame.getDepthInformation?.(view)??null}catch{/* use plane hits alone */}
     }
-    onFrame({time,worldFromCamera,projection,hit:hitPoint(frame,source,local)},depth)
+    onFrame({time,worldFromCamera,projection,hit:hitPoint(frame,source,local)},depth,image)
   }
 
   function tick(time,frame){
@@ -103,7 +147,7 @@ export function xrSession(root,{onFrame,onReset,onEnd}){
       globalThis.addEventListener?.('pagehide',stop)
       const next=await navigator.xr.requestSession('immersive-ar',{
         requiredFeatures:['local','hit-test','dom-overlay'],domOverlay:{root},
-        optionalFeatures:['depth-sensing'],
+        optionalFeatures:auto?['depth-sensing','camera-access']:['depth-sensing'],
         depthSensing:{usagePreference:['cpu-optimized'],
           dataFormatPreference:['luminance-alpha','float32'],matchDepthView:true}
       })

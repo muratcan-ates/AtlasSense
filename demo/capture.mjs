@@ -5,7 +5,7 @@ import {paintDifference} from './visits.mjs'
 export function captureUI(onPoints, onFrameChange){
   const by=id=>document.getElementById(id)
   const status=message=>{by('visionStatus').textContent=message}
-  const video=document.querySelector('video'), view=by('image')
+  const video=document.querySelector('#cameraView video'), view=by('image')
   const defaultLabel=view.getAttribute('aria-label')
   const raw=document.createElement('canvas')
   const context=view.getContext('2d')

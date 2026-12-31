@@ -1,6 +1,8 @@
 import {MotionMap,labels,measure,testCamera} from './motion.mjs'
 import {drawRadar,drawView,street} from './motion-view.mjs'
 import {DepthGrid} from './depth-grid.mjs'
+import {autoMapping,layerNames} from './live-pipeline.mjs'
+import {localModels} from './live-models.mjs'
 import {xrSession} from './xr-session.mjs'
 import {tiers} from './space.mjs'
 
@@ -100,8 +102,16 @@ export function motionUI(saveStop){
   const overlay=by('xrOverlay'),pin=by('xrPin'),type=by('xrLabel'),keep=by('xrKeep')
   const map=new MotionMap(),grid=new DepthGrid()
   const say=message=>{by('xrNotice').textContent=message}
+  let auto,restoreFocus,nextGrid=0
   let session, lastFrame, lastText, watchdog, sessionKey, recovering=false
-  const sampleTime=()=>map.time+Math.max(0,performance.now()-lastFrame)
+  // Animation callbacks may run late. Project elapsed wall time onto the XR
+  // timeline without rewinding it when a delayed callback finally arrives.
+  let latestTime=-Infinity
+  function sampleTime(){
+    if(lastFrame===undefined)return NaN
+    latestTime=Math.max(latestTime,map.time+Math.max(0,performance.now()-lastFrame))
+    return latestTime
+  }
   for(const [i,label] of labels.entries()){
     const option=document.createElement('option')
     option.value=i
@@ -114,7 +124,10 @@ export function motionUI(saveStop){
   }
   function paint(force=false){
     const stale=lastFrame!==undefined && performance.now()-lastFrame>200
-    const pose=stale?null:map.pose,pins=stale?[]:map.pins
+    const pose=stale?null:map.pose,manual=stale?[]:map.pins
+    const estimated=auto && pose?auto.visible(sampleTime()):[]
+    const pins=manual.concat(estimated.filter(p=>!p.candidate || !manual.some(q=>
+      q.layer===2 && p.name===q.name && Math.hypot(...q.xyz.map((n,i)=>n-p.xyz[i]))<.4)))
     const target=pose?map.target:null
     const depthPoints=pose?Array.from(grid.surface(map.time)):[]
     const surface=!pose?[]:depthPoints.length?depthPoints:Array.from(map.surface())
@@ -123,8 +136,8 @@ export function motionUI(saveStop){
     const disabled=!target||map.full
     if(disabled!==pin.disabled)force=true
     pin.disabled=disabled
-    by('xrUndo').disabled=pins.length===0
-    const fixed=pins.findLast(p=>p.layer===2)
+    by('xrUndo').disabled=manual.length===0
+    const fixed=manual.findLast(p=>p.layer===2)
     by('xrCheck').hidden=!fixed
     by('xrCheck').disabled=!target || !fixed
     if(!force && map.time-lastText<180)return
@@ -139,35 +152,76 @@ export function motionUI(saveStop){
       if(!row){row=document.createElement('li');list.append(row)}
       const d=measure(p.xyz,pose)
       row.dataset.layer=p.layer
-      const s=p.number+'. '+p.name+' · '+meters(d.distance)+' · '+bearing(d)+' · '+where(d)
-      if(row.textContent!==s)row.textContent=s
+      const layer=p.automatic?' · '+layerNames[p.layer]+' · %'+Math.round(100*p.score):''
+      const old=p.automatic && map.time-p.seen>1200?' · Önceki ölçüm':''
+      const s=p.number+'. '+p.name+layer+' · '+meters(d.distance)+' · '+bearing(d)+' · '+where(d)+old
+      if(!row.firstChild)row.append(document.createElement('span'))
+      if(row.firstChild.textContent!==s)row.firstChild.textContent=s
+      const canSave=p.repeated && d.screen && sampleTime()-p.seen<=1200 && !map.full
+      let button=row.querySelector('button')
+      // Recycled numbers are not identities. Only reuse the control for the
+      // exact frozen position object belonging to this same candidate track.
+      if(button && (!canSave || button.anchor!==p.xyz)){button.remove();button=null}
+      if(canSave && !button){
+        const anchor=p.xyz
+        button=document.createElement('button')
+        button.anchor=anchor
+        button.textContent='Doğrula ve durağa ekle'
+        button.setAttribute('aria-label',p.name+' · Doğrula ve durağa ekle')
+        button.onclick=()=>confirmCandidate(anchor)
+        row.append(button)
+      }
     }
     while(list.children.length>pins.length)list.lastChild.remove()
+  }
+  function confirmCandidate(anchor){
+    const now=sampleTime()
+    const latest=auto?.visible(now).find(p=>p.xyz===anchor)
+    if(map.confirmLandmark(latest,now)!=='added'){
+      say('Aday artık doğrulanamıyor. Hedefi yeniden görüntüle.')
+      return
+    }
+    const p=map.pins.at(-1)
+    const saved=saveStop({id:'xr-'+sessionKey+'-'+p.uid,relative:true,layer:2},p.name+' '+p.number)
+    if(!saved)map.undo()
+    say(saved?p.name+' doğrulandı. Durak adı hafıza sarayına eklendi.':'Durak listesi dolu. Aday kaydedilmedi.')
+    paint(true)
+    by('xrExit').focus({preventScroll:true})
   }
   function lost(){
     recovering=true
     map.clear()
     grid.clear()
+    nextGrid=0
+    auto?.reset()
     lastFrame=undefined
+    latestTime=-Infinity
     keep.checked=false
     paint(true)
     say('Takip kesildi. Eski harita silindi. Yeniden ölçüm gerekli.')
   }
-  function frame(sample,depth){
+  function frame(sample,depth,canvas){
     const state=map.update(sample)
     if(state==='lost'){lost();return}
     if(state==='ignored')return
     const first=lastFrame===undefined
     lastFrame=performance.now()
     if(state==='reset'){
+      latestTime=-Infinity
       grid.clear()
+      nextGrid=0
+      auto?.reset()
       keep.checked=false
       say('Konum değişimi doğrulanamadı. Harita sıfırlandı.')
     }else if(first){
       say(recovering?'Takip yeniden başladı. Önceki işaretler silindi.':'Takip açık. İşaretler son ölçülen konumda kalır.')
       recovering=false
     }
-    if(depth)grid.integrate(sample.time,sample.worldFromCamera,sample.projection,depth)
+    if(depth && sample.time>=nextGrid){
+      grid.integrate(sample.time,sample.worldFromCamera,sample.projection,depth)
+      nextGrid=sample.time+100
+    }
+    auto?.capture(sample,depth,canvas)
     paint(first || state==='reset')
   }
   pin.onclick=()=>{
@@ -181,7 +235,7 @@ export function motionUI(saveStop){
     const p=map.pins.at(-1)
     let message=p.name+' işaretlendi.'
     if(p.layer===2 && keep.checked){
-      const stop={id:'xr-'+sessionKey+'-'+p.number,relative:true,layer:2}
+      const stop={id:'xr-'+sessionKey+'-'+p.uid,relative:true,layer:2}
       const saved=saveStop(stop,p.name+' '+p.number)
       message+=saved?' Adı hafıza sarayına eklendi.':' Durak listesi dolu.'
     }
@@ -206,36 +260,51 @@ export function motionUI(saveStop){
   }
   function finish(message){
     session=null
+    auto?.close()
+    auto=null
+    nextGrid=0
+    by('xrAutoStatus').textContent=''
     clearInterval(watchdog)
     lastFrame=undefined
+    latestTime=-Infinity
     map.clear()
     grid.clear()
     keep.checked=false
     paint(true)
     setOverlay(false)
-    by('xrStatus').textContent=message
-    by('xrStart').disabled=false
-    if(!by('motionPanel').hidden)by('xrStart').focus({preventScroll:true})
+    by(restoreFocus==='autoXR'?'autoStatus':'xrStatus').textContent=message
+    by(restoreFocus).disabled=false
+    if(!by(restoreFocus).closest('[hidden]'))by(restoreFocus).focus({preventScroll:true})
   }
   by('xrExit').onclick=()=>session?.stop()
   overlay.onkeydown=e=>{if(e.key==='Escape')session?.stop()}
   overlay.addEventListener('beforexrselect',e=>e.preventDefault())
-  by('xrStart').onclick=async()=>{
+  by('xrStart').onclick=()=>start(false)
+  async function start(recognize){
     if(session)return
+    restoreFocus=recognize?'autoXR':'xrStart'
     sim.pause()
     type.value='0';type.onchange()
     recovering=false
     sessionKey=Date.now().toString(36)
-    by('xrStart').disabled=true
+    by(restoreFocus).disabled=true
+    by('xrAutoStatus').hidden=!recognize
+    if(recognize){
+      const notice=value=>{by('xrAutoStatus').textContent=value}
+      const models=localModels({progress:notice})
+      auto=autoMapping({models,clock:sampleTime,notice,changed:()=>{if(session)paint(true)}})
+      notice('Kamera erişimi bekleniyor.')
+    }
     setOverlay(true)
     say('AR oturumu açılıyor…')
     paint(true)
-    const current=xrSession(overlay,{onFrame:frame,onReset:lost,
+    const current=xrSession(overlay,{auto,onFrame:frame,onReset:lost,
       onEnd:()=>finish('Canlı oturum bitti. Geçici 3B harita temizlendi.')})
     session=current
     try{
       await current.start()
       if(session!==current)return
+      auto?.start()
       if(lastFrame===undefined)say('Takip bekleniyor. Telefonu yavaşça hareket ettir.')
       by('xrExit').focus({preventScroll:true})
       watchdog=setInterval(()=>{
@@ -251,5 +320,5 @@ export function motionUI(saveStop){
         'Canlı AR açılamadı. HTTPS ve WebXR yüzey algılama desteği olan bir telefon gerekir. Simülasyon kullanılabilir.')
     }
   }
-  return {show(active){if(!active)session?.stop();sim.show(active)}}
+  return {recognize:()=>start(true),show(active){if(!active)session?.stop();sim.show(active)}}
 }

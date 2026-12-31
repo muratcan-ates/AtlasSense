@@ -55,6 +55,7 @@ function rig(t,callbacks={}){
     assert.deepEqual(options.requiredFeatures,['local','hit-test','dom-overlay'])
     assert.equal(options.domOverlay.root,root)
     assert.ok(options.optionalFeatures.includes('depth-sensing'))
+    assert.equal(options.optionalFeatures.includes('camera-access'),Boolean(callbacks.auto))
     assert.ok(options.depthSensing.matchDepthView)
     return session
   }}
@@ -81,7 +82,7 @@ function rig(t,callbacks={}){
   const adapter=xrSession(root,{
     onFrame:data=>log.frames.push(data),onReset:()=>log.resets++,onEnd:()=>log.ends++,...callbacks
   })
-  return {adapter,session,local,source,canvas,gl,frame,log,xr}
+  return {adapter,session,local,source,canvas,gl,frame,log,xr,replace}
 }
 
 test('uses a single local view, nearest hit and transparent layer without forwarding XR frames',async t=>{
@@ -251,4 +252,153 @@ test('no depth permission still permits a viewer ray and never reads the depth b
   assert.equal(attempted,false)
   assert.deepEqual(log.frames[0].hit,[0,0,-1.5])
   adapter.stop()
+})
+
+// Emulate the browser's opaque camera texture separately from app-owned
+// framebuffer storage. Tests deliberately never synthesize RGB from depth.
+async function cameraRig(t){
+  const received=[],warnings=[],reads=[],depthTimes=[],deletions=[]
+  let want=true
+  const f=rig(t,{
+    auto:{wants:()=>want,unavailable:code=>warnings.push(code)},
+    onFrame:({time},depth,canvas)=>received.push({time,depth,canvas})
+  })
+  const {adapter,session,replace,gl}=f
+  const rgb={},own={},offscreen={}
+  const v={...view(),camera:{width:1280,height:720}}
+  let color=130, activeTime
+  session.enabledFeatures=['camera-access','depth-sensing']
+  session.depthUsage='cpu-optimized'
+  session.readDepth=view=>{
+    assert.equal(view,v)
+    depthTimes.push(activeTime)
+    return {time:activeTime}
+  }
+  replace(globalThis,'XRWebGLBinding',class{
+    constructor(s,context){assert.equal(s,session);assert.equal(context,gl)}
+    getCameraImage(camera){
+      assert.equal(camera,v.camera)
+      reads.push(activeTime)
+      return rgb
+    }
+  })
+  await adapter.start()
+  const noop=()=>{}
+  Object.assign(gl,{
+    NO_ERROR:0,FRAMEBUFFER_COMPLETE:0x8cd5,
+    createShader:()=>({}),createProgram:()=>({}),createBuffer:()=>({}),
+    createTexture:()=>own,createFramebuffer:()=>offscreen,
+    deleteProgram:noop,deleteShader:noop,deleteFramebuffer:noop,deleteBuffer:noop,
+    deleteTexture:tex=>deletions.push(tex),
+    bindFramebuffer(_,fbo){gl.bound=fbo},
+    getError:()=>0,getShaderParameter:()=>true,getProgramParameter:()=>true,
+    shaderSource:noop,compileShader:noop,attachShader:noop,linkProgram:noop,
+    bindAttribLocation:noop,getUniformLocation:()=>({}),uniform1i:noop,
+    useProgram:noop,bindBuffer:noop,bufferData:noop,
+    enableVertexAttribArray:noop,disableVertexAttribArray:noop,vertexAttribPointer:noop,
+    bindTexture:(_,tex)=>{gl.source=tex},texParameteri:()=>assert.equal(gl.source,own),
+    texImage2D:()=>assert.equal(gl.source,own),
+    framebufferTexture2D:(_,a,b,tex)=>assert.equal(tex,own),
+    checkFramebufferStatus:()=>gl.FRAMEBUFFER_COMPLETE,viewport:noop,
+    drawArrays(){assert.equal(gl.source,rgb);assert.equal(gl.bound,offscreen)},
+    readPixels(x,y,w,h,format,type,pixels){
+      assert.equal(gl.bound,offscreen)
+      pixels.fill(color)
+    }
+  })
+  replace(document,'createElement',tag=>{
+    assert.equal(tag,'canvas')
+    const output={width:0,height:0,content:0}
+    output.getContext=kind=>{
+      assert.equal(kind,'2d')
+      return {
+        createImageData:(w,h)=>({data:new Uint8ClampedArray(4*w*h)}),
+        putImageData:image=>{output.content=image.data[0]},
+        clearRect:()=>{output.content=0}
+      }
+    }
+    return output
+  })
+  function send(time){
+    activeTime=time
+    f.frame(time,{views:[v]})
+    assert.equal(gl.bound,session.layer.framebuffer)
+    return received.at(-1)
+  }
+  return {...f,v,send,received,warnings,reads,depthTimes,deletions,own,
+    demand:state=>{want=state},color:value=>{color=value}}
+}
+
+test('opt-in requests one camera image and exact depth without delaying normal grid samples',async t=>{
+  const r=await cameraRig(t)
+  r.demand(false)
+  assert.deepEqual(r.send(0),{time:0,depth:{time:0},canvas:null})
+  r.demand(true)
+  const {canvas,depth}=r.send(30)
+  assert.deepEqual(depth,{time:30})
+  assert.deepEqual([canvas.width,canvas.height,canvas.content],[640,360,130])
+  r.demand(false)
+  assert.equal(r.send(65).canvas,null)
+  r.send(100)
+  assert.deepEqual(r.reads,[30])
+  assert.deepEqual(r.depthTimes,[0,30,100])
+  assert.deepEqual(r.warnings,[])
+  r.adapter.stop()
+  assert.equal(canvas.width,1)
+  assert.deepEqual(r.deletions,[r.own])
+})
+
+test('no camera feature grant or unavailable binding leaves the tracked manual session running',async t=>{
+  for(const reason of ['permission','unsupported']){
+    const r=await cameraRig(t)
+    if(reason==='permission')r.session.enabledFeatures=['depth-sensing']
+    else delete r.v.camera
+    for(const time of [0,50,100])assert.equal(r.send(time).canvas,null)
+    assert.deepEqual(r.warnings,[reason])
+    assert.deepEqual(r.reads,[])
+    assert.equal(r.log.stops,0)
+    assert.deepEqual(r.depthTimes,[0,100])
+    r.adapter.stop()
+  }
+})
+
+test('stale images are never reused on a black frame, reset, orientation change or missing depth',async t=>{
+  const r=await cameraRig(t)
+  const initial=r.send(0).canvas
+  r.color(0)
+  assert.equal(r.send(45).canvas,null)
+  assert.equal(initial.content,0)
+  r.local.dispatchEvent(new Event('reset'))
+  assert.equal(initial.width,1)
+  r.color(9)
+  r.v.camera={width:1080,height:1920}
+  r.session.readDepth=()=>null
+  const {canvas,depth}=r.send(80)
+  assert.equal(depth,null)
+  assert.notEqual(initial,canvas)
+  assert.deepEqual([canvas.width,canvas.height,canvas.content],[360,640,9])
+  assert.deepEqual(r.warnings,[])
+  r.adapter.stop()
+})
+
+test('persistent camera failure degrades once while valid XR frames still arrive',async t=>{
+  const r=await cameraRig(t)
+  r.v.camera=null
+  for(const time of [0,600,1100,1500,1800])assert.equal(r.send(time).canvas,null)
+  assert.deepEqual(r.warnings,['capture'])
+  assert.equal(r.received.length,5)
+  assert.equal(r.log.stops,0)
+  r.adapter.stop()
+})
+
+test('a GPU read failure releases application resources and leaves no camera texture bound',async t=>{
+  const r=await cameraRig(t)
+  r.gl.readPixels=()=>{throw new DOMException('Denied','SecurityError')}
+  assert.equal(r.send(20).canvas,null)
+  assert.equal(r.gl.source,null)
+  assert.deepEqual(r.deletions,[r.own])
+  assert.deepEqual(r.warnings,['permission'])
+  assert.equal(r.send(35).canvas,null)
+  assert.deepEqual(r.reads,[20])
+  r.adapter.stop()
 })

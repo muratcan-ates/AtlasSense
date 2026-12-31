@@ -1,0 +1,101 @@
+import {SemanticMap,semanticLayer,snapshotDepth} from './semantic-map.mjs'
+import {fromDetection} from './space.mjs'
+
+export const layerNames=['Anlık','Değişken','Sabit adayı']
+
+// Ordinary RGB only: coordinates are normalised within the single image.
+export function imageResults(items,aspect){
+  if(!Array.isArray(items))return []
+  const points=[]
+  for(const det of items.slice(0,100)){
+    if(!det || !(det.score>=.6) || !det.label || det.label==='N/A')continue
+    const p=fromDetection(det,'live',points.length+1,aspect)
+    if(!p || typeof p.name!=='string')continue
+    points.push({...p,number:points.length+1,layer:semanticLayer(det.label),label:det.label})
+    if(points.length===20)break
+  }
+  return points
+}
+
+// Keep one frame in flight. XR objects and pixels stay in the synchronous
+// capture callback. The continuation owns only a bounded geometry snapshot.
+export function autoMapping({models,clock,notice,changed=()=>{}}){
+  const map=new SemanticMap()
+  let ready=false,closed=false,busy=false,next=0,generation=0,summaryTime
+  function reset(){
+    generation++
+    map.clear()
+    next=0
+    summaryTime=undefined
+    if(!closed && ready)notice('Yeni ölçüm bekleniyor.')
+  }
+  function close(){
+    closed=true
+    reset()
+    return models.close()
+  }
+  function unavailable(reason){
+    if(closed)return
+    close()
+    const text=reason==='permission'?'AR kamera izni alınamadı.':
+      reason==='model'?'Tanıma modeli çalıştırılamadı.':
+      'Bu AR oturumunda kamera görüntüsü alınamıyor.'
+    notice(text+' Elle işaretleyebilir veya AR’yi kapatıp normal kamerayı deneyebilirsin.')
+    changed()
+  }
+  function wants(time){return ready && !closed && !busy && time>=next}
+  async function run(task,snapshot,time,ticket){
+    try{
+      const result=await task
+      if(closed || ticket!==generation)return
+      const now=clock()
+      if(!Number.isFinite(now) || now<time || now-time>1200){
+        notice('Analiz gecikti. Bu kare haritaya eklenmedi.')
+        return
+      }
+      const found=imageResults(result,1)
+      const tracked=snapshot ? map.ingest(snapshot,result,now) : []
+      // Unlocated observations are text only, never projected with synthetic depth.
+      const total=found.length
+      let summary=total+' tespit · '+tracked.length+' konum ölçümü'
+      if(!snapshot)summary+=' · Uyumlu derinlik yok'
+      if(total && !tracked.length){
+        const names=found.slice(0,4).map(p=>p.name+' ('+layerNames[p.layer]+')')
+        summary+=' · Yalnız görüntüde görülenler — '+names.join(', ')
+      }
+      summaryTime=time
+      notice(summary)
+      changed()
+    }catch{
+      if(!closed && ticket===generation)unavailable('model')
+    }finally{busy=false}
+  }
+  return {
+    wants,unavailable,reset,close,
+    async start(){
+      if(closed)return
+      try{
+        await models.open()
+        if(closed)return
+        ready=true
+        notice(models.name+' hazır. Kamera görüntüsü bekleniyor.')
+      }catch{unavailable('model')}
+    },
+    capture(sample,depth,canvas){
+      if(!canvas || !wants(sample.time))return
+      next=sample.time+200
+      busy=true
+      const snapshot=snapshotDepth(sample,depth)
+      try{return run(models.detect(canvas),snapshot,sample.time,generation)}
+      catch{busy=false;unavailable('model')}
+    },
+    visible(now){
+      if(closed || !ready)return []
+      if(summaryTime!==undefined && now-summaryTime>=2000){
+        summaryTime=undefined
+        notice('Yeni analiz bekleniyor.')
+      }
+      return map.visible(now)
+    }
+  }
+}

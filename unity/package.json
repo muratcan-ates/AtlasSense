@@ -1,7 +1,7 @@
 {
   "name": "com.muratcanates.atlassense",
   "displayName": "AtlasSense",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "unity": "6000.0",
   "license": "MIT",
   "description": "Live sparse surface mapping, three-layer object memory, landmark change review and ordered recall. Experimental research prototype.",

@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Araştırma sürümü 0.3.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Araştırma sürümü 0.4.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -19,6 +19,26 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 3. **2. gözlem** ile çöp kutusunun önceki ve yeni konumunu, **3. gözlem** ile girişe eklenen bariyeri inceleyin. **Radarda göster** ilgili işareti seçer. Kesik daire önceki konumu gösterir. Bu değişiklikler örnek veridir.
 4. **Çarşı girişi**, **Bina köşesi** ve **Merdiven** duraklarını seçip her birine hatırlama ipucu ekleyin. Örneğin bir kemeri yankıyla eşleştirin. Oklar, aynı sahnede seçtiğiniz durakların sırasını gösterir. Yürünebilir güzergâh hesaplanmaz.
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
+
+## Canlı tanıma
+
+**Canlı tanıma** sekmesi önce çevrim dışı bir sokak örneği gösterir. Telefon konumunu kaydırın ve katmanları tek tek kapatın. Bu sahne önceden tanımlanmış kutularla ve yapay derinlikle çalışır. Gerçek kamera iki ayrı düğmeyle açılır. Telefonda HTTPS veya cihaz üzerinde localhost kullanın.
+
+- **Kamerayı başlat** arka kamerayı tercih eder. Model nesneleri cihazda tanır. Çerçeveler son işlenen karenin üzerine çizilir, canlı önizleme ayrıca gösterilir. Göreli derinlik modeli yüklenince aynı karedeki nesneler üç boyutlu bir kadrana yerleşir. Ölçek her karede değişebilir. Metre ölçülmez, ayrı kareler birleştirilmez. Derinlik yoksa yalnızca görüntü konumu ve etiketler gösterilir.
+- **3B AR ile tanı** aynı WebXR karesinin görüntüsünü, derinlik örneklerini ve kamera konumunu kullanır. Aşağıdaki AR özelliklerine ek olarak [ham kamera erişimi](https://immersive-web.github.io/raw-camera-access/) ve görüntüyle uyumlu [CPU derinliği](https://immersive-web.github.io/depth-sensing/) gerekir. Görüntü alınamıyorsa elle işaretlemeyi kullanın. Yalnızca görüntü varsa modelin buldukları metinle özetlenir. Uygulama bunlara 3B konum atamaz.
+- **Doğrula ve durağa ekle** seçeneği kadrajdaki sabit adayının en fazla 1,5 saniye aralıklı iki ölçümü 20 cm içinde uyuştuğunda görünür. İşaret aynı kesintisiz AR oturumunda sabit kalır. Hafıza sarayına yalnızca onaylanmış durak adı ve kayıt bilgisi aktarılır. Oturumu kapatıp açınca aynı fiziksel noktayı bulma desteği yoktur.
+
+| Otomatik katman | Örnek | AR haritasında son ölçümden sonra en fazla |
+| --- | --- | --- |
+| Anlık | Yaya, hayvan, hareket ettiği tahmin edilen araç | 2 saniye |
+| Değişken | Otomobil, bisiklet, sandalye | 8 saniye |
+| Sabit adayı | Trafik ışığı, dur levhası, parkmetre, bank, yangın musluğu | Onaylanana kadar 30 saniye |
+
+Kişilere kalıcı kimlik atanmaz. Sabit adayları ve değişken nesneler, sınıf ve 3B yakınlıkla eşleştirilir. Yakın iki eşleşme ayırt edilemiyorsa o ölçümle işaret güncellenmez. Araçlarda 1,5 saniyelik pencere içinde 40 cm üzerindeki yer değiştirme anlık katmana geçiş için deneysel bir ipucudur. Sensör hatası ve kutunun farklı bir yüzeye kayması yanlış hareket izlenimi verebilir. Bir nesnenin görünmemesi kaldırıldığı anlamına gelmez.
+
+Canlı tanımada en düşük model skoru 0,60'tır. Bu skor bir güvenlik olasılığı değildir. İşlemciye bağlı olarak normal kamera saniyede en fazla dört, AR beş analiz başlatır. AR için en fazla 48 × 48 derinlik örneği alınır. Kutunun ortasında 3 × 3 ile 5 × 5 arasındaki bölgenin en az %75'i tutarlı olmalıdır. 0,3–5 m aralığı dışındaki derinlikler ve 1,2 saniyeden geç gelen AR sonuçları kabul edilmez. En fazla 20 otomatik 3B işaret bulunur. Küçük, örtülü veya az ışık alan nesneler atlanabilir. Kutunun merkezinde arka plan ölçülebilir.
+
+Canlı model **EfficientDet-Lite0** için ilk yüklemede kod ve ağırlıklar yaklaşık 16 MB tutar. Normal kameranın isteğe bağlı derinlik modeli ve çalışma ortamı yaklaşık 48 MB daha gerektirebilir. Hızlı algılayıcı yüklenemezse YOLOS Tiny denenir. Bu modellerin etiketleri arasında koni, çöp kutusu, bariyer, kapı veya belirli bir mağaza bulunmuyor. Bu nesneler için **Canlı 3B** ekranında uygun etiketi elle seçin.
 
 ## Telefon hareket ederken konum takibi
 
@@ -38,13 +58,13 @@ Android geliştirme cihazında yerel deney için bilgisayarda yukarıdaki Python
 
 | Veri | Nasıl elde edilir? | Ne kadar kalır? |
 | --- | --- | --- |
-| Etiketli konum | Düzlemde en az 120 ms boyunca tutarlı dört veya daha fazla kesişim. Aynı anda en fazla 24 işaret | Anlık 2 sn, değişken 5 dk, sabit kesintisiz oturum boyunca |
+| Elle işaretlenen konum | Düzlemde en az 120 ms boyunca tutarlı dört veya daha fazla kesişim. Aynı anda en fazla 24 işaret | Anlık 2 sn, değişken 5 dk, sabit kesintisiz oturum boyunca |
 | Yüzey izi | Görüş ışınının kesiştiği bölgelerden en az iki örnek | En fazla 640 hücre, son ölçümden sonra 15 sn |
 | İsteğe bağlı derinlik | Tarayıcı [CPU derinliği](https://immersive-web.github.io/depth-sensing/) sağlarsa 0,3–5 m aralığında her geçişte en fazla 20 × 15 ölçüm, en çok 10 Hz | 12,5 cm kenarlı 4096 hücre. İki ayrı ölçümle doğrulanan en fazla 384 nokta gösterilir. Güncellenmeyen hücreler 2 sn sonra silinir |
 
 Her görüntüde aynı yerel koordinat sistemi kullanılır. Tarayıcıda kameranın sağ yönü +X, üst yönü +Y, ileri yönü −Z'dir. Görüntüdeki işaretler kameranın güncel pozunun tersi ve projeksiyon matrisi ile yeniden çizilir. Radarın üstü telefonun yatay bakış yönüdür. Saat yönü yatay, listelenen mesafe üç boyutludur. Unity kamera ekseninde ileri yön +Z'dir. Bu iki çalışma ortamı harita paylaşmaz.
 
-Derinlik desteği yoksa tarayıcı yalnızca ışının kesişim izlerini ve elle etiketlenen noktaları kullanır. İki yöntem de yüzeyler arasındaki boşlukları doldurmaz. Kamera takibi kaybolursa, konum sistemi sıfırlanırsa veya ölçümler uzun süre kesilirse harita temizlenir. Konum kayması mümkündür. İşaretler, nesne hareket etse veya önüne başka bir nesne geçse bile ilk ölçülen konumu gösterir. Canlı modda otomatik nesne sınıflandırması, kişiler için kimlik takibi ve farklı oturumlar arasında yeniden konumlandırma yoktur.
+Derinlik desteği yoksa tarayıcı yalnızca ışının kesişim izlerini ve elle etiketlenen noktaları kullanır. İki yöntem de yüzeyler arasındaki boşlukları doldurmaz. Kamera takibi kaybolursa, konum sistemi sıfırlanırsa veya ölçümler uzun süre kesilirse harita temizlenir. Konum kayması mümkündür. Elle yerleştirilen işaretler, nesne hareket etse veya önüne başka bir nesne geçse bile ilk ölçülen konumu gösterir. Otomatik sınıflandırma için **Canlı tanıma** sekmesini kullanın.
 
 ## Kendi görüntünüz
 
@@ -84,13 +104,13 @@ Fotoğraf modu tek tek kareleri analiz eder, istek üzerine iki görüntüdeki i
 1. Unity Package Manager içinde **Install package from disk** seçeneğiyle [unity/package.json](unity/package.json) dosyasını seçin.
 2. **Samples → Palace Lab → Import** ile öğretici örneği alın. Boş bir sahnedeki GameObject'e `PalaceLab` ekleyip Play'e basın.
 3. **Üç durağı onayla ve çalış** seçeneğinden sonra **İkinci gözlemi karşılaştır** düğmesine basın. `PalaceReview` aynı 3B haritada bina girişindeki koninin konum değişikliğini ve metro girişinde yeni gözlenen bariyeri ilgili durakla eşleştirir. Örnekte varsayılan durak yarıçapı 2 metredir.
-4. Hareket sırasında ölçüm için [AR kurulumunu](unity/README.md) izleyip **Motion Map** örneğini alın. **Depth Probe** tek seferlik ölçüm yapar. Bu iki örnek AR Foundation 6, uygun cihaz sağlayıcısı, konum ve dönüş takibi ile uyumlu ortam derinliği gerektirir. Nesne etiketini kullanıcı seçer.
+4. Hareket sırasında ölçüm için [AR kurulumunu](unity/README.md) izleyip **Motion Map** örneğini alın. **Depth Probe** tek seferlik ölçüm yapar. Bu iki örnek AR Foundation 6, uygun cihaz sağlayıcısı, konum ve dönüş takibi ile uyumlu ortam derinliği gerektirir. Bu iki Unity örneğinde etiketi kullanıcı seçer. Harici algılayıcılar için pakette `ObserveDetection` bağlantısı da vardır.
 
 ## Veri ve gizlilik
 
-Canlı AR modunda uygulama ham kamera görüntülerini kaydetmez. Pozlar, 3B işaretler ve yüzey örnekleri geçicidir. Hareketli nesneler yüzey örneklerinde kısa süreli iz bırakabilir. Hafıza sarayına aktarım isteğe bağlıdır ve 3B koordinatları içermez.
+Canlı tanıma sırasında uygulama mikrofon istemez. Algılama için gereken kamera kareleri bellekte işlenir, diske kaydedilmez. Canlı tanıma ekranından çıkınca normal kamera akışı durur. Pozlar, 3B işaretler ve yüzey örnekleri geçicidir. Hareketli nesneler yüzey örneklerinde kısa süreli iz bırakabilir. Hafıza sarayına aktarım isteğe bağlıdır ve 3B koordinatları içermez.
 
-Güncel görüntü ve derinlik verisi kare değiştirilene veya kapatılana kadar bellekte tutulur. Karşılaştırma için seçtiğiniz ilk karenin küçük gri kopyası (uzun kenarı en fazla 192 piksel) ve anlık olmayan nesne işaretleri bellekte kalır. Görüntüde kişiler bulunabilir. Referansı silmek, görüntüyü kaldırmak, örnek sokağa dönmek veya sayfadan ayrılmak bu geçici kaydı temizler. Uygulama pikselleri bir analiz servisine yüklemez. İndirilen üçüncü taraf kod ve modeller için jsDelivr, Hugging Face ve dosya dağıtım sunucularıyla bağlantı kurulur. Model dosyaları tarayıcı önbelleğinde kalabilir.
+Güncel görüntü ve derinlik verisi kare değiştirilene veya kapatılana kadar bellekte tutulur. Karşılaştırma için seçtiğiniz ilk karenin küçük gri kopyası (uzun kenarı en fazla 192 piksel) ve anlık olmayan nesne işaretleri bellekte kalır. Görüntüde kişiler bulunabilir. Referansı silmek, görüntüyü kaldırmak, örnek sokağa dönmek veya sayfadan ayrılmak bu geçici kaydı temizler. Uygulama pikselleri bir analiz servisine yüklemez. İndirilen üçüncü taraf kod ve modeller için jsDelivr, storage.googleapis.com, Hugging Face ve dosya dağıtım sunucularıyla bağlantı kurulur. Model dosyaları tarayıcı önbelleğinde kalabilir.
 
 Durakları saklamak varsayılan olarak kapalıdır. Seçerseniz aynı tarayıcıdaki yerel depoya durak adı, ipucu, tanımlayıcı, katman ve kaynak türü yazılır. Görsel, kişi kaydı ve XYZ yazılmaz. Saklama kutusunun işaretini kaldırarak tarayıcı kaydını silin. Ortak cihazlarda hassas adres ve kişisel bilgi girmeyin.
 
@@ -115,6 +135,8 @@ python3 scripts/build_demo.py dist/AtlasSense.html
 
 AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. Harici modeller ve araçlar kendi lisanslarına tabidir. Model ağırlıkları bu depoya dahil değildir.
 
+- [MediaPipe Tasks Vision 0.10.35](https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs) ve [nesne algılama kılavuzu](https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector/web_js)
+- [EfficientDet-Lite0](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0) ve [int8 v1 ağırlıkları](https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite)
 - [Transformers.js 3.7.6](https://github.com/huggingface/transformers.js/tree/3.7.6) ve ONNX Runtime Web
 - [YOLOS Tiny model sürümü](https://huggingface.co/Xenova/yolos-tiny/tree/4c9a10a995f309a4183e74e0f5e9963418e7462d)
 - [Depth Anything V2 Small model sürümü](https://huggingface.co/onnx-community/depth-anything-v2-small/tree/4472b7362082ad9968fee890ca0f1e5aca36b93d)

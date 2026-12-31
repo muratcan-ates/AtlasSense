@@ -15,6 +15,7 @@ internal static class CoreTests
     {
         var tests = new Action[]
         {
+            DetectionScores, AutomaticLayers, NoAutomaticPalace,
             StableLayerIds, InstantPrivacy, ExpiryBoundaries, TemporaryMovement, LandmarkCorroboration,
             ConflictingEvidence, BadObservations, ListenerRotation, VerticalAndCoincident, ProjectCone, InvalidDepth
         }.Concat(PalaceTests.Cases).Concat(ClassifierTests.Cases).Concat(DepthTests.Cases)
@@ -25,6 +26,45 @@ internal static class CoreTests
             Console.WriteLine("PASS " + test.Method.Name);
         }
         Console.WriteLine($"{tests.Length} core tests passed.");
+    }
+
+    private static void DetectionScores()
+    {
+        foreach (float score in new[] { -1f, .599f, 1.01f, float.NaN, float.NegativeInfinity, float.PositiveInfinity })
+            Check(!DetectionCandidate.TryCreate("door", score, out _));
+        foreach (string label in new[] { null, "   ", "N/A", new string('x', 65) })
+            Check(!DetectionCandidate.TryCreate(label, 1, out _));
+        Check(DetectionCandidate.TryCreate("cup", .6f, out var cup) && cup.Kind == DetectionKind.Temporary);
+    }
+
+    private static void AutomaticLayers()
+    {
+        foreach (string label in new[] { "person", "cat", "YAYA", "İNSAN", "dog" })
+        {
+            Check(DetectionCandidate.TryCreate(label, .8f, out var live));
+            Check(live.Kind == DetectionKind.Instant && live.StorageLayer == Instant);
+        }
+        foreach (string label in new[] { "traffic cone", "barrier", "car", "trash can", "unknown" })
+            Check(DetectionCandidate.TryCreate(label, .8f, out var item) &&
+                item.Kind == DetectionKind.Temporary && item.StorageLayer == Temporary);
+        Check(DetectionCandidate.TryCreate("car", .8f, out var car, isMoving: true) && car.StorageLayer == Instant);
+        Check(DetectionCandidate.TryCreate("bench", 1, out var moving, isMoving: true) &&
+            moving.Kind == DetectionKind.Instant);
+    }
+
+    private static void NoAutomaticPalace()
+    {
+        var memory = new SpatialMemory();
+        var palace = new MemoryPalace("Test", "map");
+        foreach (string label in new[] { "traffic_light", "fire hydrant", "stop-sign", "bench", "BİNA GİRİŞİ" })
+        {
+            Check(DetectionCandidate.TryCreate(label, 1, out var marker));
+            Check(marker.Kind == DetectionKind.LandmarkCandidate && marker.StorageLayer == Temporary);
+            memory.Observe(label, marker.StorageLayer, Forward, 1);
+            Check(memory.TryGet(label, 1, out var entry));
+            Reject(() => palace.Add("map", entry, label));
+        }
+        Check(palace.Count == 0 && memory.Snapshot(301).Length == 0);
     }
 
     private static void StableLayerIds()

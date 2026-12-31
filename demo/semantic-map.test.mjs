@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {SemanticMap,semanticLayer,snapshotDepth} from './semantic-map.mjs'
+import {testCamera,measure,cameraPoint} from './motion.mjs'
+
+const depth=(getDepthInMeters=()=>2)=>({width:192,height:144,getDepthInMeters})
+const snap=(time,pose=testCamera(),info=depth())=>snapshotDepth({time,...pose},info)
+const box=(label,u=.5,v=.5,score=.92,size=.2)=>({
+  label,score,box:[u-size/2,v-size/2,size,size],depth:.99
+})
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' != '+b)
+const same=(a,b)=>a.forEach((n,i)=>close(n,b[i]))
+const project=(world,pose,label)=>box(label,...measure(world,pose).screen)
+
+test('automatic layers are Turkish-labelled candidates, not saved landmarks',()=>{
+  for(const label of ['person','bird','pedestrian','dog','cat'])assert.equal(semanticLayer(label),0)
+  for(const label of ['car','traffic cone','trash can','chair','barrier','unknown'])assert.equal(semanticLayer(label),1)
+  for(const label of ['Traffic_Light','Stop Sign','fire hydrant','hydrant','parking meter','bench','entrance']){
+    assert.equal(semanticLayer(label),2)
+  }
+  const map=new SemanticMap()
+  const fresh=map.ingest(snap(0),[box('person',.2),box('trash can'),box('traffic light',.8)],10)
+  assert.deepEqual(fresh.map(p=>[p.number,p.layer,p.name,p.candidate]),[
+    [25,0,'Yaya',false],[26,1,'Çöp kutusu',false],[27,2,'Trafik ışığı',true]
+  ])
+  for(const p of fresh){
+    assert.ok(p.automatic)
+    assert.ok(Object.isFrozen(p) && Object.isFrozen(p.xyz))
+    for(const field of ['id','frame','image','box','depth','memo'])assert.ok(!(field in p))
+  }
+  fresh.length=0
+  assert.equal(map.visible(10).length,3)
+  assert.equal(JSON.stringify(map),'{}')
+})
+
+test('captured pose and axial depth are detached, including asymmetric frusta',()=>{
+  const pose=testCamera({x:1.2,y:-.2,forward:.4,yaw:18,pitch:-11,roll:19,aspect:.71})
+  pose.projection[8]=.12
+  pose.projection[9]=-.07
+  const uv=[.27,.66]
+  let reads=0
+  const info=depth(()=>{reads++;return 2.5})
+  const token=snap(40,pose,info)
+  assert.equal(reads,48*48)
+  assert.deepEqual(Object.keys(token),['time'])
+  const original={worldFromCamera:[...pose.worldFromCamera],projection:[...pose.projection]}
+  pose.worldFromCamera.fill(NaN)
+  pose.projection.fill(NaN)
+  info.getDepthInMeters=()=>{throw Error('frame ended')}
+  const [pin]=new SemanticMap().ingest(token,[box('bench',...uv)],240)
+  same(measure(pin.xyz,original).screen,uv)
+  close(cameraPoint(pin.xyz,original.worldFromCamera)[2],-2.5)
+})
+
+test('a fixed marker stays at its world point over translated, tilted and rotated views',()=>{
+  const map=new SemanticMap()
+  const world=[.1,.02,-2.5]
+  for(let i=0;i<20;i++){
+    const t=i*200
+    const view=testCamera({x:.02*i,y:.01*i,forward:.01*i,yaw:-.6*i,pitch:3,roll:i})
+    const d=-cameraPoint(world,view.worldFromCamera)[2]
+    const [pin]=map.ingest(snap(t,view,depth(()=>d)),[project(world,view,'stop sign')],t+60)
+    same(pin.xyz,world)
+    assert.equal(pin.number,25)
+    assert.equal(map.visible(t+100).length,1)
+  }
+})
+
+test('invalid sensor geometry, detached buffers and unavailable depths fail closed',()=>{
+  const pose=testCamera()
+  for(const info of [null,{}, {...depth(),width:2}, {...depth(),transform:{matrix:pose.worldFromCamera}},
+    {...depth(),projectionMatrix:pose.projection,transform:{matrix:testCamera({x:.1}).worldFromCamera}},
+    ...[NaN,Infinity,.29,0,5.01].map(d=>depth(()=>d)),
+    depth((u,v)=>{if(v>.8)throw Error('expired');return 3})]){
+    assert.equal(snap(0,pose,info),null)
+  }
+  assert.equal(snap(NaN),null)
+  assert.equal(snap(0,testCamera({x:Infinity})),null)
+  const map=new SemanticMap()
+  assert.deepEqual(map.ingest(null,[box('person')],0),[])
+  assert.deepEqual(map.ingest({time:0},[box('person')],0),[])
+})
+
+test('occlusion, missing centre, small boxes, duplicates and weak detections',()=>{
+  for(const read of [
+    (u,v)=>u>.5&&u<.53&&v>.5&&v<.53?0:2,
+    (u,v)=>u>.5&&u<.53&&v>.5&&v<.53?1:3,
+    u=>u<.5?1:3,
+    v=>v<.5?NaN:2
+  ]){
+    const token=snap(0,testCamera(),depth(read))
+    assert.ok(token)
+    assert.deepEqual(new SemanticMap().ingest(token,[box('car')],20),[])
+  }
+  const map=new SemanticMap()
+  const result=map.ingest(snap(0),[
+    null,{},box(''),box('N/A'),box('person',NaN),box('car',.01),box('car',.5,.5,.59),
+    box('car',.5,.5,1.1),box('car',.5,.5,.9,.015),
+    box('chair',.51,.51,.65),box('chair',.5,.5,.96)
+  ],0)
+  assert.equal(result.length,1)
+  assert.equal(result[0].name,'Sandalye')
+  assert.equal(result[0].score,.96)
+})
+
+test('a small background outlier does not displace the robust centre depth',()=>{
+  const info=depth((u,v)=>u<.5 && v<.5 ? 4 : 2)
+  const [pin]=new SemanticMap().ingest(snap(0,testCamera(),info),[box('chair')],0)
+  same(pin.xyz,[0,0,-2])
+})
+
+test('same-class tracks associate independently of detector order, ambiguous matches stay unrefreshed',()=>{
+  const map=new SemanticMap()
+  const pair=[box('chair',.36),box('chair',.64)]
+  const first=map.ingest(snap(0),pair,20)
+  assert.equal(first.length,2)
+  const second=map.ingest(snap(500),pair.slice().reverse(),600)
+  assert.deepEqual(second.map(p=>p.number),[26,25])
+  assert.deepEqual(map.ingest(snap(900),[box('chair')],900),[])
+  assert.deepEqual(map.visible(900).map(p=>p.seen),[500,500])
+  assert.deepEqual(map.visible(8500),[])
+})
+
+test('vehicle motion is inferred in the world frame only, even after several small displacements',()=>{
+  const map=new SemanticMap()
+  for(let i=0;i<6;i++){
+    const t=i*200
+    const pose=testCamera({x:i*.15})
+    const pin=map.ingest(snap(t,pose),[project([0,0,-2],pose,'car')],t)[0]
+    assert.equal(pin.layer,1)
+  }
+  for(let i=1;i<=4;i++){
+    const t=1000+i*100
+    const pose=testCamera({x:.75})
+    const pin=map.ingest(snap(t,pose),[project([.12*i,0,-2],pose,'car')],t)[0]
+    assert.equal(pin.layer,i===4?0:1)
+    assert.equal(pin.number,25)
+  }
+  assert.deepEqual(map.visible(3400),[])
+})
+
+test('capture time determines expiry, unobserved people disappear on the next image',()=>{
+  const map=new SemanticMap()
+  const items=[box('person',.2),box('bicycle'),box('bench',.8)]
+  map.ingest(snap(100),items,1300)
+  assert.deepEqual(map.visible(2099).map(p=>p.layer),[0,1,2])
+  assert.deepEqual(map.visible(2100).map(p=>p.layer),[1,2])
+  assert.deepEqual(map.visible(8100).map(p=>p.layer),[2])
+  assert.deepEqual(map.visible(30100),[])
+  map.ingest(snap(30200),items,30200)
+  map.ingest(snap(30300),[],30300)
+  assert.deepEqual(map.visible(30300).map(p=>p.layer),[1,2])
+})
+
+test('stale, replayed or out-of-order detector results cannot move marks',()=>{
+  const map=new SemanticMap()
+  const list=[box('person')]
+  assert.deepEqual(map.ingest(snap(0),list,1201),[])
+  assert.deepEqual(map.ingest(snap(1500),list,1499),[])
+  const [first]=map.ingest(snap(1500),list,1500)
+  for(const [t,now] of [[1499,1501],[1500,1502],[1501,1501],[1510,NaN]]){
+    assert.deepEqual(map.ingest(snap(t),[box('chair')],now),[])
+  }
+  assert.deepEqual(map.visible(1600),[first])
+  map.clear()
+  assert.deepEqual(map.visible(0),[])
+  assert.equal(map.ingest(snap(1),[box('chair')],1)[0].number,25)
+})
+
+test('bounded slots never spill into manual numbering or grow across frames',()=>{
+  const map=new SemanticMap()
+  for(let i=0;i<5;i++){
+    const items=Array.from({length:25},(_,k)=>box('shape '+(i*25+k)))
+    map.ingest(snap(i),items,i)
+    const active=map.visible(i)
+    assert.equal(active.length,20)
+    assert.deepEqual(active.map(p=>p.number),Array.from({length:20},(_,k)=>25+k))
+  }
+})
+
+test('a noisy initial landmark range can recover with two consistent measurements',()=>{
+  const map=new SemanticMap()
+  const at=(time,z)=>map.ingest(snap(time,testCamera(),depth(()=>z)),[box('stop sign')],time+20)[0]
+  const first=at(0,2),second=at(250,2.35),third=at(500,2.37)
+  assert.equal(first.number,second.number)
+  assert.notEqual(first.xyz,second.xyz)
+  assert.equal(second.repeated,false)
+  assert.equal(third.xyz,second.xyz)
+  assert.equal(third.repeated,true)
+  close(third.xyz[2],-2.35)
+  assert.equal(map.visible(530).length,1)
+})

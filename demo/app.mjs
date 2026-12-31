@@ -1,4 +1,5 @@
 import {tiers, location as relative, sample, remember, restore, placeLabel} from './space.mjs'
+import {recognitionUI} from './recognition-ui.mjs'
 import {motionUI} from './motion-ui.mjs'
 import {captureUI} from './capture.mjs'
 import {visitControls} from './visits.mjs'
@@ -115,7 +116,7 @@ function inspect(item){
   if(item.after){
     const layer=item.after.layer
     filters.add(layer)
-    document.querySelector('.filters button[data-layer="'+layer+'"]').setAttribute('aria-pressed','true')
+    document.querySelector('#objects .filters button[data-layer="'+layer+'"]').setAttribute('aria-pressed','true')
     selected=item.after.id
   }
   draw()
@@ -249,7 +250,7 @@ by('wave').onclick=wave
 function restart(){
   rotation=0; step=0; by('yaw').value=0; by('depth').value=2
   points=sample(); selected='cone'
-  for(const b of document.querySelectorAll('.filters button')){filters.add(+b.dataset.layer);b.setAttribute('aria-pressed','true')}
+  for(const b of document.querySelectorAll('#objects .filters button')){filters.add(+b.dataset.layer);b.setAttribute('aria-pressed','true')}
   text('change','İlk gözlem · İşaretler ve liste aynı numaraları kullanır.')
   text('step','Sonraki an')
   draw()
@@ -276,7 +277,7 @@ function visit(index){
 }
 by('step').onclick=()=>visit((step+1)%3)
 for(const b of by('visits').children)b.onclick=()=>visit(Number(b.dataset.step))
-for(const button of document.querySelectorAll('.filters button'))button.onclick=()=>{
+for(const button of document.querySelectorAll('#objects .filters button'))button.onclick=()=>{
   const layer=+button.dataset.layer
   if(filters.has(layer))filters.delete(layer)
   else filters.add(layer)
@@ -299,39 +300,42 @@ const motion=motionUI((stop,name)=>{
   route();sync()
   return true
 })
+const recognition=recognitionUI(()=>motion.recognize())
 let mode='sample'
 function source(next){
   if(mode===next)return
   if(mode==='capture')capture.clear()
   mode=next
   simulated=next!=='capture'
-  const moving=next==='motion'
+  const moving=next==='motion',automatic=next==='auto'
   rotation=0
-  for(const id of ['sample','capture','motion'])by(id).setAttribute('aria-pressed',String(id===next))
+  for(const id of ['sample','capture','motion','auto'])by(id).setAttribute('aria-pressed',String(id===next))
   show('input',!simulated)
   show('motionPanel',moving)
-  document.querySelector('.columns').hidden=moving
-  for(const a of document.querySelectorAll('header a:not([href="#palace"])'))a.href=moving?'#motionPanel':'#map'
-  document.querySelector('.skip').href=moving?'#motionList':'#list'
+  show('autoPanel',automatic)
+  document.querySelector('.columns').hidden=moving||automatic
+  for(const a of document.querySelectorAll('header a:not([href="#palace"])'))a.href=automatic?'#autoPanel':moving?'#motionPanel':'#map'
+  document.querySelector('.skip').href=automatic?'#scanList':moving?'#motionList':'#list'
   motion.show(moving)
-  if(moving){points=[];route();return}
+  recognition.show(automatic)
+  if(moving||automatic){points=[];route();return}
   for(const id of ['simulation','step','reset','visits'])show(id,simulated)
   text('source',simulated?'Simülasyon':'Tek kare')
   text('scale',simulated?'Merkez sensin · Halkalar 2, 4 ve 6 m':'Merkez kamera · Görüş alanı yalnızca ön taraf. Halkalar göreli uzaklığı gösterir.')
   if(simulated)restart()
   else {
-    for(const b of document.querySelectorAll('.filters button')){filters.add(+b.dataset.layer);b.setAttribute('aria-pressed','true')}
+    for(const b of document.querySelectorAll('#objects .filters button')){filters.add(+b.dataset.layer);b.setAttribute('aria-pressed','true')}
     points=[];text('change','Tek görüntüde metre ölçülmez. Farklı karelerin konumları birleştirilmez.')
   }
   route();draw()
 }
-for(const id of ['sample','capture','motion'])by(id).onclick=()=>source(id)
+for(const id of ['sample','capture','motion','auto'])by(id).onclick=()=>source(id)
 by('confirm').onclick=()=>{
   const p=points.find(o=>o.id===selected)
   if(!p?.candidate || p.layer!==1)return
   p.layer=2;filters.add(2)
   visits.refresh()
-  document.querySelector('.filters button[data-layer="2"]').setAttribute('aria-pressed','true')
+  document.querySelector('#objects .filters button[data-layer="2"]').setAttribute('aria-pressed','true')
   draw();by('title').focus()
 }
 function sync(){
@@ -355,7 +359,7 @@ function route(){
   ol.replaceChildren()
   text('total',loci.length+' / 40 durak')
   show('practice',loci.length>0);show('recall',false);show('route',true)
-  if(!loci.length)ol.append(make('li',mode==='motion'?'Canlı AR sırasında bir sabit durağın adını buraya ekleyebilirsin.':'Başlamak için listeden “Çarşı girişi” gibi sabit bir nesne seç.'))
+  if(!loci.length)ol.append(make('li',(mode==='motion'||mode==='auto')?'Canlı AR sırasında bir sabit durağın adını buraya ekleyebilirsin.':'Başlamak için listeden “Çarşı girişi” gibi sabit bir nesne seç.'))
   loci.forEach((p,i)=>{
     const li=make('li'), words=make('div')
     words.append(make('strong',(i+1)+'. '+p.name),make('p',p.memo||'İpucu eklenmedi.'),
@@ -378,7 +382,7 @@ function route(){
     if(points.some(it=>it.id===p.id && it.xyz)){
       controls.append(btn('Bul',()=>{
         filters.add(2)
-        document.querySelector('.filters button[data-layer="2"]').setAttribute('aria-pressed','true')
+        document.querySelector('#objects .filters button[data-layer="2"]').setAttribute('aria-pressed','true')
         selected=p.id; draw()
         const match=[...by('targets').children,...by('list').querySelectorAll('button')].find(el=>el.dataset.key===p.id)
         if(match){match.focus({preventScroll:true});match.scrollIntoView({block:'center'})}

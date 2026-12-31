@@ -48,7 +48,7 @@ function clipNear(vertices){
   return out
 }
 
-function streetscape({ctx,w,h},pose){
+export function streetscape({ctx,w,h},pose,props=true){
   const sky=ctx.createLinearGradient(0,0,0,h)
   sky.addColorStop(0,'#1d4b51')
   sky.addColorStop(1,'#a5c7b0')
@@ -115,6 +115,7 @@ function streetscape({ctx,w,h},pose){
     poly([[x,1.59,-5.06],[x+.337,1.59,-5.06],[x+.337,1.2,-4.37],[x,1.2,-4.37]],fabric)
     front(x,1.075,-4.37,.338,.125,i%2?'#4e9179':'#c4af87')
   }
+  if(!props)return
   // Two obstacles at known locations.
   flat(1.18,-3.77,.92,.77,floor,'#0c2728')
   const box=(x,y,z,dx,dy,dz,fill,side,top)=>{

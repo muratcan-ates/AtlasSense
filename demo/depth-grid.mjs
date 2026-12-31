@@ -8,7 +8,7 @@ const sameMatrix=(a,b)=>a?.length===16 && b.every((n,i)=>Number.isFinite(a[i]) &
 // A single aligned WebXR view with an ordinary, possibly asymmetric frustum.
 // A different depth-sensor pose needs separate calibration. Older implementations
 // that expose neither geometry member use the aligned view.
-function supported(m,p,depth){
+export function supported(m,p,depth){
   if(!validPose(m,p) || Math.hypot(m[12],m[13],m[14])>10000 ||
      ![1,2,3,4,6,7,12,13,15].every(i=>nearZero(p[i])) ||
      !nearZero(p[11]+1) || p[10]>-1 || p[14]>=0)return false

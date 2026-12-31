@@ -160,9 +160,23 @@ export class MotionMap{
   pin(index,now){
     const label=Number.isInteger(index)?labels[index]:null
     if(!label || !this.#ready(now))return 'stale'
+    return this.#add(label,this.#target)
+  }
+  // The caller verifies the live candidate identity and asks the user first.
+  confirmLandmark(p,now){
+    if(!this.#pose || !Number.isFinite(now) || now<this.#time || now-this.#time>200 ||
+       !p?.automatic || p.layer!==2 || !p.candidate || !p.repeated || !finite(p.xyz,3) ||
+       !Number.isFinite(p.seen) || p.seen>this.#time || now-p.seen>1200 ||
+       !measure(p.xyz,this.#pose).screen)return 'stale'
+    return this.#add({name:p.name,layer:2},p.xyz)
+  }
+  #add(label,xyz){
     if(this.full)return 'full'
-    if(this.#pins.some(p=>p.name===label.name && distance(p.xyz,this.#target)<.2))return 'duplicate'
-    this.#pins.push(Object.freeze({...label,number:++this.#serial,created:this.#time,xyz:this.#target}))
+    if(this.#pins.some(p=>p.name===label.name && distance(p.xyz,xyz)<.2))return 'duplicate'
+    // The visual slot can be reused after expiry. A saved stop has a separate ID.
+    let number=1
+    while(this.#pins.some(p=>p.number===number))number++
+    this.#pins.push(Object.freeze({...label,number,uid:++this.#serial,created:this.#time,xyz:Object.freeze([...xyz])}))
     return 'added'
   }
   undo(){return this.#pins.pop()}

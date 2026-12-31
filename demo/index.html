@@ -23,6 +23,7 @@
       <button id="sample" aria-pressed="true">Örnek sokak</button>
       <button id="capture" aria-pressed="false">Kamera ve fotoğraf</button>
       <button id="motion" aria-pressed="false">Canlı 3B</button>
+      <button id="auto" aria-pressed="false">Canlı tanıma</button>
     </div>
   </div>
   <div class="notice"><strong>Deneysel sürüm</strong> · Yürürken kullanma. Boş görünen alanlarda engel olabilir.</div>
@@ -179,6 +180,56 @@
       </div>
     </section>
   </div>
+  <section id="autoPanel" hidden aria-labelledby="autoTitle">
+    <div class="between">
+      <h2 id="autoTitle">Canlı nesne tanıma</h2>
+      <div class="row">
+        <button id="autoStart" class="primary">Kamerayı başlat</button>
+        <button id="autoStop" hidden>Kamerayı kapat</button>
+        <button id="autoXR">3B AR ile tanı</button>
+      </div>
+    </div>
+    <p id="autoStatus" role="status">Örnek ölçümler gösteriliyor. Kamera kapalı, model çalışmıyor.</p>
+    <p id="autoConsent">Başlatınca model dosyaları indirilir. Görüntü cihazda işlenir. Normal kamera göreli derinlik tahmini yapar. AR için ek kamera izni ve uyumlu derinlik verisi gerekir.</p>
+    <div class="scanGrid">
+      <div>
+        <div class="sceneFrame" id="scanFrame">
+          <canvas id="scanImage" width="880" height="560" role="img" aria-label="Numaralı nesneler. Metin karşılıkları katman listesinde."></canvas>
+          <span id="scanSource" class="sceneTag">Örnek sahne</span>
+        </div>
+        <div class="between" id="scanMeta">
+          <p id="scanTiming"></p>
+        </div>
+        <div id="scanExample">
+          <label>Telefonu yana kaydır <output id="scanOffset">0 m</output>
+            <input id="scanPosition" type="range" min="-65" max="65" step="5" value="0">
+          </label>
+          <p>Görüntüdeki kutuların ve radardaki yönlerin nasıl değiştiğini izle. Bu sahnede nesnelerin yeri önceden tanımlı.</p>
+        </div>
+        <div id="scanStream" hidden>
+          <video id="liveFeed" muted playsinline autoplay aria-label="Güncel kamera önizlemesi"></video>
+          <p>Canlı önizleme. Yukarıdaki kutular en son analiz edilen kareye ait. İşlem sırasında görüntü değişmiş olabilir.</p>
+        </div>
+      </div>
+      <div>
+        <div class="between"><h3>Üç katman</h3><span id="scanCount" class="flag"></span></div>
+        <div id="scanFilters" class="filters" role="group" aria-label="Tanıma katmanları">
+          <button data-layer="0" aria-pressed="true"><i></i>Anlık</button>
+          <button data-layer="1" aria-pressed="true"><i></i>Değişken</button>
+          <button data-layer="2" aria-pressed="true"><i></i>Sabit adayı</button>
+        </div>
+        <canvas id="scanRadar" role="img" aria-label="Yön ve yükseklik grafiği. Ölçümler nesne listesinde."></canvas>
+        <p class="legend" id="scanScale"></p>
+        <ol id="scanList" tabindex="-1" aria-label="Tanınan nesneler"></ol>
+      </div>
+    </div>
+    <details id="scanHelp">
+      <summary>Otomatik haritalama nasıl çalışır?</summary>
+      <p><strong>Normal kamerada</strong> aynı karedeki nesnelerin göreli yerleri karşılaştırılır. Derinlik tahmini yoksa nesneler yalnız görüntüde ve listede kalır.</p>
+      <p><strong>3B AR ile tanı</strong> seçeneği, destekli bir cihazda kamera pozu ve derinliğiyle aynı anda ölçülen nesneleri yerel haritaya yerleştirir. Eksik veya gecikmiş ölçümler konuma dönüştürülmez. İşaretler önceki gözlemlerden kalabilir. Takip koparsa harita temizlenir.</p>
+      <p>Yaya ve hayvanlar anlık, taşınabilir nesneler değişken, trafik ışığı gibi yapılar sabit adayıdır. Bir sabit adayını iki tutarlı ölçümden sonra AR listesinde doğrulayabilirsin. Yalnızca onayladığın durağın adı hafıza sarayına eklenir. Modeller koni, çöp kutusu, kapı ve belirli mağazaları tanımaz. Bunları Canlı 3B bölümünde elle işaretleyebilirsin.</p>
+    </details>
+  </section>
   <section id="palace" aria-labelledby="palaceTitle">
     <div class="between"><h2 id="palaceTitle">Hafıza sarayı</h2><span class="flag" id="total"></span></div>
     <p>Tanıdığın sabit noktalara birer ipucu ekle. İki yönde de çalışabilirsin. Prova yalnızca isim ve ipucu sırasını kullanır. Farklı kareler fiziksel bir rota oluşturmaz.</p>
@@ -200,6 +251,7 @@
   <div id="xrUpper">
     <div class="between"><strong>AtlasSense · Canlı 3B</strong><button id="xrExit">AR’yi kapat</button></div>
     <p id="xrNotice" role="status">Konum bekleniyor…</p>
+    <p id="xrAutoStatus" hidden></p>
     <div class="xrStrip">
       <canvas id="xrRadar" aria-hidden="true"></canvas>
       <div><p id="xrCount"></p><ol id="xrList" aria-label="Haritadaki işaretler"></ol></div>
@@ -217,7 +269,7 @@
     <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.3.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · MIT</footer>
+<footer>AtlasSense · 0.4.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · MIT</footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

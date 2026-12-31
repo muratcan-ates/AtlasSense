@@ -75,7 +75,7 @@ export function formatDetections(predictions, map = null) {
  * detect(canvas) snapshots the pixels once. Only one call may be active at a time.
  * Depth is comparable within that frame only (1 = nearer). It is never a distance.
  */
-export async function loadVision(onProgress = () => {}) {
+async function runtime(onProgress) {
   onProgress('Görüntü işleme motoru yükleniyor…');
   const { env, pipeline, RawImage } = await import(MODULE);
   env.allowLocalModels = false;
@@ -83,13 +83,46 @@ export async function loadVision(onProgress = () => {}) {
   // Keep controls and screen-reader updates responsive during CPU inference.
   env.backends.onnx.wasm.proxy = typeof Worker !== 'undefined';
   const options = { device: 'wasm', dtype: 'q8' };
+  return {pipeline, RawImage, options};
+}
 
+async function depthModel(pipeline, options, size) {
+  const model = await pipeline('depth-estimation', DEPTH, {
+    ...options, revision: '4472b7362082ad9968fee890ca0f1e5aca36b93d',
+  });
+  model.processor.image_processor.size = { width: size, height: size };
+  return model;
+}
+
+// Optional ordinary-camera path. Return only relative values associated with
+// the supplied frame's detector boxes. No depth map is kept across frames.
+export async function loadRelativeDepth(onProgress = () => {}) {
+  const {pipeline,RawImage,options} = await runtime(onProgress);
+  onProgress('Göreli derinlik modeli yükleniyor…');
+  const model = await depthModel(pipeline,options,154);
+  return {
+    async attach(canvas,detections) {
+      if (!detections.length) return [];
+      const result = await model(RawImage.fromCanvas(canvas));
+      try {
+        if (!usable(result.depth)) return detections;
+        return detections.map(d => ({...d,depth:estimate(d.box,result.depth)}));
+      } finally { result.predicted_depth.dispose(); }
+    },
+    dispose: () => model.dispose()
+  };
+}
+
+export async function loadVision(onProgress = () => {}, {detectorOnly=false} = {}) {
+  const {pipeline,RawImage,options} = await runtime(onProgress);
   onProgress('Nesne tanıma modeli yükleniyor…');
   const detector = await pipeline('object-detection', DETECTOR, {
     ...options, revision: '4c9a10a995f309a4183e74e0f5e9963418e7462d',
   });
   // Limit attention memory on phones. Both models support dynamic input shapes.
-  detector.processor.image_processor.size = { shortest_edge: 384, longest_edge: 640 };
+  detector.processor.image_processor.size = detectorOnly
+    ? { shortest_edge: 224, longest_edge: 320 }
+    : { shortest_edge: 384, longest_edge: 640 };
   let depth = null;
   let lastFrame = null;
   let generation = 0;
@@ -100,16 +133,11 @@ export async function loadVision(onProgress = () => {}) {
   let active = null;
   let closed = false;
   const fallback = () => onProgress('Derinlik kullanılamıyor. Yalnızca görüntüdeki konumlar gösterilecek.');
-  onProgress('Göreli derinlik modeli yükleniyor…');
-  try {
-    depth = await pipeline('depth-estimation', DEPTH, {
-      ...options, revision: '4472b7362082ad9968fee890ca0f1e5aca36b93d',
-    });
-    depth.processor.image_processor.size = { width: 252, height: 252 };
-  } catch {
-    await depth?.dispose();
-    depth = null;
-    fallback();
+  if (!detectorOnly) {
+    onProgress('Göreli derinlik modeli yükleniyor…');
+    try {
+      depth = await depthModel(pipeline,options,252);
+    } catch { fallback(); }
   }
 
   async function infer(canvas) {
@@ -136,6 +164,7 @@ export async function loadVision(onProgress = () => {}) {
   }
 
   return {
+    name: 'YOLOS Tiny',
     get hasDepth() { return Boolean(depth) && !closed; },
     depthAt(u, v) { return sampleDepth(lastFrame, u, v); },
     clearFrame,
