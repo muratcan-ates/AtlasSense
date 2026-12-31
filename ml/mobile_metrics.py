@@ -9,7 +9,7 @@ from metrics import counts, iou, match
 FLOOR = .60
 
 
-def decode(raw, cuts, grid=32):
+def decode(raw, cuts, grid=32, *, accept=None):
     if grid not in (32, 40, 48) or raw.shape != (grid, grid, 4, 5) or len(cuts) != 4 or not all(
             isinstance(x, Real) and not isinstance(x, bool) and FLOOR <= x <= 1 for x in cuts):
         raise ValueError("Invalid mobile output or thresholds")
@@ -42,6 +42,8 @@ def decode(raw, cuts, grid=32):
             neighbours = [q for q in candidates if q["label"] == p["label"] and iou(q["box"], p["box"]) >= .35]
             denom = sum(q["score"]**3 for q in neighbours)
             p = dict(p, box=[sum(q["box"][j]*q["score"]**3 for q in neighbours)/denom for j in range(4)])
+            if accept is not None and not accept(p, len(neighbours), grid):
+                continue
         if not any(q["label"] == p["label"] and iou(q["box"], p["box"]) > .35 for q in result):
             result.append(p)
     return result

@@ -28,14 +28,15 @@ export function planFocus(raw,photo){
   return crops
 }
 
-export function projectCones(items,crop){
-  if(!Array.isArray(items) || !Array.isArray(crop) || crop.length!==3)return []
+export function projectCones(items,crop,threshold=focusPolicy.threshold){
+  if(!Array.isArray(items) || !Array.isArray(crop) || crop.length!==3 ||
+     !Number.isFinite(threshold) || threshold<0 || threshold>1)return []
   const [u,v,s]=crop
   if(![u,v,s].every(Number.isFinite) || u<0 || v<0 || s<=0 || u+s>1 || v+s>1)return []
   const projected=[]
   for(const item of items){
     if(item?.label!=='traffic cone' || !Number.isFinite(item.score) ||
-       item.score<focusPolicy.threshold || item.score>1 || !Array.isArray(item.box) || item.box.length!==4)continue
+       item.score<threshold || item.score>1 || !Array.isArray(item.box) || item.box.length!==4)continue
     const [x,y,w,h]=item.box
     if(![x,y,w,h].every(Number.isFinite) || x<0 || y<0 || w<=0 || h<=0 ||
        x+w>1.00001 || y+h>1.00001)continue

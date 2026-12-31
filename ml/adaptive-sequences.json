@@ -1,0 +1,439 @@
+{
+  "scope": "Five views of each held-out still. No real motion, speed budget, base detector, depth, AR or map.",
+  "input": "Bilinear resize to at most 640 px on the long edge, then ONNX size.",
+  "gate": "Shipped JS. Storefront repetition and optional weak small obstacle confirmation. No entrance gate.",
+  "metric": "Per-frame IoU >= 0.5, reviewed labels. Seen counts each original annotation at most once per still.",
+  "tracks": "Lost, gained and first_hit_delayed compare filtered with raw, not different models.",
+  "test_sha256": {
+    "LVIS v1": "59949ded8d662fb22ca36fec2f5a17fc9a306b7446ec8ca371c4f91e90bb2d8b",
+    "CMP Facade Database": "af1fea261b079a21776867fffe41ee087d9524590556be929acb4b243767c27f",
+    "Türkiye": "20ff319f6ab3217d6b3be069051407519e2d3c0e77a7a552c232162d87b7f4fb",
+    "ROD v4": "7b38cee4b6bf4ceae42f4d33b8f99b5e86af394706bef63f14b41c2b35a8dfd1"
+  },
+  "external_sha256": "b561b5cf87e3e4923f0910272c40c2d88da60eea43af4418992d313641ca68f4",
+  "interval_ms": 500,
+  "pan_zoom_crops_xywh": [
+    [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    [
+      0.01,
+      0.005,
+      0.98,
+      0.98
+    ],
+    [
+      0.02,
+      0.01,
+      0.965,
+      0.965
+    ],
+    [
+      0.03,
+      0.015,
+      0.95,
+      0.95
+    ],
+    [
+      0.04,
+      0.02,
+      0.94,
+      0.94
+    ]
+  ],
+  "model": {
+    "side": 384,
+    "onnx_sha256": "d03ff29032cb4985b383604fe56704cf6cee05eb997ddfba9b22e55ece042a57",
+    "onnx_bytes": 698681,
+    "thresholds": [
+      0.7,
+      0.68,
+      0.62,
+      0.66
+    ]
+  },
+  "policy": {
+    "cuts": [
+      0.7,
+      0.72,
+      0.62,
+      0.6
+    ],
+    "hint": 0.6,
+    "threshold": 0.72,
+    "budget": 500
+  },
+  "LVIS v1": {
+    "stills": 132,
+    "crops": {
+      "skipped": 440,
+      "left": 70,
+      "middle": 77,
+      "right": 73
+    },
+    "pan_zoom": {
+      "traffic cone": {
+        "stills": 63,
+        "unique_targets": 225,
+        "lost": 4,
+        "gained": 0,
+        "first_hit_delayed": 3,
+        "raw": {
+          "first": {
+            "tp": 33,
+            "fp": 17,
+            "fn": 192
+          },
+          "later": {
+            "tp": 150,
+            "fp": 88,
+            "fn": 715
+          },
+          "seen": 69,
+          "scenes_with_fp": 28
+        },
+        "filtered": {
+          "first": {
+            "tp": 29,
+            "fp": 17,
+            "fn": 196
+          },
+          "later": {
+            "tp": 147,
+            "fp": 82,
+            "fn": 718
+          },
+          "seen": 65,
+          "scenes_with_fp": 26
+        }
+      },
+      "trash can": {
+        "stills": 71,
+        "unique_targets": 88,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 0,
+        "raw": {
+          "first": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 84
+          },
+          "later": {
+            "tp": 18,
+            "fp": 13,
+            "fn": 327
+          },
+          "seen": 7,
+          "scenes_with_fp": 9
+        },
+        "filtered": {
+          "first": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 84
+          },
+          "later": {
+            "tp": 18,
+            "fp": 13,
+            "fn": 327
+          },
+          "seen": 7,
+          "scenes_with_fp": 9
+        }
+      }
+    }
+  },
+  "CMP Facade Database": {
+    "stills": 110,
+    "crops": {
+      "skipped": 541,
+      "left": 2,
+      "middle": 6,
+      "right": 1
+    },
+    "pan_zoom": {
+      "storefront": {
+        "stills": 110,
+        "unique_targets": 318,
+        "lost": 15,
+        "gained": 0,
+        "first_hit_delayed": 40,
+        "raw": {
+          "first": {
+            "tp": 40,
+            "fp": 41,
+            "fn": 278
+          },
+          "later": {
+            "tp": 142,
+            "fp": 170,
+            "fn": 1103
+          },
+          "seen": 58,
+          "scenes_with_fp": 49
+        },
+        "filtered": {
+          "first": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 318
+          },
+          "later": {
+            "tp": 120,
+            "fp": 109,
+            "fn": 1125
+          },
+          "seen": 43,
+          "scenes_with_fp": 32
+        }
+      },
+      "entrance": {
+        "stills": 110,
+        "unique_targets": 127,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 0,
+        "raw": {
+          "first": {
+            "tp": 34,
+            "fp": 10,
+            "fn": 93
+          },
+          "later": {
+            "tp": 90,
+            "fp": 30,
+            "fn": 405
+          },
+          "seen": 40,
+          "scenes_with_fp": 18
+        },
+        "filtered": {
+          "first": {
+            "tp": 34,
+            "fp": 10,
+            "fn": 93
+          },
+          "later": {
+            "tp": 90,
+            "fp": 30,
+            "fn": 405
+          },
+          "seen": 40,
+          "scenes_with_fp": 18
+        }
+      }
+    }
+  },
+  "Türkiye": {
+    "stills": 11,
+    "crops": {
+      "skipped": 53,
+      "left": 1,
+      "middle": 1,
+      "right": 0
+    },
+    "pan_zoom": {
+      "storefront": {
+        "stills": 11,
+        "unique_targets": 38,
+        "lost": 1,
+        "gained": 0,
+        "first_hit_delayed": 1,
+        "raw": {
+          "first": {
+            "tp": 1,
+            "fp": 2,
+            "fn": 37
+          },
+          "later": {
+            "tp": 3,
+            "fp": 25,
+            "fn": 147
+          },
+          "seen": 3,
+          "scenes_with_fp": 6
+        },
+        "filtered": {
+          "first": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 38
+          },
+          "later": {
+            "tp": 2,
+            "fp": 16,
+            "fn": 148
+          },
+          "seen": 2,
+          "scenes_with_fp": 6
+        }
+      },
+      "entrance": {
+        "stills": 6,
+        "unique_targets": 7,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 0,
+        "raw": {
+          "first": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 6
+          },
+          "later": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 25
+          },
+          "seen": 1,
+          "scenes_with_fp": 1
+        },
+        "filtered": {
+          "first": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 6
+          },
+          "later": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 25
+          },
+          "seen": 1,
+          "scenes_with_fp": 1
+        }
+      }
+    }
+  },
+  "ROD v4": {
+    "stills": 7,
+    "crops": {
+      "skipped": 0,
+      "left": 0,
+      "middle": 35,
+      "right": 0
+    },
+    "pan_zoom": {
+      "traffic cone": {
+        "stills": 7,
+        "unique_targets": 7,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 0,
+        "raw": {
+          "first": {
+            "tp": 4,
+            "fp": 3,
+            "fn": 3
+          },
+          "later": {
+            "tp": 16,
+            "fp": 11,
+            "fn": 12
+          },
+          "seen": 4,
+          "scenes_with_fp": 3
+        },
+        "filtered": {
+          "first": {
+            "tp": 4,
+            "fp": 3,
+            "fn": 3
+          },
+          "later": {
+            "tp": 16,
+            "fp": 11,
+            "fn": 12
+          },
+          "seen": 4,
+          "scenes_with_fp": 3
+        }
+      }
+    }
+  },
+  "external": {
+    "stills": 8,
+    "crops": {
+      "skipped": 40,
+      "left": 0,
+      "middle": 0,
+      "right": 0
+    },
+    "pan_zoom": {
+      "storefront": {
+        "stills": 7,
+        "unique_targets": 60,
+        "lost": 1,
+        "gained": 0,
+        "first_hit_delayed": 0,
+        "raw": {
+          "first": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 60
+          },
+          "later": {
+            "tp": 2,
+            "fp": 8,
+            "fn": 234
+          },
+          "seen": 1,
+          "scenes_with_fp": 1
+        },
+        "filtered": {
+          "first": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 60
+          },
+          "later": {
+            "tp": 0,
+            "fp": 6,
+            "fn": 236
+          },
+          "seen": 0,
+          "scenes_with_fp": 1
+        }
+      },
+      "entrance": {
+        "stills": 6,
+        "unique_targets": 8,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 0,
+        "raw": {
+          "first": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 8
+          },
+          "later": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 32
+          },
+          "seen": 0,
+          "scenes_with_fp": 0
+        },
+        "filtered": {
+          "first": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 8
+          },
+          "later": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 32
+          },
+          "seen": 0,
+          "scenes_with_fp": 0
+        }
+      }
+    }
+  }
+}

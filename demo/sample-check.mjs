@@ -58,11 +58,15 @@ const styles={
   missed:{color:'#ffe476',dash:[1,9],symbol:'?',text:'Kaçan nesne · Noktalı çizgi'}
 }
 
-function draw(canvas,source,marks){
+function draw(canvas,source,marks,region){
   const ctx=canvas.getContext('2d')
   if(!ctx)return
   const {width,height}=canvas
-  ctx.drawImage(source,0,0)
+  if(region){
+    const [u,v,s]=region
+    ctx.drawImage(source,u*source.width,v*source.height,s*source.width,s*source.height,0,0,width,height)
+    marks=marks.map(({box:[x,y,w,h],...mark})=>({...mark,box:[(x-u)/s,(y-v)/s,w/s,h/s]}))
+  }else ctx.drawImage(source,0,0)
   const badges=numberLayout(marks.map(m=>m.box),width,height,30,30)
   const dark='#081421'
   ctx.lineCap='round'
@@ -89,6 +93,8 @@ function draw(canvas,source,marks){
     ctx.fillText(style.symbol,x+15,y+16)
   }
 }
+
+export {draw as drawMarks,styles as markStyles}
 
 export function renderSample(container,source,predictions){
   const result=compareSample(predictions)

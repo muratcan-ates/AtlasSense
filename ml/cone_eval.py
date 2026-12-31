@@ -48,11 +48,11 @@ def merge(base, extra, threshold=THRESHOLD, cuts=CUTS):
     return selected
 
 
-def compare_modes(rows, base, focused, intervals=False):
+def compare_modes(rows, base, focused, intervals=False, names=('mobile', 'cones')):
     report = compare(rows, base, focused, intervals=intervals)
     for part in (report, report["micro"]):
-        part["mobile"] = part.pop("v08")
-        part["cones"] = part.pop("v09")
+        part[names[0]] = part.pop("v08")
+        part[names[1]] = part.pop("v09")
     return report
 
 
@@ -70,12 +70,12 @@ def detector():
     if side != meta["side"]:
         raise ValueError("Incorrect input size")
 
-    def infer(im, box=None):
+    def infer(im, box=None, *, return_raw=False):
         image = im.resize((side, side), Image.Resampling.BILINEAR, box=box)
         raw, = net.run(["raw"], {"rgb": np.asarray(image, dtype=np.uint8)[None]})
         if raw.shape != (1, 48, 48, 4, 5) or not np.isfinite(raw).all():
             raise ValueError("Invalid mobile output")
-        return decode(raw[0], meta["thresholds"], 48)
+        return raw[0] if return_raw else decode(raw[0], meta["thresholds"], 48)
 
     return infer, meta
 

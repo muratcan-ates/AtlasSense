@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadCompactDetector,loadConeDetector,loadMobileDetector} from './mobile-detector.mjs'
+import {loadAdaptiveDetector,loadCompactDetector,loadConeDetector,loadMobileDetector} from './mobile-detector.mjs'
 import {decodeMobile as decodeGrid} from './mobile-head.mjs'
 
 const frame={width:640,height:480}
@@ -334,4 +334,52 @@ test('disposal mid-crop waits for WASM, clears pixels and blocks the second regi
   assert.equal(draws.length,2)
   assert.equal(detector.lastFocus,null)
   assert.ok(session.run.mock.calls[1].arguments[0].rgb.data.every(v=>v===0))
+})
+
+test('selective mode requires 384px and consumes cone logits before disposing transient outputs',async t=>{
+  const {open,raw,draws,session,decodeMobile}=fixture(t,384)
+  await assert.rejects(open(256,loadAdaptiveDetector),/yüklenemedi/)
+  const detector=await open(384,loadAdaptiveDetector)
+  assert.equal(detector.name,'AtlasSense Mobil 0.12')
+  decodeMobile.mock.mockImplementation(decodeGrid)
+  const index=(24*48+21)*20
+  const hint=()=>raw.data.set([.6,0,0,0,.2],index)
+  raw.dispose.mock.mockImplementation(()=>raw.data.fill(0))
+  hint()
+  const xr=detector.detect(frame)
+  assert.equal(draws.length,1)
+  assert.deepEqual(await xr,[])
+  assert.equal(detector.lastFocus,null)
+  assert.equal(draws.length,1)
+  hint()
+  session.run.mock.mockImplementation(async()=>{
+    if(draws.length===3)raw.data.set([1.5,0,0,0,.2],index)
+    return {raw}
+  })
+  const found=await detector.detect(frame,{photo:true})
+  assert.deepEqual(draws.at(-1),[frame,160,144,320,240,0,0,384,384])
+  assert.equal(found.length,1)
+  assert.equal(found[0].label,'traffic cone')
+  assert.deepEqual(detector.lastFocus,{areas:[[.25,.30,.5]],reason:'scanned',scanned:1})
+  assert.deepEqual(await detector.detect(frame,{photo:true}),[])
+  assert.equal(detector.lastFocus.reason,'none')
+  assert.equal(draws.length,4)
+  assert.equal(raw.dispose.mock.callCount(),4)
+  await detector.dispose()
+})
+
+test('selective mode filters tiny shops and counts actual supporting cells for entrances',async t=>{
+  const {open,raw,decodeMobile}=fixture(t,384)
+  decodeMobile.mock.mockImplementation(decodeGrid)
+  const detector=await open(384,loadAdaptiveDetector)
+  const index=(30*48+24)*20
+  raw.data.set([.6,0,0,0,0],index+10) // weak, tiny shop
+  raw.data.set([.5,0,0,1,1],index+15) // weak, large doorway, one vote
+  assert.deepEqual(await detector.detect(frame),[])
+  raw.data.set([1,0,0,0,0],index+10)
+  raw.data.set([.48,-1,0,1,1],index+35)
+  assert.deepEqual((await detector.detect(frame)).map(d=>d.label),['storefront'])
+  raw.data.set([.48,1,0,1,1],index-5)
+  assert.deepEqual((await detector.detect(frame)).map(d=>d.label),['storefront','entrance'])
+  await detector.dispose()
 })

@@ -1,15 +1,20 @@
+import {completePhotoScan,openMobile} from './mobile-options.mjs'
 import {reserveModelSlot} from './model-slot.mjs'
-import {compareReviewed} from './sample-check.mjs'
+import {compareReviewed,drawMarks,markStyles} from './sample-check.mjs'
 
-async function open(mode){
-  const api=await import('./mobile-detector.mjs')
-  if(mode==='cones')return api.loadConeDetector()
-  return mode==='compact'?api.loadCompactDetector():api.loadMobileDetector()
+const modelNames={mobile:'Mobil 0.9',compact:'Mobil 0.10',cones:'Mobil 0.11',adaptive:'Mobil 0.12'}
+const pairs=new Map([
+  ['compact',['compact','mobile']],['cones',['cones','mobile']],
+  ['adaptive',['adaptive','mobile']],['adaptive-cones',['adaptive','cones']]
+])
+export function photoProfiles(){
+  return [...pairs].map(([id,modes])=>[id,modes.map(m=>modelNames[m]).join(' ve ')])
 }
+const percent=new Intl.NumberFormat('tr-TR',{style:'percent',maximumFractionDigits:4})
 
 // Own one session at a time. A changing photo or a label edit immediately
 // invalidates the outstanding work, even while the runtime is downloading.
-export function photoComparison({load=open,notify,report}){
+export function photoComparison({load=openMobile,notify,report}){
   let pending
   function cancel(){
     const previous=pending
@@ -17,7 +22,7 @@ export function photoComparison({load=open,notify,report}){
     previous?.model?.cancel?.()
   }
   async function run(canvas,labels,profile='compact'){
-    if(!['compact','cones'].includes(profile))return
+    if(!pairs.has(profile))return
     if(pending||!canvas||!labels?.reviewed?.length)return
     // A cancelled detector can still be loading or releasing its WASM session.
     // Wait for its cleanup even when a different photo owns the next editor.
@@ -28,13 +33,13 @@ export function photoComparison({load=open,notify,report}){
       if(slot.ready)await slot.ready
       if(pending!==task)return
       const results=[]
-      for(const mode of [profile,'mobile']){
+      for(const mode of pairs.get(profile)){
         task.model=await load(mode)
         try{
           if(pending!==task)return
           const found=await task.model.detect(canvas,{photo:true})
-          if(mode==='cones'&&task.model.lastFocus?.scanned!==2)throw Error('Yakın tarama tamamlanmadı.')
           if(pending!==task)return
+          if(!completePhotoScan(mode,task.model.lastFocus))throw Error('Yakın tarama tamamlanmadı.')
           results.push(compareReviewed(found,labels))
         }finally{
           await task.model.dispose()
@@ -54,7 +59,13 @@ export function photoComparison({load=open,notify,report}){
   return {run,cancel}
 }
 
-export function comparisonTable(root,results,profile='compact'){
+export function positionText([x,y,w,h]){
+  const [l,t,r,b]=[x,y,x+w,y+h].map(n=>percent.format(Math.min(1,n)))
+  return 'Sol '+l+', üst '+t+', sağ '+r+', alt '+b
+}
+
+export function comparisonTable(root,results,profile='compact',source){
+  const models=pairs.get(profile).map(mode=>modelNames[mode])
   const node=(tag,text)=>{
     const el=root.ownerDocument.createElement(tag)
     if(text!==undefined)el.textContent=String(text)
@@ -71,11 +82,106 @@ export function comparisonTable(root,results,profile='compact'){
   for(const title of ['Tür ve model','Doğru','Yanlış','Kaçan'])titles.append(th('col',title))
   head.append(titles)
   for(const [index,row] of results[0].rows.entries()){
-    for(const [id,name] of [profile==='cones'?'Mobil 0.11':'Mobil 0.10','Mobil 0.9'].entries()){
+    for(const [id,name] of models.entries()){
       const tr=node('tr'),score=results[id].rows[index]
       tr.append(th('row',row.name+' · '+name),node('td',score.tp),node('td',score.fp),node('td',score.fn))
       body.append(tr)
     }
   }
   root.replaceChildren(table)
+  if(source)return inspectBoxes(root,node,results,models,source)
+}
+
+// Keep context around a single small object and preserve the source aspect
+// ratio. This changes only the display, never the original edge percentages.
+export function inspectRegion([x,y,w,h]){
+  const size=Math.max(.10,1.4*Math.max(w,h))
+  if(size>=1)return null
+  const origin=center=>Math.max(0,Math.min(1-size,center-size/2))
+  return [origin(x+w/2),origin(y+h/2),size]
+}
+
+// Draw from the scored marks only. Switching models or isolating a box
+// does not run inference, modify the labels or touch the map.
+function inspectBoxes(root,node,results,models,source){
+  const types=new Map(results[0].rows.map(({label,name})=>[label,name]))
+  const statuses={hit:'Doğru',false:'Yanlış',missed:'Kaçan'}
+  const model=node('select'),box=node('select'),preview=node('canvas'),detail=node('p')
+  const controls=node('div'),legend=node('div')
+  const zoom=node('button','Seçili kutuyu büyüt')
+  zoom.type='button'
+  zoom.setAttribute('aria-pressed','false')
+  controls.className='inspectControls'
+  legend.className='inspectLegend'
+  for(const [input,title] of [[model,'İncelenecek model'],[box,'Gösterilecek kutu']]){
+    const label=node('label',title)
+    input.autocomplete='off'
+    label.append(input)
+    controls.append(label)
+  }
+  for(const name of models)model.append(node('option',name))
+  for(const [kind,style] of Object.entries(markStyles)){
+    const key=node('span',style.symbol+' '+style.text)
+    key.className=kind
+    legend.append(key)
+  }
+  preview.setAttribute('role','img')
+  detail.setAttribute('role','status')
+  detail.setAttribute('aria-atomic','true')
+  root.append(controls,zoom,legend,preview,detail)
+
+  function showBox(){
+    const {marks}=results[model.selectedIndex]
+    const name=models[model.selectedIndex],mark=marks[box.value]
+    preview.getContext('2d')?.clearRect(0,0,preview.width,preview.height)
+    const region=mark&&inspectRegion(mark.box)
+    zoom.hidden=!region
+    const enlarged=region&&zoom.getAttribute('aria-pressed')==='true'
+    if(!marks.length){
+      detail.textContent=name+' · Kontrol ettiğin türlerde gösterilecek kutu yok.'
+      return
+    }
+    drawMarks(preview,source,mark?[mark]:marks,enlarged?region:null)
+    if(mark){
+      const type=types.get(mark.label)
+      const origin=mark.kind==='missed'?'Senin işaretin':'Model tahmini'
+      detail.textContent=(enlarged?'Büyütülmüş görünüm. Konum tam fotoğrafa göredir. ':'')+name+' · '+type+' · '+markStyles[mark.kind].text+'. '+origin+'. '+positionText(mark.box)+'.'
+    }else{
+      detail.textContent=name+' · '+marks.length+' kutu. Konumunu okumak için bir kutu seç.'
+    }
+    preview.setAttribute('aria-label',detail.textContent)
+  }
+  function selectBox(){
+    zoom.setAttribute('aria-pressed','false')
+    showBox()
+  }
+  function showModel(){
+    const {marks}=results[model.selectedIndex]
+    box.disabled=preview.hidden=legend.hidden=!marks.length
+    box.replaceChildren()
+    if(marks.length!==1){
+      const all=node('option',marks.length?'Tüm kutular ('+marks.length+')':'Kutu yok')
+      all.value=''
+      box.append(all)
+    }
+    marks.forEach(({kind,label},i)=>{
+      const option=node('option',(i+1)+'. '+statuses[kind]+' · '+types.get(label))
+      option.value=i
+      box.append(option)
+    })
+    selectBox()
+  }
+  zoom.onclick=()=>{
+    zoom.setAttribute('aria-pressed',String(zoom.getAttribute('aria-pressed')!=='true'))
+    showBox()
+  }
+  preview.width=source.width
+  preview.height=source.height
+  model.onchange=showModel
+  box.onchange=selectBox
+  showModel()
+  return ()=>{
+    zoom.onclick=model.onchange=box.onchange=null
+    preview.width=preview.height=0
+  }
 }

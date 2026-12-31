@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {compareReviewed} from './sample-check.mjs'
-import {photoComparison} from './photo-compare.mjs'
+import {inspectRegion,photoComparison,positionText} from './photo-compare.mjs'
 
 const cone={label:'traffic cone',box:[.2,.3,.1,.2]}
 const data={reviewed:['traffic cone','storefront'],boxes:[cone]}
@@ -9,9 +9,17 @@ const detected={...cone,score:.84}
 const sign={...detected,label:'storefront'}
 const counts=score=>score.rows.map(({tp,fp,fn})=>[tp,fp,fn])
 
+test('screen readers get Turkish edge percentages, including boxes touching a photo edge',()=>{
+  assert.equal(positionText([.000001,.125,.999999,.875]),'Sol %0,0001, üst %12,5, sağ %100, alt %100')
+  assert.equal(positionText([.1,0,.900001,.25]),'Sol %10, üst %0, sağ %100, alt %25')
+})
+
 test('photo scoring counts explicit negatives, excludes unreviewed classes and matches a box once',()=>{
   const score=compareReviewed([sign,detected,detected,{...sign,label:'entrance'}],data)
   assert.deepEqual(counts(score),[[1,1,0],[0,1,0]])
+  assert.deepEqual(score.marks.map(m=>[m.label,m.kind]),[
+    ['traffic cone','hit'],['traffic cone','false'],['storefront','false']
+  ])
   assert.deepEqual(counts(compareReviewed([],data)),[[0,0,1],[0,0,0]])
   assert.equal(data.boxes[0].label,'traffic cone')
 })
@@ -103,4 +111,75 @@ test('the 0.11 photo option requires both crops and compares against 0.9',async(
   await runner.run({},data,'cones')
   assert.deepEqual(modes,[['cones',true],['cones',true],['mobile',true]])
   assert.deepEqual(published,[['cones',2]])
+})
+
+test('0.12 compares the same photo with zero or one crop and preserves each box source',async()=>{
+  const photo={},history=[],published=[]
+  const prediction={...detected,box:[.21,.3,.1,.2]}
+  let scanned=0
+  const runner=photoComparison({
+    load:async mode=>({
+      detect(frame,options){
+        assert.equal(frame,photo)
+        assert.equal(options.photo,true)
+        history.push(mode)
+        this.lastFocus={scanned,reason:scanned?'scanned':'none'}
+        return mode==='adaptive'?[prediction]:[sign]
+      },
+      dispose(){history.push('closed')}
+    }),
+    notify(){},report:(results,mode)=>published.push([mode,results.map(result=>result.marks)])
+  })
+  for(scanned of [0,1])await runner.run(photo,data,'adaptive')
+  const expected=['adaptive',[
+    [{label:cone.label,kind:'hit',box:prediction.box}],
+    [{label:cone.label,kind:'missed',box:cone.box},{label:sign.label,kind:'false',box:sign.box}]
+  ]]
+  assert.deepEqual(published,[expected,expected])
+  assert.deepEqual(history,['adaptive','closed','mobile','closed','adaptive','closed','mobile','closed'])
+})
+
+test('a failed or incomplete adaptive scan closes without running the reference model',async()=>{
+  for(const lastFocus of [undefined,{}, {scanned:2},{scanned:1,reason:'none'},{scanned:0,reason:'budget'},{scanned:0,reason:'failed'},{scanned:1,reason:'failed'}]){
+    const history=[],messages=[]
+    const runner=photoComparison({
+      async load(mode){
+        history.push(mode)
+        return {lastFocus,detect:()=>[detected],dispose:()=>history.push('closed')}
+      },
+      notify:message=>messages.push(message),report:()=>history.push('report')
+    })
+    await runner.run({},data,'adaptive')
+    assert.deepEqual(history,['adaptive','closed'])
+    assert.match(messages.at(-1),/tamamlanamadı/)
+  }
+})
+
+test('0.12 can be compared directly with the two-crop 0.11 baseline on the same labels',async()=>{
+  const history=[],published=[]
+  let complete=false
+  const runner=photoComparison({
+    async load(mode){
+      history.push(mode)
+      const lastFocus=mode==='adaptive'?{scanned:0,reason:'none'}:{scanned:complete?2:1}
+      return {lastFocus,detect:()=>mode==='adaptive'?[detected]:[],dispose:()=>history.push('closed')}
+    },
+    notify(){},report:(results,id)=>published.push([id,results.map(counts)])
+  })
+  await runner.run({},data,'adaptive-cones')
+  assert.deepEqual(published,[])
+  complete=true
+  await runner.run({},data,'adaptive-cones')
+  assert.deepEqual(history.slice(-4),['adaptive','closed','cones','closed'])
+  assert.deepEqual(published,[['adaptive-cones',[[[1,0,0],[0,0,0]],[[0,0,1],[0,0,0]]]]])
+})
+
+test('photo magnification keeps the full selected box within the frame, including corners',()=>{
+  for(const input of [[0,0,.01,.02],[.98,.98,.02,.02],[.15,.35,.30,.40],[.65,.01,.35,.40]]){
+    const [x,y,w,h]=input
+    const [u,v,s]=inspectRegion(input)
+    assert.ok(u>=0&&v>=0&&u+s<=1&&v+s<=1&&s>=.10)
+    assert.ok(x>=u&&y>=v&&x+w<=u+s+1e-9&&y+h<=v+s+1e-9)
+  }
+  assert.equal(inspectRegion([0,0,1,.5]),null)
 })

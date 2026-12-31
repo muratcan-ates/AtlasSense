@@ -105,11 +105,63 @@ def manual(page, mocked):
             "rows=>rows.map(r=>Array.from(r.querySelectorAll('td'),cell=>Number(cell.textContent)))"
         ) == [[1, 0, 0], [0, 0, 1], [0, 0, 0], [0, 1, 0]]
         assert page.evaluate("comparisonEvents") == ["compact", "close", "mobile", "close"]
+        review = page.locator("#reviewComparison")
+        model = review.get_by_label("İncelenecek model")
+        box = review.get_by_label("Gösterilecek kutu")
+        detail = review.get_by_role("status")
+        canvas = review.get_by_role("img")
+        expect(canvas).to_have_attribute("width", "384")
+        expect(detail).to_contain_text("Doğru tespit · Düz çizgi")
+        expect(detail).to_contain_text("Model tahmini. Sol %21, üst %25, sağ %37, alt %90.")
+        expect(box.locator("option")).to_have_count(1)  # No unreviewed storefront.
+        model.press("ArrowDown")
+        expect(detail).to_contain_text("Mobil 0.9 · 2 kutu")
+        both = canvas.evaluate("node=>node.toDataURL()")
+        box.press("ArrowDown")
+        expect(detail).to_contain_text("Trafik konisi · Kaçan nesne · Noktalı çizgi")
+        expect(detail).to_contain_text("Senin işaretin. Sol %20, üst %25, sağ %36, alt %90.")
+        missed = canvas.evaluate("node=>node.toDataURL()")
+        box.press("ArrowDown")
+        expect(detail).to_contain_text("Çöp kutusu · Yanlış işaret · Kesik çizgi")
+        expect(detail).to_contain_text("Sol %63,5, üst %10, sağ %73,5, alt %30.")
+        assert len({both, missed, canvas.evaluate("node=>node.toDataURL()")}) == 3
+        assert page.evaluate("comparisonEvents") == ["compact", "close", "mobile", "close"]
+        expect(page.locator("#list button")).to_have_count(0)
+        zoom = review.get_by_role("button", name="Seçili kutuyu büyüt")
+        initial = canvas.evaluate("node=>node.toDataURL()")
+        zoom.press("Space")
+        expect(zoom).to_have_attribute("aria-pressed", "true")
+        expect(detail).to_contain_text("Konum tam fotoğrafa göredir.")
+        expect(detail).to_contain_text("Sol %63,5, üst %10, sağ %73,5, alt %30.")
+        assert initial != canvas.evaluate("node=>node.toDataURL()")
+        box.select_option("0")
+        expect(zoom).to_have_attribute("aria-pressed", "false")
+        assert page.evaluate("comparisonEvents") == ["compact", "close", "mobile", "close"]
+        fit(page)
+        preview = canvas.element_handle()
+        page.select_option("#reviewProfile", "adaptive")
+        expect(scores).to_have_count(0)
+        assert preview.evaluate("node=>!node.width && !node.height && !node.isConnected")
+        page.click("#reviewCompare")
+        expect(scores).to_have_count(4)
+        expect(detail).to_contain_text("Mobil 0.12")
+        assert page.evaluate("comparisonEvents.slice(-4)") == ["adaptive", "close", "mobile", "close"]
         fit(page)
     rows.first.get_by_text("Sil").click()
     expect(page.locator("#reviewComparison table")).to_have_count(0)
     expect(page.locator("#reviewCompare")).to_be_enabled()
     expect(panel.locator('input[value="traffic cone"]')).not_to_be_checked()
+    if mocked:
+        # Explicit negative and no false predictions for that class.
+        page.click("#reviewCompare")
+        expect(detail).to_contain_text("gösterilecek kutu yok")
+        expect(canvas).to_be_hidden()
+        expect(box).to_be_disabled()
+        model.press("ArrowDown")
+        expect(canvas).to_be_visible()
+        expect(detail).to_contain_text("Çöp kutusu")
+        summary.click()
+        expect(review.locator("canvas")).to_have_count(0)
     make_image(page, 5)
     expect(scene).to_have_count(0)
     summary.click()
@@ -175,13 +227,19 @@ def check(page, html):
         if url.path == "/mobile-detector.mjs":
             return route.fulfill(content_type="text/javascript", body="""
                 window.comparisonEvents=[]
-                function model(name,label){
+                function model(name){
                   comparisonEvents.push(name)
-                  return {detect(){return [{label,score:.9,box:[.2,.25,.16,.65]}]},
+                  return {lastFocus:{scanned:0,reason:'none'},detect(){return [
+                    {label:'storefront',score:.98,box:[.1,.05,.5,.5]},
+                    name==='mobile'
+                      ? {label:'trash can',score:.9,box:[.635,.1,.1,.2]}
+                      : {label:'traffic cone',score:.9,box:[.21,.25,.16,.65]}
+                  ]},
                     dispose(){comparisonEvents.push('close')}}
                 }
-                export const loadCompactDetector=()=>model('compact','traffic cone')
-                export const loadMobileDetector=()=>model('mobile','trash can')
+                export const loadCompactDetector=()=>model('compact')
+                export const loadAdaptiveDetector=()=>model('adaptive')
+                export const loadMobileDetector=()=>model('mobile')
             """)
         if url.path == "/vision.js":
             return route.fulfill(body=VISION, content_type="text/javascript")

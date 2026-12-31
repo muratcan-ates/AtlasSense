@@ -39,6 +39,22 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.12 · Seçici tarama ve kutu incelemesi
+
+1. **Canlı tanıma** ekranında isteğe bağlı sokak modelini açıp **Mobil 0.12 · Seçici tarama** seçin. Normal kamerada ilk geçiş en çok 500 ms sürdüğünde bir koni sinyali varsa tek bölge taranabilir. 3B AR akışında aynı dokunun ikinci kez okunmadığını kontrol edin.
+2. Bir kareyi durdurun. Fotoğrafta 0.12 seçimi korunmalı. Tek bir bölgeyi veya bölge seçilmediğini görebilmelisiniz. Yeni karede önceki seçim ekranda kalmamalı. En az bir türü elle denetleyip **Mobil 0.12 ve Mobil 0.11** çiftini seçin.
+3. Kutuları klavyeyle değiştirin. Tahmin ile kullanıcı etiketini ayıran Türkçe konum açıklaması, renkler ve çizgi deseni birlikte değişmeli. Küçük bir kutuda **Seçili kutuyu büyüt** görünümü değiştirmeli, asıl koordinatlar ve sayılar aynı kalmalı. Model değişince büyütme sıfırlanmalı. Bunlar yeni bir model çalıştırmamalı. Etikette veya model çiftinde değişiklik karşılaştırmayı temizlemeli.
+4. **Kamerasız hız testi** için 0.12’yi seçin. Isınmadan sonraki on geçişin kaçında yakın tarama yapıldığını kontrol edin. İsteğe bağlı tarama hatası hızlı bir deneme olarak raporlanmamalı.
+
+```bash
+python tests/photo_review_smoke.py
+python tests/mobile_device_smoke.py --ort "$ORT"
+python tests/street_camera_smoke.py
+python tests/mobile_device_smoke.py --ort "$ORT" --html dist/AtlasSense.html
+```
+
+[Model kartı](../ml/README.md) sabit veri kümelerindeki Python, Chromium ve kaydırma deneylerini açıklar. `tests/cone_browser.py --adaptive` aynı fotoğrafta 0.11 ve 0.12 taramalarının sırasını değiştirir. On iki görüntüde bir yeni tarayıcı açılır. İşleyici kapanırsa o grubun tamamı en çok iki kez yeniden denenir. Her grupta ilk çift hız hesabının dışında tutulur. Ana testte 242 fotoğrafın hepsi puanlanır ve süreler 221 çift üzerinden hesaplanır.
+
 ### 0.11 · Küçük koniler, son ölçüm ve sekmeler
 
 1. **Canlı tanıma** ekranında kamera iznini reddedin. Örnek nesneler ve mesafeler kaybolmalı. Odak **Kamerayı yeniden dene** düğmesine gelmeli. Örnekler yalnızca **Örneği aç** ile dönmeli. Liste adı örnekleri açıkça belirtmeli.

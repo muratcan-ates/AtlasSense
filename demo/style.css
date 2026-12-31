@@ -297,3 +297,12 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 .photoScores tbody tr:nth-child(even){background:var(--bg)}
 .photoScores th{font-weight:550}
 #photoReview button{max-width:100%}
+#reviewComparison{max-width:42rem}
+#reviewComparison .inspectControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:0 12px}
+#reviewComparison .inspectControls label{min-width:0}
+#reviewComparison .inspectLegend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.95rem;margin:6px 0 12px}
+#reviewComparison .hit{color:var(--mint)}
+#reviewComparison .false{color:#ffb5ae}
+#reviewComparison .missed{color:var(--gold)}
+#reviewComparison canvas{cursor:default;touch-action:auto;border-radius:0}
+#reviewComparison [role=status]{color:var(--ink);font-variant-numeric:tabular-nums}

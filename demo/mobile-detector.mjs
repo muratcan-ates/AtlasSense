@@ -36,7 +36,7 @@ async function openModel(getRuntime,require384){
     await session.release()
     throw Error('Uyumsuz mobil model.')
   }
-  return {session,Tensor:ort.Tensor,side,grid,decode:raw=>decodeMobile(raw,mobileCuts,grid)}
+  return {session,Tensor:ort.Tensor,side,grid,decodeMobile,decode:raw=>decodeMobile(raw,mobileCuts,grid)}
 }
 
 // Every supported side is a multiple of four. In little-endian storage
@@ -91,12 +91,21 @@ export async function loadConeDetector(progress=()=>{},getRuntime=()=>runtime(fa
   return load('AtlasSense Mobil 0.11',progress,getRuntime,scanMobileCones)
 }
 
-async function load(name,progress,getRuntime,refine){
+export async function loadAdaptiveDetector(progress=()=>{},getRuntime=()=>runtime(false)){
+  const [{scanAdaptive,planAdaptive},{adaptiveCuts,keepLandmark}]=await Promise.all([
+    import('./adaptive-focus.mjs'),import('./mobile-head.mjs')
+  ])
+  return load('AtlasSense Mobil 0.12',progress,getRuntime,scanAdaptive,(raw,decode)=>({
+    full:decode(raw,adaptiveCuts,48,keepLandmark),proposal:planAdaptive(raw)
+  }))
+}
+
+async function load(name,progress,getRuntime,refine,prepare){
   const canvas=document.createElement('canvas')
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
   if(!ctx)throw Error('Görüntü işlenemedi.')
   progress(name+' yükleniyor…')
-  const {session,Tensor,side,grid,decode}=await openModel(getRuntime,!!refine).catch(cause=>{
+  const {session,Tensor,side,grid,decode,decodeMobile}=await openModel(getRuntime,!!refine).catch(cause=>{
     throw Error(name+' yüklenemedi.',{cause})
   })
 
@@ -123,7 +132,9 @@ async function load(name,progress,getRuntime,refine){
       // Avoid a callback per scalar while checking even low-score cells.
       for(let i=0;i<data.length;i++)
         if(!Number.isFinite(data[i]))throw Error('Geçersiz mobil model çıktısı.')
-      return decode(data)
+      // Consume the heat map before disposing the tensor. Crops use the
+      // original graph thresholds and can only supply additional cones.
+      return !crop&&prepare?prepare(data,decodeMobile):decode(data)
     }catch(cause){
       if(closed)return []
       throw Error(name+' kareyi işleyemedi.',{cause})
@@ -140,13 +151,13 @@ async function load(name,progress,getRuntime,refine){
   }
 
   async function focused(source,{photo=false,focus=false,started=performance.now()}={}){
-    const full=await scan(source)
+    const result=await scan(source)
     if(closed)return []
-    const {items,info}=await refine({full,photo,focus,first,started,
+    const {items,info}=await refine({...(prepare?result:{full:result}),photo,focus,first,started,
       clock:()=>performance.now(),closed:()=>closed,read:crop=>scan(source,crop)})
     if(closed)return []
     // If only one side was scanned, start with the other side next time.
-    if(!photo && info?.scanned===1)first=1-first
+    if(!prepare && !photo && info?.scanned===1)first=1-first
     lastFocus=info
     return items
   }

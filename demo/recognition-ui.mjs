@@ -18,7 +18,7 @@ export function recognitionUI(startXR,inspectFrame){
     mode:()=>by('timeMode').value,
     measured(mode,name,ms){
       text(mode+'Time',name+' · '+ms+' ms')
-      hide('timeHistory',['compactTime','mobileTime','conesTime'].filter(id=>by(id).textContent).length<2)
+      hide('timeHistory',['compactTime','mobileTime','conesTime','adaptiveTime'].filter(id=>by(id).textContent).length<2)
     },
     reset(){
       hide('sampleResults',true)
@@ -151,7 +151,8 @@ export function recognitionUI(startXR,inspectFrame){
     by('scanFreeze').disabled=false
     text('scanSource','İşlenen kare')
     const {scanned,reason}=session.models.focus??{}
-    const zoom=scanned?' · Koni için yakın tarama':reason==='budget'?' · Yalnız tam kare':''
+    const zoom=reason==='failed'?' · Ek tarama tamamlanamadı':scanned?' · Koni için yakın tarama':
+      reason==='budget'||reason==='none'?' · Yalnız tam kare':''
     text('scanTiming',session.models.name+zoom+' · '+Math.round(age)+' ms · Kare '+(++session.count))
     const depth=objects.filter(p=>p.xyz).length
     const waiting=[

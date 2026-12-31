@@ -128,3 +128,21 @@ test('an interrupted timing run must finish disposal before a photo can start lo
   await Promise.all([timing,score])
   assert.deepEqual(order,['timing closed','compact','mobile','report'])
 })
+
+test('selective device timing distinguishes a skipped window from a failed window',async()=>{
+  for(const reason of ['failed','none','scanned']){
+    const button={},status={},scanned=reason==='scanned'?1:0
+    const model={
+      detect:async(_,options)=>{assert.equal(options.photo,true);return []},
+      lastFocus:{scanned,reason},dispose(){}
+    }
+    mobileTiming(button,status,{mode:()=> 'adaptive',source:async()=>({width:44,height:44}),
+      open:async()=>model,pause:async()=>{}})
+    await button.onclick()
+    if(reason==='failed')assert.match(status.textContent,/yapılamadı/)
+    else{
+      assert.match(status.textContent,/Mobil 0.12/)
+      assert.ok(status.textContent.includes('10 denemenin '+(10*scanned)+' tanesinde'))
+    }
+  }
+})

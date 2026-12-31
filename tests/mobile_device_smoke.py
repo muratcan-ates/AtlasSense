@@ -67,11 +67,12 @@ def run(args):
             assert not page.is_checked("#streetLive")
             assert not any(url.startswith(ORT) or url.endswith("-weights.mjs") for url in requests)
             assert page.locator("#sampleResults").is_hidden()
-            titles = {"compact": "Mobil 0.10", "mobile": "Mobil 0.9", "cones": "Mobil 0.11"}
+            titles = {"compact": "Mobil 0.10", "mobile": "Mobil 0.9", "cones": "Mobil 0.11", "adaptive": "Mobil 0.12"}
             for trial, (mode, title) in enumerate(titles.items()):
                 page.select_option("#timeMode", mode)
                 assert page.locator("#sampleResults").is_hidden()
                 before = len(requests)
+                page.evaluate("cropInputs.length = 0")
                 page.click("#timeMobile")
                 page.wait_for_function("!document.querySelector('#timeMobile').disabled", timeout=120000)
                 result = page.inner_text("#timeStatus")
@@ -79,11 +80,20 @@ def run(args):
                 assert title in result, result
                 if not args.html:
                     requested = [url for url in requests[before:] if url.endswith("-weights.mjs")]
-                    # v0.11 reuses the already loaded v0.9 graph.
-                    assert requested == ([] if mode == "cones" else [LOCAL+mode+"-weights.mjs"]), requested
-                    assert (LOCAL+"mobile-cones.mjs" in requests) == (mode == "cones")
+                    # v0.11 and v0.12 reuse the already loaded v0.9 graph.
+                    assert requested == ([] if mode in {"cones", "adaptive"} else [LOCAL+mode+"-weights.mjs"]), requested
+                    assert (LOCAL+"mobile-cones.mjs" in requests) == (mode in {"cones", "adaptive"})
+                    assert (LOCAL+"adaptive-focus.mjs" in requests) == (mode == "adaptive")
                 expected = [[0, .30, .50, .50], [.50, .30, .50, .50]]*11 if mode == "cones" else []
-                assert page.evaluate("cropInputs") == expected
+                if mode == "adaptive":
+                    extra = page.evaluate("cropInputs")
+                    assert len(extra) in (0, 11)
+                    if extra:
+                        assert extra[0] in [[x, .30, .50, .50] for x in (0, .25, .50)]
+                        assert extra == extra[:1]*11
+                    assert f"10 denemenin {10 if extra else 0} tanesinde" in result
+                else:
+                    assert page.evaluate("cropInputs") == expected
                 if not page.locator("#sampleResults").evaluate("el=>el.open"):
                     page.click("#sampleResults summary")
                 assert page.locator("#timeHistory").is_visible() == bool(trial)
@@ -115,7 +125,10 @@ def run(args):
                     page.fill("#review"+edge, str(round(100*value, 4)))
                 page.click("#reviewSave")
             page.check('#photoReview input[value="traffic cone"]')
-            for i, mode in enumerate(("compact", "cones")):
+            pairs = [("compact", "0.10", "0.9", (0,)), ("cones", "0.11", "0.9", (2,)),
+                     ("adaptive", "0.12", "0.9", (0, 1)), ("adaptive-cones", "0.12", "0.11", (2, 3))]
+            for mode, model, reference, expected in pairs:
+                page.evaluate("cropInputs.length = 0")
                 page.select_option("#reviewProfile", mode)
                 assert not page.locator("#reviewComparison table").count()
                 page.click("#reviewCompare")
@@ -123,8 +136,16 @@ def run(args):
                 result = page.locator("#reviewComparison tbody tr").evaluate_all(
                     "rows=>rows.map(r=>Array.from(r.querySelectorAll('td'),cell=>Number(cell.textContent)))")
                 assert len(result) == 2 and all(tp+fn == 2 and fp >= 0 for tp, fp, fn in result), (result, errors)
-                assert f"Mobil 0.{10+i}" in page.inner_text("#reviewComparison")
-                assert page.evaluate("cropInputs.length") == 22+2*i
+                assert f"Mobil {model}" in page.inner_text("#reviewComparison")
+                assert page.evaluate("cropInputs.length") in expected
+                preview = page.locator("#reviewComparison canvas")
+                assert preview.is_visible()
+                menus = page.locator("#reviewComparison select")
+                assert menus.count() == 2
+                menus.nth(1).select_option("0")
+                assert "Sol %" in preview.get_attribute("aria-label")
+                menus.first.select_option(index=1)
+                assert f"Mobil {reference}" in preview.get_attribute("aria-label")
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 print("Paired photo", mode, result)
             page.click("#discard")

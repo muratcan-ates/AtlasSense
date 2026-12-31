@@ -1,4 +1,4 @@
-import {comparisonTable,photoComparison} from './photo-compare.mjs'
+import {comparisonTable,photoComparison,photoProfiles,positionText} from './photo-compare.mjs'
 import {streetLabels} from './street-head.mjs'
 
 const names=['Trafik konisi','Çöp kutusu','Mağaza cephesi','Bina girişi']
@@ -247,8 +247,7 @@ function editor(root,labels,source){
     el('p','Yalnızca seçtiğin türler ve onayladığın kutular dosyaya girer.'))
   const profile=el('select',null,'reviewProfile')
   profile.autocomplete='off'
-  profile.add(new Option('Mobil 0.10 · Tek tarama','compact'))
-  profile.add(new Option('Mobil 0.11 · Koni yakın taraması','cones'))
+  for(const [id,title] of photoProfiles())profile.add(new Option(title,id))
   const compare=button('İki mobil modeli karşılaştır','reviewCompare')
   const comparison=el('div',null,'reviewComparison')
   const result=el('p',null,'reviewComparisonStatus')
@@ -257,21 +256,24 @@ function editor(root,labels,source){
   result.setAttribute('role','status')
   const section=el('section')
   section.append(el('h3','Kendi etiketlerinle dene'),help,
-    wrap(profile,'Mobil 0.9 ile karşılaştırılacak model'),compare,result,comparison)
+    wrap(profile,'Karşılaştırılacak modeller'),compare,result,comparison)
   root.append(section)
+  let releasePreview
   const comparisonRun=photoComparison({
     notify(message,busy){result.textContent=message;compare.disabled=busy},
-    report(scores,mode){comparisonTable(comparison,scores,mode)}
+    report(scores,mode){releasePreview=comparisonTable(comparison,scores,mode,source())}
   })
   function resetComparison(){
     comparisonRun.cancel()
+    releasePreview?.()
+    releasePreview=null
     comparison.replaceChildren()
     result.textContent=''
   }
   profile.onchange=()=>{resetComparison();compare.disabled=out.disabled}
   compare.onclick=()=>{
     if(!editing&&!compare.disabled){
-      comparison.replaceChildren()
+      resetComparison()
       comparisonRun.run(source(),labels.document(),profile.value)
     }
   }
@@ -359,8 +361,7 @@ function editor(root,labels,source){
     labels.rows.forEach(({label,box,accepted},i)=>{
       const row=el('tr'),title=el('th',(i+1)+'. '+nameOf(label))
       title.scope='row'
-      const [l,t,r,b]=corners(box).map(n=>Number(n.toFixed(2)).toLocaleString('tr-TR'))
-      title.append(el('br'),el('small',(accepted?'Onaylandı':'Tahmin')+' · Sol %'+l+', üst %'+t+', sağ %'+r+', alt %'+b))
+      title.append(el('br'),el('small',(accepted?'Onaylandı':'Tahmin')+' · '+positionText(box)))
       const cell=el('td'),buttons=el('div')
       buttons.className='row'
       function action(text,run){
