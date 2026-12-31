@@ -1,0 +1,127 @@
+{
+  "external": {
+    "afterEdgeGuard": {
+      "entrance": {
+        "boxes": 8,
+        "comparable": 0,
+        "different": 0,
+        "pairs": 2,
+        "similar": 0,
+        "supported": 1,
+        "uncertain": 0
+      },
+      "storefront": {
+        "boxes": 60,
+        "comparable": 21,
+        "different": 8,
+        "pairs": 291,
+        "similar": 3,
+        "supported": 23,
+        "uncertain": 10
+      }
+    },
+    "classes": {
+      "entrance": {
+        "boxes": 8,
+        "comparable": 0,
+        "different": 0,
+        "pairs": 2,
+        "similar": 0,
+        "supported": 1,
+        "uncertain": 0
+      },
+      "storefront": {
+        "boxes": 60,
+        "comparable": 41,
+        "different": 11,
+        "pairs": 291,
+        "similar": 9,
+        "supported": 28,
+        "uncertain": 21
+      }
+    },
+    "edgeBoxes": {
+      "entrance": 1,
+      "storefront": 13
+    },
+    "testImages": 8,
+    "withTarget": 8
+  },
+  "lvis": {
+    "afterEdgeGuard": {
+      "trash can": {
+        "boxes": 88,
+        "comparable": 2,
+        "different": 0,
+        "pairs": 24,
+        "similar": 0,
+        "supported": 26,
+        "uncertain": 2
+      }
+    },
+    "classes": {
+      "trash can": {
+        "boxes": 88,
+        "comparable": 2,
+        "different": 0,
+        "pairs": 24,
+        "similar": 0,
+        "supported": 30,
+        "uncertain": 2
+      }
+    },
+    "edgeBoxes": {
+      "trash can": 21
+    },
+    "testImages": 132,
+    "withTarget": 68
+  },
+  "turkiye14": {
+    "afterEdgeGuard": {
+      "entrance": {
+        "boxes": 13,
+        "comparable": 0,
+        "different": 0,
+        "pairs": 2,
+        "similar": 0,
+        "supported": 3,
+        "uncertain": 0
+      },
+      "storefront": {
+        "boxes": 42,
+        "comparable": 2,
+        "different": 0,
+        "pairs": 119,
+        "similar": 0,
+        "supported": 8,
+        "uncertain": 2
+      }
+    },
+    "classes": {
+      "entrance": {
+        "boxes": 13,
+        "comparable": 0,
+        "different": 0,
+        "pairs": 2,
+        "similar": 0,
+        "supported": 4,
+        "uncertain": 0
+      },
+      "storefront": {
+        "boxes": 42,
+        "comparable": 4,
+        "different": 1,
+        "pairs": 119,
+        "similar": 0,
+        "supported": 13,
+        "uncertain": 3
+      }
+    },
+    "edgeBoxes": {
+      "entrance": 1,
+      "storefront": 19
+    },
+    "testImages": 13,
+    "withTarget": 13
+  }
+}

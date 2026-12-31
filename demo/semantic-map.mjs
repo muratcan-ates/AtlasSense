@@ -1,4 +1,6 @@
-import {coneEvidence,faceError,updateConeView,visualChoice} from './cone-view.mjs'
+import {coneEvidence,faceError,updateConeView} from './cone-view.mjs'
+import {partialBox,streetDuplicate,streetEvidence,streetLabel,supportsReturn,
+  updateStreetView,visualChoice} from './street-view.mjs'
 import {supported} from './depth-grid.mjs'
 import {cameraPoint,screenPoint,setLandmarkEligibility} from './motion.mjs'
 import {overlap} from './street-head.mjs'
@@ -37,6 +39,7 @@ export function depthHints(snapshot,points){
   // for that case without displacing any currently undersampled detection.
   const missing=[],marginal=[]
   for(const point of points){
+    if(streetLabel(normalized(point.label)) && partialBox(point.box))continue
     if(!patchAt(grid,point))missing.push(point)
     else if(point.box[2]*grid.width<3 || point.box[3]*grid.height<3)marginal.push(point)
   }
@@ -45,7 +48,8 @@ export function depthHints(snapshot,points){
   if(!selected.length)return null
   const centers=selected.map(({u,v})=>[u,v])
   const targets=selected.map(point=>{
-    if(normalized(point.label)!=='traffic cone')return null
+    const label=normalized(point.label)
+    if(label!=='traffic cone' && !streetLabel(label))return null
     const xyz=worldPoint(grid,point)
     if(xyz)return {xyz}
     // Without depth only compensate for rotation. A direction has no
@@ -180,41 +184,83 @@ function duplicate(a,b,m){
   if(a.label!==b.label)return false
   const d=distance(a.xyz,b.xyz)
   if(d<.1)return true
+  if(streetLabel(a.label))return streetDuplicate(a,b,d)
   if(a.label!=='traffic cone')return false
   const iou=overlap(a.box,b.box)
   return (d<separateRadius && iou>=.25) || (iou>=.7 && sameRay(a.xyz,b.xyz,m))
 }
 
+// Two credible crops, no uniquely anchored winner. Read fresh depth at
+// the centre of their combined extent, only inside the common area.
+// Never interpolate two world coordinates or borrow a previous depth.
+function sharedPoint(grid,a,b){
+  if(distance(a.xyz,b.xyz)<.1 || Math.abs(a.score-b.score)>.1)return a
+  const [x,y,w,h]=a.box,[l,t,bw,bh]=b.box
+  const u=(Math.min(x,l)+Math.max(x+w,l+bw))/2
+  const v=(Math.min(y,t)+Math.max(y+h,t+bh))/2
+  const left=Math.max(x,l),top=Math.max(y,t)
+  const box=[left,top,Math.min(x+w,l+bw)-left,Math.min(y+h,t+bh)-top]
+  const xyz=worldPoint(grid,{box,u,v})
+  // A thin overlap can lose depth support for a frame. The winning
+  // original observation is still usable, but it is not independent.
+  const {look,...rest}=a
+  const item={...rest,combined:true}
+  if(!xyz || distance(a.xyz,xyz)>.25 || distance(b.xyz,xyz)>.25)return item
+  const z=-cameraPoint(xyz,grid.m)[2]
+  if(Math.max(Math.abs(a.z-z),Math.abs(b.z-z))>.08)return item
+  return {...item,xyz,z}
+}
+
 // Prefer a measurement consistent with an existing anchor over a higher
 // scoring duplicate. Do not feed a discarded box into association or neighbour
 // evidence. Keep the detector's score order for unrelated objects.
-function uniqueMeasurements(result,prior,m){
-  const anchors=prior.filter(t=>t.marker.label==='traffic cone')
+function uniqueMeasurements(result,prior,grid){
+  const {m}=grid
   const owner=new Map()
   for(const p of result){
-    if(p.label!=='traffic cone')continue
-    const close=anchors.filter(t=>distance(p.xyz,t.marker.xyz)<=recoveryRadius)
+    if(p.label!=='traffic cone' && !streetLabel(p.label))continue
+    const close=prior.filter(t=>t.marker.label===p.label && distance(p.xyz,t.marker.xyz)<=recoveryRadius)
     if(close.length===1)owner.set(p,close[0])
   }
   result.sort((a,b)=>Number(owner.has(b))-Number(owner.has(a)) || b.score-a.score)
-  const kept=[]
-  let merged=0
+  const kept=new Set(),pairs=new Map()
+  let merged=0,mergedStreet=0
   for(const [index,p] of result.entries()){
-    // For all other classes keep the original comparison against *every*
-    // higher ranked box, including those already suppressed.
-    const candidates=p.label==='traffic cone'?kept:result.slice(0,index)
-    // Preserve two already-localised cones when their boxes start to overlap.
-    if(candidates.some(q=>duplicate(p,q,m) &&
-      !(owner.has(p)&&owner.has(q)&&owner.get(p)!==owner.get(q)))){
+    // Preserve two already-localised objects when their boxes start to overlap.
+    const street=streetLabel(p.label)
+    // The older 10 cm rule includes even a suppressed link in a chain.
+    // The wider overlap test must only compare against actual survivors.
+    const redundant=result.slice(0,index).find(q=>{
+      if(p.label!==q.label)return false
+      if(owner.has(p) && owner.has(q) && owner.get(p)!==owner.get(q))return false
+      if(!kept.has(q)){
+        if(p.label==='traffic cone')return false
+        if(street)return distance(p.xyz,q.xyz)<.1
+      }
+      return duplicate(p,q,m)
+    })
+    if(redundant){
       if(p.label==='traffic cone')merged++
-    }else kept.push(p)
+      if(street){
+        mergedStreet++
+        if(kept.has(redundant))pairs.set(redundant,pairs.has(redundant)?null:p)
+      }
+    }else kept.add(p)
   }
-  const points=kept.sort((a,b)=>b.score-a.score).slice(0,capacity)
-  return {points,merged}
+  const points=[...kept].sort((a,b)=>b.score-a.score).slice(0,capacity).map(p=>{
+    const echo=pairs.get(p)
+    if(!echo)return p
+    // A combined measurement from an earlier capture cannot, by itself,
+    // prove that either of its original candidates was better.
+    if(owner.get(p)!==owner.get(echo) && !owner.get(p)?.combined)return p
+    return sharedPoint(grid,p,echo)
+  })
+  return {points,merged,mergedStreet}
 }
 
-function observations(snapshot,detections,prior){
+function observations(snapshot,detections,prior,recentShops){
   const result=[]
+  const clipped=[]
   const grid=snapshots.get(snapshot)
   for(const det of detections.slice(0,100)){
     const label=normalized(det?.label)
@@ -222,6 +268,7 @@ function observations(snapshot,detections,prior){
     // Discard any monocular, frame-relative depth supplied by the detector.
     const point=fromDetection({label,score:det.score,box:det.box,depth:null},'xr',0,1)
     if(!point || typeof point.name!=='string')continue
+    if(streetLabel(label) && partialBox(point.box)){clipped.push(point.name);continue}
     const xyz=worldPoint(grid,point)
     if(!xyz)continue
     const item={xyz,label,name:point.name,score:point.score,box:point.box,layer:semanticLayer(label)}
@@ -230,15 +277,22 @@ function observations(snapshot,detections,prior){
       // Approximate transverse dimensions. Never used to estimate depth.
       item.size=[2*point.box[2]*z/grid.p[0],2*point.box[3]*z/grid.p[5]]
       coneEvidence(item,grid.m,det.coneAppearance)
+    }else if(streetLabel(label)){
+      item.z=-cameraPoint(xyz,grid.m)[2]
+      streetEvidence(item,det.streetAppearance)
     }
     result.push(item)
   }
-  return uniqueMeasurements(result,prior,grid.m)
+  // A storefront can lack a display slot until capture two. Let its last
+  // raw position rank duplicate crops, never prove a second observation.
+  const anchors=prior.concat(recentShops.filter(s=>!prior.some(t=>t.marker.label==='storefront' &&
+    distance(t.marker.xyz,s.marker.xyz)<=repeatRadius)))
+  return {...uniqueMeasurements(result,anchors,grid),clipped}
 }
 
-// Match by class and proximity in the local world, never array index. A match
-// must be the unique nearest choice from both directions. Near ties do not
-// refresh an old track or create a third identity between two neighbours.
+// Match by class and proximity in the local world, never array index. Both
+// directions must choose the same pair. A tie needs independent appearance
+// support. An unresolved tie neither updates a pin nor creates a third one.
 function associate(points,tracks,time,conflicts){
   const pairs=points.map(()=>[])
   const reverse=new Map()
@@ -284,7 +338,7 @@ function associate(points,tracks,time,conflicts){
 // Choose a measured 3D point, never an interpolated point in free space.
 // Limit churn of the confirmation button, whose identity follows the anchor.
 // Any replacement must still agree with the latest pair of raw observations.
-function robustAnchor(samples,anchor){
+function robustAnchor(samples,anchor,combined=false){
   if(samples.length<3)return anchor
   const loss=p=>samples.reduce((sum,s)=>sum+distance(p,s.xyz),0)
   const original=loss(anchor)
@@ -295,6 +349,9 @@ function robustAnchor(samples,anchor){
     const next=loss(xyz)
     if(next<cost){best=xyz;cost=next}
   }
+  // A shared point never has a confirmation button. Select the measured
+  // medoid even if the initial bias is smaller than the normal dead band.
+  if(combined)return best===anchor?anchor:Object.freeze([...best])
   // Hysteresis: require a material drop in total residual as well as 4 cm
   // displacement. Small changes in which sample wins need not move the button.
   // Copy the winning point so a correction back to an earlier measurement
@@ -386,9 +443,9 @@ function separateNeighbors(points,matches,conflicts,previous,time,m){
 function recoverable(point,previous,time){
   const recent=time-previous.steadyAt<=repeatWindow
   const cone=point.label==='traffic cone' && previous.settled
-  if(!recent && !cone)return false
-  // A recently settled cone can keep its actual measured anchor across
-  // one noisy return. Long gaps use the smaller 10 cm recovery radius.
+  if(!recent && !cone && !supportsReturn(point,previous,time))return false
+  // Long gaps use the smaller 10 cm radius. The other street classes also
+  // require two matching looks to retain their measured anchor after a gap.
   const limit=cone && recent?repeatRadius:recoveryRadius
   return distance(point.xyz,previous.marker.xyz)<=limit &&
     distance(point.xyz,previous.observed)<=limit
@@ -410,15 +467,27 @@ function observe(point,previous,number,time,relocation=false){
   const prior=previous?.marker
   const consistent=prior?.current && time-prior.seen<=repeatWindow &&
     distance(xyz,prior.xyz)<=repeatRadius && distance(xyz,previous.observed)<=repeatRadius
-  const repeated=shop || (layer===2 && Boolean(consistent||relocation))
+  // A tie or a depth read shared by two uncertain crops can keep a
+  // display slot. Wait for independent observations before approval.
+  const repeated=layer===2 && !point.visualMatch && !prior?.visualMatch &&
+    !point.combined && !previous?.combined && !point.sharedShop &&
+    Boolean(shop || consistent || relocation)
   const stable=stabilize(point)
   const settled=stable && Boolean(previous?.settled || repeated || consistent)
   let samples=[]
   if(stable){
     if(consistent)samples=previous.samples.filter(s=>time-s.time<=repeatWindow).slice(-4)
     samples.push({xyz,time})
-    if(consistent)xyz=robustAnchor(samples,prior.xyz)
-    else if(!shop && prior && !prior.current && recoverable(point,previous,time)){
+    if(point.visualMatch && streetLabel(point.label)){
+      // A tie-breaker can retain an identity, but must not pull a pin
+      // towards the midpoint or enter the robust position sample window.
+      xyz=Object.freeze([...prior.xyz])
+      samples=[]
+    }else if(previous?.combined && !point.combined){
+      // An independent measurement supersedes the provisional position.
+      samples=[{xyz,time}]
+    }else if(consistent)xyz=robustAnchor(samples,prior.xyz,point.combined)
+    else if(prior && !prior.current && recoverable(point,previous,time)){
       // A brief dropout need not move the display pin. Start a fresh sample
       // history and a fresh button identity. Confirmation still needs another
       // consecutive raw measurement, never this old display position alone.
@@ -427,8 +496,9 @@ function observe(point,previous,number,time,relocation=false){
   }else if(layer===1 && prior && distance(xyz,prior.xyz)<.08){
     xyz=prior.xyz
   }
-  const view=point.label==='traffic cone'?
-    updateConeView(point,relocation?null:previous?.view,time):null
+  const priorView=relocation?null:previous?.view
+  const view=point.label==='traffic cone'?updateConeView(point,priorView,time):
+    streetLabel(point.label)?updateStreetView(point,priorView,time):null
   if(view?.fit)xyz=view.fit.center
   else if(prior?.axisEstimate)xyz=observed
   const steadyAt=stable && (consistent || repeated)?time:previous?.steadyAt??-Infinity
@@ -437,13 +507,15 @@ function observe(point,previous,number,time,relocation=false){
   const marker=Object.freeze({label,name,score,number,xyz,layer,seen:time,automatic:true,current:true,
     candidate:layer===2,repeated,...(view?.fit?{axisEstimate:true}:{}),
     ...(view?.pendingView?{pendingView:true}:{}),
+    ...(point.combined?{competing:true}:{}),
     ...(point.visualMatch?{visualMatch:true}:{})})
   if(repeated)setLandmarkEligibility(marker,true)
   // A newly separated neighbour may be displayed in this frame. Require
   // another consistent update before it can persist through a miss. Shops
   // already require an extra capture in the storefront gate.
   const provisional=Boolean((point.newNeighbor||previous?.provisional) && !shop && !consistent)
-  return {marker,origin,since,moving,observed,samples,settled,steadyAt,provisional,size:point.size,view}
+  return {marker,origin,since,moving,observed,samples,settled,steadyAt,provisional,
+    size:point.size,view,combined:point.combined}
 }
 
 // A missed detection keeps spatial memory, never confirmation evidence.
@@ -451,7 +523,7 @@ function remembered(track){
   const p=track.marker
   if(!p.current || !p.layer)return track
   const {visualMatch,...last}=p
-  const view=track.view?{...track.view,corrections:[]}:null
+  const view=track.view?.fit?{...track.view,corrections:[]}:track.view
   return {...track,view,samples:[],marker:Object.freeze({...last,current:false,repeated:false})}
 }
 
@@ -460,6 +532,8 @@ export class SemanticMap{
   #shops=[]
   #pending=0
   #merged=0
+  #mergedStreet=0
+  #clipped=[]
   #jumps=[]
   #neighbors=[]
   #clock=-Infinity
@@ -476,11 +550,16 @@ export class SemanticMap{
     this.#neighbors=[]
     this.#shops=[]
     this.#pending=0
-    this.#merged=0
+    this.#merged=this.#mergedStreet=0
+    this.#clipped=[]
     this.#clock=this.#last=-Infinity
   }
 
   get mergedCones(){return this.#merged}
+
+  get mergedStreetObjects(){return this.#mergedStreet}
+
+  get partialObjects(){return this.#clipped.slice()}
 
   get pendingStorefronts(){return this.#pending}
 
@@ -492,7 +571,8 @@ export class SemanticMap{
     // A camera miss has a capture timestamp even without a depth snapshot.
     // Refuse late callbacks from that capture or any earlier one.
     if(validTime(time))this.#last=Math.max(this.#last,time)
-    this.#merged=0
+    this.#merged=this.#mergedStreet=0
+    this.#clipped=[]
     const changed=this.#shops.length || this.#jumps.length || this.#neighbors.length ||
       this.#tracks.some(t=>t.marker.current && t.marker.layer)
     if(!changed)return false
@@ -513,7 +593,8 @@ export class SemanticMap{
     const matches=associate(shops,recent,time)
     const verified=new Set(shops.filter((p,i)=>matches[i] &&
       distance(p.xyz,matches[i].marker.xyz)<=repeatRadius))
-    this.#shops=shops.map(({label,xyz})=>({marker:{label,xyz,seen:time}}))
+    for(const [i,shop] of shops.entries())shop.sharedShop=matches[i]?.combined
+    this.#shops=shops.map(({label,xyz,combined})=>({combined,marker:{label,xyz,seen:time}}))
     return points.filter(p=>p.label!=='storefront'||verified.has(p))
   }
 
@@ -537,8 +618,10 @@ export class SemanticMap{
     }
     const {time}=snapshot
     const prior=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
-    const measurements=observations(snapshot,detections,prior)
+    const measurements=observations(snapshot,detections,prior,time-this.#last<=repeatWindow?this.#shops:[])
     this.#merged=measurements.merged
+    this.#mergedStreet=measurements.mergedStreet
+    this.#clipped=measurements.clipped
     const points=this.#verified(measurements.points,time)
     const jumps=time-this.#last<=repeatWindow?this.#jumps:[]
     this.#last=time

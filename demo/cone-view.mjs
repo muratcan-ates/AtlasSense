@@ -1,6 +1,6 @@
 // Cone-only, local to one XR map. No image, crop, pose matrix, detector ID
 // or person is kept. All values below are geometric or small colour summaries.
-import {validAppearance,appearanceDistance} from './cone-appearance.mjs'
+import {validAppearance} from './cone-appearance.mjs'
 
 const degrees=a=>Math.cos(a*Math.PI/180)
 const uniqueView=degrees(7),wideView=degrees(28)
@@ -98,23 +98,4 @@ export function updateConeView(point,prior,time){
   const pendingView=(point.newNeighbor || prior?.pendingView) &&
     !samples.some(a=>samples.some(b=>dot(a.dir,b.dir)<=degrees(12)))
   return {samples,fit,looks,pendingView,corrections}
-}
-
-// Never associate on colour alone. In a geometric near-tie require two
-// independent prior observations of each candidate and clear disagreement
-// for EVERY alternative. Both sides of the assignment must choose each other.
-export function visualChoice(edges,points,time){
-  let chosen=null
-  for(const edge of edges){
-    const p=points[edge.i]
-    if(!p.look || !edge.track.view || edge.d>.35)return null
-    const past=edge.track.view.looks.filter(s=>time-s.time<8000)
-    if(past.length<2)return null
-    const scores=past.map(s=>appearanceDistance(s.look,p.look))
-    if(scores.filter(d=>d!==null && d<=.20).length>=2){
-      if(chosen || edge.d>.2 || scores.some(d=>d>=.55))return null
-      chosen=edge
-    }else if(!scores.every(d=>d!==null && d>=.55))return null
-  }
-  return chosen
 }

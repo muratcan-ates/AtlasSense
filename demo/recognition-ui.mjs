@@ -5,6 +5,7 @@ import {localModels} from './live-models.mjs'
 import {clipReview} from './clip-review.mjs'
 import {StreetTemporal} from './street-temporal.mjs'
 import {imageResults} from './live-pipeline.mjs'
+import {bindStreetWalk} from './street-walk19.mjs'
 import {bindConeOrbit} from './cone-orbit18.mjs'
 import {bindConeLab} from './cone-lab17.mjs'
 import {replayPair,pairFrames} from './pair-example.mjs'
@@ -19,6 +20,7 @@ const noCamera='Kamera açılamadı. HTTPS veya localhost üzerinden açıp izni
 
 export function recognitionUI(startXR,inspectFrame){
   const clearClip=clipReview()
+  const walk=bindStreetWalk()
   const orbit=bindConeOrbit()
   const video=by('liveFeed')
   const cancelTiming=mobileTiming(by('timeMobile'),by('timeStatus'),{
@@ -140,6 +142,7 @@ export function recognitionUI(startXR,inspectFrame){
     if(!by('confirmObstacles').checked)by('confirmCones').checked=false
   }
   function controls(state){
+    walk.reset(state)
     orbit.reset(state)
     hide('autoStart',state)
     hide('autoXR',state)

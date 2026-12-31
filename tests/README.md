@@ -40,6 +40,23 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.19 · Çöp kutusu, mağaza ve giriş
+
+[Karşılaştırma raporunda](xr-street19.md) çift kutu, komşu, kısmi görünüm ve gerçek fotoğraf ölçümlerinin sınırları açıklanır. Tarayıcı kurulumu için önceki bölümü kullanın.
+
+```sh
+node --test demo/street-view.test.mjs demo/street-appearance.test.mjs demo/street-walk19.test.mjs
+node tests/xr_street19.mjs
+python tests/street_view_xr_smoke.py
+python tests/walk19_smoke.py
+python scripts/build_demo.py /tmp/AtlasSense-0.19.0.html
+python tests/walk19_smoke.py --html /tmp/AtlasSense-0.19.0.html
+```
+
+- **Kamerasız örnek** · 320 ve 1024 piksel genişlikte dokuz adımı geçin. Üçüncü adımda dört işaret, beşincide iki eski konum, altıncıda bir eski konum olmalı. Yedinci adımda dört işaret de güncel olmalı. Geri alma ve yeniden başlatma aynı numaraları vermeli.
+- **Yapay XR kamerası** · Gerçek WebGL okumasına iki farklı renk ve denk uzaklıktaki iki konum verilir. Üç sınıf için de yalnız yeterli geçmiş varsa eşleşme beklenir. Aynı görünümde iki aday, eksik derinlik, kısmi kutu veya oturum sıfırlamasında eski onay düğmeleri çalışmamalıdır.
+- **Konum ve gizlilik** · Yatay, düşey ve köşeden kırpma ile ters yönden geri dönüşleri sınayın. Görünüm özetleri otomatik işaretlere, saklanan duraklara veya tarayıcı deposuna yazılmamalıdır. Çöp kutusu değişken katmanda kalmalı, mağaza ve giriş kendiliğinden durak olmamalıdır.
+
 ### 0.18 · Koniye farklı açılardan bakış
 
 Aşağıdaki komutlar önceki bölümdeki tarayıcı kurulumunu kullanır. Geometri ve görünüm testlerini ayrı değerlendirin. [Deney açıklaması](xr-orbit18.md) iki farklı sentetik kamera yolunu, 0.17 ile karşılaştırmayı ve gerçek videolardaki renk ölçümlerini içerir.

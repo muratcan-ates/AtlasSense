@@ -155,7 +155,9 @@ export function motionUI(saveStop){
       const layer=p.automatic?' · '+layerNames[p.layer]+' · %'+Math.round(100*p.score):''
       const estimate=p.axisEstimate?' · Merkez tahmini':p.pendingView?' · İkinci açı bekleniyor':''
       const old=p.automatic && (!p.current || sampleTime()-p.seen>1200)
-      const s=p.number+'. '+p.name+layer+estimate+' · '+meters(d.distance)+' · '+bearing(d)+' · '+(old?'Son görülen konum':where(d))
+      const match=old?'':p.competing?' · İki tespit, konum belirsiz':
+        p.visualMatch && p.label!=='traffic cone'?' · Görünüm yardımıyla eşleşti':''
+      const s=p.number+'. '+p.name+layer+estimate+match+' · '+meters(d.distance)+' · '+bearing(d)+' · '+(old?'Son görülen konum':where(d))
       if(!row.firstChild)row.append(document.createElement('span'))
       if(row.firstChild.textContent!==s)row.firstChild.textContent=s
       const canSave=p.current && p.repeated && d.screen && sampleTime()-p.seen<=1200 && !map.full

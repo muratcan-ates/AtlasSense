@@ -82,15 +82,20 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       const total=found.length
       let summary=total+' tespit · '+measured+' konum ölçümü'
       if(map.mergedCones)summary+=' · '+map.mergedCones+' yinelenen koni kutusu birleştirildi'
+      if(map.mergedStreetObjects)summary+=' · '+map.mergedStreetObjects+' yinelenen sokak tespiti birleştirildi'
+      const partial=map.partialObjects
+      if(partial.length)summary+=' · Kadraja tam sığmadı, 3B ölçüm yapılmadı — '+[...new Set(partial)].join(', ')
       const centers=tracked.filter(p=>p.axisEstimate).length
-      const distinguished=tracked.filter(p=>p.visualMatch).length
+      const distinguished=tracked.filter(p=>p.visualMatch && p.label==='traffic cone').length
+      const others=tracked.filter(p=>p.visualMatch && p.label!=='traffic cone').length
       if(centers)summary+=' · '+centers+' koni merkezi farklı açılardan tahmin edildi'
       if(distinguished)summary+=' · '+distinguished+' koni görünüm yardımıyla eşleşti'
+      if(others)summary+=' · '+others+' sokak nesnesi görünüm yardımıyla eşleşti'
       if(pending)summary+=' · '+pending+' mağaza adayı ikinci ölçümü bekliyor'
       if(jumps)summary+=' · '+jumps+' konum farkı yeniden ölçüm bekliyor'
       if(neighbors)summary+=' · '+neighbors+' yakın nesne ayrı konum için ikinci ölçümü bekliyor'
       if(!snapshot)summary+=' · Uyumlu derinlik yok'
-      if(total && !measured){
+      if(total && !measured && total>partial.length){
         const names=found.slice(0,4).map(p=>p.name+' ('+layerNames[p.layer]+')')
         summary+=' · Yalnız görüntüde görülenler — '+names.join(', ')
       }

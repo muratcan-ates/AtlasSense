@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.18.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.19.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,30 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.19 · Sokak nesnelerini birlikte izleme
+
+**Kamerasız deneme** · **Canlı tanıma → 0.19 · Sokaktaki işaretleri takip et** bölümünü açın. **Yatay kayma** sürgüsü veya **Sonraki adım** düğmesiyle sanal telefonu 2,4 m sağa kaydırın. Aynı 3B takip kodu dokuz adımlık yapay ölçümleri işler. Örnekte fotoğraf, ağ bağlantısı veya model gerekmez.
+
+| Adım | Haritada neye bakmalı? |
+| --- | --- |
+| 1–2 | İki çöp kutusu ve giriş görünür. Mağaza ikinci ölçümde kendi numarasını alır. |
+| 3 | Aynı çöp kutusunun iki tespiti birleşir. Beş kutudan dört işaret çıkar. |
+| 4–5 | 25 numaralı çöp kutusu ve 28 numaralı mağaza ölçülemez. Kesik çizgiler son konumları gösterir. |
+| 6–7 | Çöp kutusu eski numarasıyla döner. Mağaza ikinci ölçümden sonra yeniden güncellenir. |
+| 8–9 | Telefonun yeri ve nesnelerin telefona uzaklığı değişir. Dört işaretin numarası korunur. |
+
+**Canlı AR** · WebXR kamera görüntüsü, poz ve eşzamanlı derinlik sağlayan bir cihazda sabit durarak **Canlı tanıma → Deneysel sokak modelini de kullan → Mobil 0.15 · Küçük koni → 3B AR ile tanı** yolunu izleyin. 0.19 haritalama kodunu değiştirir. Mevcut model ağırlıklarını kullanır. **Kamerayı başlat** seçeneğiyle açılan normal kamerada bu 3B takip çalışmaz.
+
+- **Aynı nesnenin iki kutusu** · Takip kodu konum yakınlığı, örtüşme ve derinliği birlikte kontrol eder. Daha önce ayrı konumlara yerleştirilen iki komşu korunur. Mağaza ve giriş iç içe görünse bile ayrı sınıflardır.
+- **Kadraja tam sığmadı** · Kenarda kesilen nesnenin adı raporlanır. Görünen parçanın merkeziyle yeni 3B işaret oluşturulmaz. Varsa eski konumun süresi uzamaz. Çok geniş cepheler bu nedenle hiç konumlanamayabilir.
+- **İki tespit, konum belirsiz** · Aynı nesneye ait olabilecek iki kutudan birini seçmek zorsa ortak bölgedeki derinlik kontrol edilir. Yeni ve bağımsız ölçümleri bekleyin.
+- **Görünüm yardımıyla eşleşti** · İki yakın konum arasında renk ve parlaklık yardımcı olabilir. Yeterli ayrım yoksa ölçüm bekletilir. Görünüme dayanarak seçilen konumda durak ekleme düğmesi açılmaz.
+- **Son görülen konum** · Otomatik çöp kutusu en fazla 8 saniye, giriş ve mağaza adayları 30 saniye hatırlanır. Süre son kabul edilen gözlemden başlar. Eski kayıt nesnenin hâlâ orada olduğunu göstermez. Numaralar oturuma özeldir. Bir adayı durağa eklemek için kullanıcının ayrıca onay vermesi gerekir.
+
+[Küçük bir ek kutuyla yapılan yapay deneyde](tests/xr-street19.md) fazla işaret görülen kare sayısı 79/240’tan 0/240’a indi. Doğru konum ölçütünü karşılayan güncel işaretler 193/240’tan 238/240’a çıktı. Aynı boydaki kutuların standart elemeden geçtiği kontrol deneyinde iki sürüm de 528/672 gözlemi doğru konumlandırdı. Eleme sırasında kaybedilen doğru kutuyu harita geri getiremiyor. Elemenin atlandığı zor bir geniş cephe sahnesinde 12 cm içindeki güncel konumlar 39/40’tan 23/40’a düştü.
+
+[89 gerçek fotoğrafta](tests/xr-street19.md#gerçek-fotoğraflarda-görünüm) 211 etiketli bölgenin 61’inden kadraj kontrolü sonrasında kullanılabilir görünüm bilgisi alındı. Görüntüleri saklamayan bu yardımcı özellik fiziksel kimliği kanıtlamaz. Gerçek telefonla 3B konum doğrulaması yapılmadı.
 
 ## 0.18 · Aynı koniyi farklı açılardan izleme
 

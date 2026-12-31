@@ -223,6 +223,41 @@
     </div>
     <p id="autoStatus" role="status">Örnek ölçümler gösteriliyor. Kamera kapalı, model çalışmıyor.</p>
     <p id="autoConsent">Başlatınca model dosyaları indirilir. Görüntü cihazda işlenir. Normal kamera göreli derinlik tahmini yapar. AR için ek kamera izni ve uyumlu derinlik verisi gerekir.</p>
+    <details id="walk19">
+      <summary>0.19 · Sokaktaki işaretleri takip et</summary>
+      <p id="walkHelp">Sürgüyle sanal telefonu sağa kaydır. Tekrar görünen nesnelerin numaralarını karşılaştır. Bu simülasyon kamera açmaz ve durak kaydetmez.</p>
+      <div class="orbitGrid">
+        <div class="orbitDiagram">
+          <svg viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+            <path class="walkPaving" d="M0 93H320M0 178H320M0 232H320M42 93V178M278 93V178M160 178V232"/>
+            <path class="walkWall" d="M18 50H171M225 50H302"/>
+            <path class="walkDoor" d="M171 50V4Q217 4 225 50"/>
+            <path class="orbitRoute" d="M93 278H227"/>
+            <line id="walkTrail" x1="93" y1="278" x2="93" y2="278"/>
+            <g id="walkDevice">
+              <path class="walkBeam" d="M0 0L-155 -238H155Z"/>
+              <path class="walkHeading" d="M0 -35V-196"/>
+              <rect x="-13" y="-21" width="26" height="42" rx="6"/>
+              <path d="M-6 13H6M-7 0L0 -7L7 0"/>
+            </g>
+            <g id="walkPins"></g>
+          </svg>
+          <p><span>Üstten görünüm</span><span class="orbitDevice">Telefon</span></p>
+        </div>
+        <div>
+          <label for="walkX">Yatay kayma <span aria-hidden="true" class="reading" id="walkValue">120 cm sol</span></label>
+          <input id="walkX" type="range" min="-120" max="120" step="30" value="-120" autocomplete="off" aria-describedby="walkHelp">
+          <div class="orbitActions">
+            <button id="walkPrev" disabled>Önceki adım</button>
+            <button id="walkNext" class="primary">Sonraki adım</button>
+          </div>
+          <p id="walkStatus" role="status" aria-atomic="true"></p>
+          <h3>Telefona uzaklık</h3>
+          <ul id="walkList"></ul>
+          <p class="helper">Uzaklıklar yapay derinlik ölçümlerinden hesaplanır. Eski bir konum, nesnenin hâlâ orada olduğunu göstermez.</p>
+        </div>
+      </div>
+    </details>
     <details id="orbit18">
       <summary>0.18 · Konilere farklı açılardan bak</summary>
       <p id="orbitHelp">Telefon 70 cm aralıklı iki koninin çevresinde yarım tur atıyor. Bu yapay deneyde kamera ve model kapalı.</p>
@@ -434,6 +469,7 @@
       <p><strong>Normal kamerada</strong> aynı karedeki nesnelerin göreli yerleri karşılaştırılır. Mağaza için arka arkaya işlenen iki karede kutuların örtüşmesi gerekir. Telefon hızla dönerse bir işaret kaybolabilir. Derinlik tahmini yoksa nesneler yalnız görüntüde ve listede kalır.</p>
       <p><strong>3B AR ile tanı</strong> seçeneği, destekli bir cihazda kamera pozu ve derinliğiyle aynı anda ölçülen nesneleri yerel haritaya yerleştirir. Eksik veya gecikmiş ölçümler konuma dönüştürülmez. Ölçüm kesildiğinde önceki işaret “Son görülen konum” olarak kalabilir. Onay için iki yeni ölçüm gerekir. Takip koparsa harita temizlenir.</p>
       <p><strong>Koni takibi</strong> · AR modunda “Merkez tahmini” farklı açılardan ölçülen konumların ortak sonucudur. “İkinci açı bekleniyor” yazan yakın işaret henüz başka bir açıdan görülmedi. İki konum benzerse renk ve şerit bilgisi eşleşmeye yardımcı olabilir. Bu bilgiler cihazda geçici olarak işlenir. Benzer koniler karışabilir.</p>
+      <p><strong>Sokak işaretleri</strong> · AR modunda çöp kutuları, girişler ve mağaza cepheleri ayrı ayrı izlenir. Aynı türdeki tespitler görüntüde örtüşüyor ve 3B konumları yakınsa birleştirilebilir. Kadraja tam sığmayan bir nesnenin adı gösterilir, 3B konumu güncellenmez. “İki tespit, konum belirsiz” yazıyorsa durak eklemek için yeni ölçümleri bekle. Renk ve parlaklık bilgileri eşleştirmeye yardımcı olabilir. Benzer nesneler karışabilir. Uygulama görüntüyü kaydetmez ve kendiliğinden durak eklemez.</p>
       <p>Yaya ve hayvanlar anlık, taşınabilir nesneler değişken, trafik ışığı gibi yapılar sabit adayıdır. Bir sabit adayını iki tutarlı ölçümden sonra AR listesinde doğrulayabilirsin. Yalnızca onayladığın durağın adı hafıza sarayına eklenir. Deneysel model vitrini veya tabelayı mağaza cephesi olarak algılayabilir. Bir girişin ya da mağazanın yerini doğrulamadan önce çevreni kontrol et.</p>
     </details>
   </section>
@@ -481,7 +517,7 @@
     <p class="sub">Konum ölçümleri ve merkez tahminleri hatalı olabilir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.18.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.19.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>
