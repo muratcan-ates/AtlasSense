@@ -38,7 +38,7 @@ def verify(page, target, name, minimum, maximum):
 def check(page):
     page.route("**/*", serve)
     page.goto("http://localhost/")
-    expect(page.locator('input[type="range"]')).to_have_count(9)
+    expect(page.locator('input[type="range"]')).to_have_count(10)
     verify(page, "yaw", "Telefon yönü", "180 derece sola", "180 derece sağa")
     verify(page, "depth", "Koninin öndeki konumu", "0,5 metre", "5,0 metre")
     page.click("#motion")
@@ -48,6 +48,8 @@ def check(page):
     verify(page, "mpitch", "Dikey eğim", "30,0° aşağı", "30,0° yukarı")
     page.click("#auto")
     verify(page, "scanPosition", "Telefonu yana kaydır", "65 cm sol", "65 cm sağ")
+    page.click("#orbit18 summary")
+    verify(page, "orbitAngle", "Bakış açısı", "0 derece", "180 derece")
     page.click("#capture")
     make_image(page, 0)
     page.click("#mark")

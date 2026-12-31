@@ -1,0 +1,170 @@
+{
+  "video16_sha256": "b554b33ed3977eb3b1d934bae5e9e1564c1b6b50fce16f264496edbbeeb281ad",
+  "scope": "Labelled boxes on original RGB. No detector, 3D, depth or accuracy estimate.",
+  "sameNext": "Consecutive 500 ms observations of the same labelled cone in one clip.",
+  "differentHere": "Unordered pairs of different labelled cones within the same frame.",
+  "thresholds": {
+    "similar_max": 0.2,
+    "different_min": 0.55
+  },
+  "development": {
+    "total": {
+      "frames": 58,
+      "boxes": 59,
+      "supported": 52,
+      "sameNext": {
+        "total": 55,
+        "supported": 48,
+        "similar": 28,
+        "uncertain": 16,
+        "different": 4
+      },
+      "differentHere": {
+        "total": 28,
+        "supported": 14,
+        "similar": 4,
+        "uncertain": 2,
+        "different": 8
+      }
+    },
+    "clips": {
+      "night": {
+        "frames": 24,
+        "boxes": 24,
+        "supported": 24,
+        "sameNext": {
+          "total": 23,
+          "supported": 23,
+          "similar": 17,
+          "uncertain": 6,
+          "different": 0
+        },
+        "differentHere": {
+          "total": 0,
+          "supported": 0,
+          "similar": 0,
+          "uncertain": 0,
+          "different": 0
+        }
+      },
+      "truck": {
+        "frames": 20,
+        "boxes": 0,
+        "supported": 0,
+        "sameNext": {
+          "total": 0,
+          "supported": 0,
+          "similar": 0,
+          "uncertain": 0,
+          "different": 0
+        },
+        "differentHere": {
+          "total": 0,
+          "supported": 0,
+          "similar": 0,
+          "uncertain": 0,
+          "different": 0
+        }
+      },
+      "berlin": {
+        "frames": 14,
+        "boxes": 35,
+        "supported": 28,
+        "sameNext": {
+          "total": 32,
+          "supported": 25,
+          "similar": 11,
+          "uncertain": 10,
+          "different": 4
+        },
+        "differentHere": {
+          "total": 28,
+          "supported": 14,
+          "similar": 4,
+          "uncertain": 2,
+          "different": 8
+        }
+      }
+    }
+  },
+  "test": {
+    "total": {
+      "frames": 46,
+      "boxes": 105,
+      "supported": 83,
+      "sameNext": {
+        "total": 86,
+        "supported": 60,
+        "similar": 49,
+        "uncertain": 10,
+        "different": 1
+      },
+      "differentHere": {
+        "total": 240,
+        "supported": 173,
+        "similar": 50,
+        "uncertain": 49,
+        "different": 74
+      }
+    },
+    "clips": {
+      "boston": {
+        "frames": 12,
+        "boxes": 41,
+        "supported": 25,
+        "sameNext": {
+          "total": 35,
+          "supported": 17,
+          "similar": 12,
+          "uncertain": 5,
+          "different": 0
+        },
+        "differentHere": {
+          "total": 56,
+          "supported": 17,
+          "similar": 6,
+          "uncertain": 9,
+          "different": 2
+        }
+      },
+      "rutas": {
+        "frames": 10,
+        "boxes": 64,
+        "supported": 58,
+        "sameNext": {
+          "total": 51,
+          "supported": 43,
+          "similar": 37,
+          "uncertain": 5,
+          "different": 1
+        },
+        "differentHere": {
+          "total": 184,
+          "supported": 156,
+          "similar": 44,
+          "uncertain": 40,
+          "different": 72
+        }
+      },
+      "bruges": {
+        "frames": 24,
+        "boxes": 0,
+        "supported": 0,
+        "sameNext": {
+          "total": 0,
+          "supported": 0,
+          "similar": 0,
+          "uncertain": 0,
+          "different": 0
+        },
+        "differentHere": {
+          "total": 0,
+          "supported": 0,
+          "similar": 0,
+          "uncertain": 0,
+          "different": 0
+        }
+      }
+    }
+  }
+}

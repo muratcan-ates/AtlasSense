@@ -349,3 +349,48 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 #clipBoxes li{padding-top:8px;border-top:1px solid var(--line)}
 
 @media(max-width:430px){#clipReview>.row{display:grid;grid-template-columns:minmax(0,1fr)}}
+
+#orbit18{border:1px solid #406b5c;background:#0b1f1d;border-radius:14px;padding:0 16px;margin-top:16px}
+#orbit18 summary{min-height:48px;padding-block:12px;overflow-wrap:anywhere}
+#orbit18[open]{padding-bottom:16px}
+.orbitGrid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);gap:clamp(16px,3vw,32px);margin-top:16px;align-items:center}
+.orbitDiagram{background:var(--bg);border-radius:12px;padding-bottom:12px}
+.orbitDiagram svg{display:block;width:100%;max-width:380px;margin:auto}
+.orbitGridLine{stroke:var(--line);fill:none}
+.orbitRoute,#orbitTrail{stroke-width:3;fill:none;stroke-linecap:round}
+.orbitRoute{stroke:var(--mute);stroke-dasharray:2 10}
+#orbitTrail{stroke:var(--mint)}
+.orbitAngles text,#orbitPins text{text-anchor:middle;font-size:20px;fill:var(--ink);font-weight:650}
+#orbitView rect{fill:var(--bg);stroke:var(--mint);stroke-width:3}
+#orbitView path{stroke:var(--mint);fill:none;stroke-width:3}
+#orbitView .orbitBeam{fill:var(--mint);fill-opacity:.1;stroke-opacity:.4;stroke-width:1}
+#orbitPins circle{fill:var(--gold);stroke:var(--gold);stroke-width:2}
+#orbitPins text{fill:var(--bg);font-weight:750}
+#orbitPins .past circle{stroke-dasharray:4 3;fill:var(--bg)}
+#orbitPins .past text{fill:var(--gold)}
+.orbitDiagram p{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 20px;font-size:.95rem}
+.orbitDevice{display:flex;align-items:center;gap:6px;color:var(--mint)}
+.orbitDevice::before{content:"";border:2px solid currentColor;border-radius:3px;width:9px;height:16px}
+#orbit18 label{margin:0;display:flex;justify-content:space-between;color:var(--ink)}
+#orbitDegrees{color:var(--mint);font-weight:700}
+#orbitAngle{height:44px;margin:8px 0 10px}
+.orbitActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.orbitActions button{padding:8px 4px}
+#orbitStatus{margin-block:16px;color:var(--mint);font-weight:600}
+#orbit18 h3{font-size:1rem;margin-bottom:6px}
+#orbitList{list-style:none;padding:0;margin:0 0 12px;font-variant-numeric:tabular-nums}
+#orbitList li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;border-top:1px solid var(--line);padding:9px 0}
+#orbitList strong{color:var(--gold)}
+#orbitList small{grid-column:1/-1;font-size:.94rem;color:var(--mute)}
+#orbit18 .helper{font-size:.94rem}
+@media(max-width:740px){
+  #orbit18{padding-inline:12px}
+  .orbitGrid{grid-template-columns:minmax(0,1fr)}
+  .orbitDiagram svg{max-width:300px}
+}
+@media(forced-colors:active){
+  #orbitView rect,#orbitView path,#orbitTrail,#orbitPins circle,.orbitRoute{stroke:CanvasText}
+  #orbitView rect,#orbitPins circle,#orbitPins .past circle{fill:Canvas}
+  #orbitPins text,#orbitPins .past text,.orbitAngles text{fill:CanvasText}
+  #orbitView .orbitBeam{fill:none}
+}

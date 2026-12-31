@@ -153,8 +153,9 @@ export function motionUI(saveStop){
       const d=measure(p.xyz,pose)
       row.dataset.layer=p.layer
       const layer=p.automatic?' · '+layerNames[p.layer]+' · %'+Math.round(100*p.score):''
+      const estimate=p.axisEstimate?' · Merkez tahmini':p.pendingView?' · İkinci açı bekleniyor':''
       const old=p.automatic && (!p.current || sampleTime()-p.seen>1200)
-      const s=p.number+'. '+p.name+layer+' · '+meters(d.distance)+' · '+bearing(d)+' · '+(old?'Son görülen konum':where(d))
+      const s=p.number+'. '+p.name+layer+estimate+' · '+meters(d.distance)+' · '+bearing(d)+' · '+(old?'Son görülen konum':where(d))
       if(!row.firstChild)row.append(document.createElement('span'))
       if(row.firstChild.textContent!==s)row.firstChild.textContent=s
       const canSave=p.current && p.repeated && d.screen && sampleTime()-p.seen<=1200 && !map.full
@@ -216,7 +217,7 @@ export function motionUI(saveStop){
       keep.checked=false
       say('Konum değişimi doğrulanamadı. Harita sıfırlandı.')
     }else if(first){
-      say(recovering?'Takip yeniden başladı. Önceki işaretler silindi.':'Takip açık. İşaretler son ölçülen konumda kalır.')
+      say(recovering?'Takip yeniden başladı. Önceki işaretler silindi.':'Takip açık. Son konumlar ve merkez tahminleri listede belirtilir.')
       recovering=false
     }
     if(depth && sample.time>=nextGrid){

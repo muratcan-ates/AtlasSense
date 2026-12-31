@@ -223,6 +223,44 @@
     </div>
     <p id="autoStatus" role="status">Örnek ölçümler gösteriliyor. Kamera kapalı, model çalışmıyor.</p>
     <p id="autoConsent">Başlatınca model dosyaları indirilir. Görüntü cihazda işlenir. Normal kamera göreli derinlik tahmini yapar. AR için ek kamera izni ve uyumlu derinlik verisi gerekir.</p>
+    <details id="orbit18">
+      <summary>0.18 · Konilere farklı açılardan bak</summary>
+      <p id="orbitHelp">Telefon 70 cm aralıklı iki koninin çevresinde yarım tur atıyor. Bu yapay deneyde kamera ve model kapalı.</p>
+      <div class="orbitGrid">
+        <div class="orbitDiagram">
+          <svg viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+            <circle class="orbitGridLine" cx="110" cy="160" r="78"/>
+            <path class="orbitGridLine" d="M20 160H236M110 34V286"/>
+            <path class="orbitRoute" d="M110 286A126 126 0 0 0 110 34"/>
+            <path id="orbitTrail"/>
+            <g class="orbitAngles">
+              <text x="50" y="293">0°</text>
+              <text x="286" y="167">90°</text>
+              <text x="50" y="41">180°</text>
+            </g>
+            <g id="orbitView">
+              <path class="orbitBeam" d="M110 286L28 160H192Z"/>
+              <rect x="97" y="265" width="26" height="42" rx="6"/>
+              <path d="M104 299H116M103 286L110 279L117 286"/>
+            </g>
+            <g id="orbitPins"></g>
+          </svg>
+          <p><span>Üstten görünüm</span><span class="orbitDevice">Telefon</span></p>
+        </div>
+        <div class="orbitReadings">
+          <label for="orbitAngle">Bakış açısı <span id="orbitDegrees" class="reading" aria-hidden="true">0°</span></label>
+          <input id="orbitAngle" type="range" min="0" max="180" step="15" value="0" autocomplete="off" aria-describedby="orbitHelp">
+          <div class="orbitActions">
+            <button id="orbitPrev" disabled>Önceki açı</button>
+            <button id="orbitNext" class="primary">Sonraki açı</button>
+          </div>
+          <p id="orbitStatus" role="status" aria-atomic="true"></p>
+          <h3>Merkezden yatay sapma</h3>
+          <ul id="orbitList"></ul>
+          <p class="helper">Derinlik sensörü koninin yakın yüzeyini ölçer. Farklı açılardaki ölçümlerle merkez tahmin edilebilir. Sapma, örnekteki bilinen merkeze göre hesaplanır. Gerçek telefon hassasiyetini göstermez.</p>
+        </div>
+      </div>
+    </details>
     <div class="streetOption" id="streetLiveOption">
       <label class="check"><input type="checkbox" id="streetLive" aria-describedby="streetLiveHelp" autocomplete="off">Deneysel sokak modelini de kullan</label>
       <label for="streetLiveMode">Canlı kamera ve AR için sokak modeli</label>
@@ -395,6 +433,7 @@
       <summary>Otomatik haritalama nasıl çalışır?</summary>
       <p><strong>Normal kamerada</strong> aynı karedeki nesnelerin göreli yerleri karşılaştırılır. Mağaza için arka arkaya işlenen iki karede kutuların örtüşmesi gerekir. Telefon hızla dönerse bir işaret kaybolabilir. Derinlik tahmini yoksa nesneler yalnız görüntüde ve listede kalır.</p>
       <p><strong>3B AR ile tanı</strong> seçeneği, destekli bir cihazda kamera pozu ve derinliğiyle aynı anda ölçülen nesneleri yerel haritaya yerleştirir. Eksik veya gecikmiş ölçümler konuma dönüştürülmez. Ölçüm kesildiğinde önceki işaret “Son görülen konum” olarak kalabilir. Onay için iki yeni ölçüm gerekir. Takip koparsa harita temizlenir.</p>
+      <p><strong>Koni takibi</strong> · AR modunda “Merkez tahmini” farklı açılardan ölçülen konumların ortak sonucudur. “İkinci açı bekleniyor” yazan yakın işaret henüz başka bir açıdan görülmedi. İki konum benzerse renk ve şerit bilgisi eşleşmeye yardımcı olabilir. Bu bilgiler cihazda geçici olarak işlenir. Benzer koniler karışabilir.</p>
       <p>Yaya ve hayvanlar anlık, taşınabilir nesneler değişken, trafik ışığı gibi yapılar sabit adayıdır. Bir sabit adayını iki tutarlı ölçümden sonra AR listesinde doğrulayabilirsin. Yalnızca onayladığın durağın adı hafıza sarayına eklenir. Deneysel model vitrini veya tabelayı mağaza cephesi olarak algılayabilir. Bir girişin ya da mağazanın yerini doğrulamadan önce çevreni kontrol et.</p>
     </details>
   </section>
@@ -439,10 +478,10 @@
     </div>
     <button id="xrCheck" disabled hidden>Son sabit noktayı karşılaştır</button>
     <label class="check" id="xrLocus"><input type="checkbox" id="xrKeep">Sonraki sabit durağın adını hafıza sarayına ekle</label>
-    <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
+    <p class="sub">Konum ölçümleri ve merkez tahminleri hatalı olabilir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.17.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.18.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import {coneEvidence,faceError,updateConeView,visualChoice} from './cone-view.mjs'
 import {supported} from './depth-grid.mjs'
 import {cameraPoint,screenPoint,setLandmarkEligibility} from './motion.mjs'
 import {overlap} from './street-head.mjs'
@@ -228,6 +229,7 @@ function observations(snapshot,detections,prior){
       const z=-cameraPoint(xyz,grid.m)[2]
       // Approximate transverse dimensions. Never used to estimate depth.
       item.size=[2*point.box[2]*z/grid.p[0],2*point.box[3]*z/grid.p[5]]
+      coneEvidence(item,grid.m,det.coneAppearance)
     }
     result.push(item)
   }
@@ -246,7 +248,7 @@ function associate(points,tracks,time,conflicts){
       const prev=track.marker
       if(p.label!==prev.label)continue
       const gate=vehicles.has(p.label)?Math.min(1.8,.45+(time-prev.seen)*.002):p.layer===2?.45:.65
-      const d=distance(prev.xyz,p.xyz)
+      const d=faceError(p,track.view?.fit)??distance(prev.xyz,p.xyz)
       if(d>gate)continue
       const edge={i,track,d}
       pairs[i].push(edge)
@@ -256,17 +258,25 @@ function associate(points,tracks,time,conflicts){
   })
   function nearest(edges){
     edges.sort((a,b)=>a.d-b.d)
-    return edges.length>1 && edges[1].d-edges[0].d<.12 ? null : edges[0]
+    if(edges.length<2 || edges[1].d-edges[0].d>=.12)return edges[0]
+    if(!conflicts)return null
+    const tied=edges.filter(e=>e.d-edges[0].d<.12)
+    const choice=visualChoice(tied,points,time)
+    if(choice)choice.visual=true
+    return choice
   }
   return pairs.map(edges=>{
     if(!edges.length)return undefined // genuinely new
     const best=nearest(edges)
     if(!best)return null
     const owner=nearest(reverse.get(best.track))
-    if(owner===best)return best.track
+    if(owner===best){
+      if(best.visual)points[best.i].visualMatch=true
+      return best.track
+    }
     // A single existing track may have a clear owner plus a second,
     // spatially separate observation. Never split a tie or a multi-track case.
-    if(conflicts && owner && edges.length===1)conflicts.set(best.i,owner)
+    if(conflicts && owner && !owner.visual && edges.length===1)conflicts.set(best.i,owner)
     return null
   })
 }
@@ -417,24 +427,32 @@ function observe(point,previous,number,time,relocation=false){
   }else if(layer===1 && prior && distance(xyz,prior.xyz)<.08){
     xyz=prior.xyz
   }
+  const view=point.label==='traffic cone'?
+    updateConeView(point,relocation?null:previous?.view,time):null
+  if(view?.fit)xyz=view.fit.center
+  else if(prior?.axisEstimate)xyz=observed
   const steadyAt=stable && (consistent || repeated)?time:previous?.steadyAt??-Infinity
   // Box coordinates are used only to compare observations of this capture.
   const {label,name,score}=point
   const marker=Object.freeze({label,name,score,number,xyz,layer,seen:time,automatic:true,current:true,
-    candidate:layer===2,repeated})
+    candidate:layer===2,repeated,...(view?.fit?{axisEstimate:true}:{}),
+    ...(view?.pendingView?{pendingView:true}:{}),
+    ...(point.visualMatch?{visualMatch:true}:{})})
   if(repeated)setLandmarkEligibility(marker,true)
   // A newly separated neighbour may be displayed in this frame. Require
   // another consistent update before it can persist through a miss. Shops
   // already require an extra capture in the storefront gate.
   const provisional=Boolean((point.newNeighbor||previous?.provisional) && !shop && !consistent)
-  return {marker,origin,since,moving,observed,samples,settled,steadyAt,provisional,size:point.size}
+  return {marker,origin,since,moving,observed,samples,settled,steadyAt,provisional,size:point.size,view}
 }
 
 // A missed detection keeps spatial memory, never confirmation evidence.
 function remembered(track){
   const p=track.marker
   if(!p.current || !p.layer)return track
-  return {...track,samples:[],marker:Object.freeze({...p,current:false,repeated:false})}
+  const {visualMatch,...last}=p
+  const view=track.view?{...track.view,corrections:[]}:null
+  return {...track,view,samples:[],marker:Object.freeze({...last,current:false,repeated:false})}
 }
 
 export class SemanticMap{
@@ -545,7 +563,11 @@ export class SemanticMap{
       // Shop updates already require consecutive measurements in #verified.
       let relocated=false
       if(stabilize(point) && point.label!=='storefront'){
-        const suspect=track?track.settled && distance(point.xyz,track.marker.xyz)>repeatRadius:
+        // A lone inconsistent return cannot move a fitted center, even
+        // if a bad surface happens to be close to that center.
+        const fit=track?.view?.fit
+        const suspect=track?track.settled && (fit?faceError(point,fit)===null:
+          distance(point.xyz,track.marker.xyz)>repeatRadius):
           point.label!=='traffic cone' && prior.some(t=>t.settled && t.marker.label===point.label &&
             time-t.marker.seen<=repeatWindow && !matches.includes(t) && sameRay(t.marker.xyz,point.xyz,m))
         if(suspect){

@@ -40,6 +40,25 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.18 · Koniye farklı açılardan bakış
+
+Aşağıdaki komutlar önceki bölümdeki tarayıcı kurulumunu kullanır. Geometri ve görünüm testlerini ayrı değerlendirin. [Deney açıklaması](xr-orbit18.md) iki farklı sentetik kamera yolunu, 0.17 ile karşılaştırmayı ve gerçek videolardaki renk ölçümlerini içerir.
+
+```sh
+node --test demo/cone-view.test.mjs demo/cone-appearance.test.mjs demo/cone-orbit18.test.mjs
+node tests/xr_orbit18.mjs
+node tests/xr_orbit18.mjs --holdout
+python tests/cone_view_xr_smoke.py
+python tests/orbit18_smoke.py
+python tests/sliders_smoke.py
+python scripts/build_demo.py AtlasSense.html
+python tests/orbit18_smoke.py --html AtlasSense.html
+```
+
+1. **Canlı tanıma → 0.18 · Konilere farklı açılardan bak** ekranında sürgünün her 15°’de bir değiştiğini, klavyeyle iki uca gidilebildiğini ve açı bilgisinin ekran okuyuculara aktarıldığını kontrol edin. 90°’de yalnız 26 numara güncel olmalı. 120°’de 25 numara geri gelmeli. Örnek kamera izni istememelidir.
+2. WebXR testinde renkli doku ve iki koni için kutular yapaydır. Gerçek WebGL ve tarayıcı görüntü okuma yolunda iki farklı renkten gelen geçmiş, eşit uzaklıktaki tek ölçümü ayırabilmelidir. Aynı renk veya eksik geçmiş durumunda belirsiz ölçüm hiçbir kaydı güncellememelidir. Sıfırlama ve oturumun kapatılması geçici kayıtları temizlemelidir.
+3. Kontrollü cihaz deneyi için aynı renkte, farklı renkte ve farklı şeritli konileri ayrı ayrı inceleyin. Telefonu önce yerinde döndürüp sonra sabit bir düzenekte farklı görüş noktalarına taşıyın. Algılama eksiklerini, ilk geçerli merkez tahminini, örtülmeden sonra numara değişimini ve konum hatasını ayrı kaydedin. Yürürken test etmeyin. Bu adım gerçek cihaz gerektirir.
+
 ### 0.17 · Hareketli kamerada koni konumları
 
 [Karşılaştırma ve sınırlar](xr-cones17.md) ile [küçük konilerin derinlik deneyi](xr-cones17.md#küçük-koni-için-derinlik-örnekleme) kamera izni, eğitim verisi ve model indirmesi gerektirmez. Aşağıdaki komutları depo kökünde çalıştırın.

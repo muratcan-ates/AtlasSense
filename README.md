@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.17.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.18.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,30 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.18 · Aynı koniyi farklı açılardan izleme
+
+**Kamerasız deneme** · **Canlı tanıma → 0.18 · Konilere farklı açılardan bak** bölümünü açın. **Bakış açısı** sürgüsünü 0°’den 180°’ye taşıyın. Sanal telefon 70 cm aralıklı iki koninin etrafında yarım tur atıyor. 90°’de 25 numaralı koni diğerinin arkasında kalıyor. 120°’de aynı numarayla dönüyor. Başta ve sonda ekrandaki sıraları ters.
+
+**Desteklenen telefonda** · Sabit durarak **Canlı tanıma → Deneysel sokak modelini de kullan → Mobil 0.15 · Küçük koni → 3B AR ile tanı** yolunu izleyin. Oturumda gerçek kamera pozu ve eşzamanlı derinlik gerekir. Yeni takip otomatik çalışır. Normal kamera ve tek fotoğraf aynı fiziksel koordinat sistemine sahip değildir. Bu özellikler onlarda çalışmaz.
+
+- **Merkez tahmini** · Farklı açılardan bakıldığında sensör koninin farklı yüzlerini ölçebilir. Yeterince ayrılmış en az üç görüş uyumluysa işaret yaklaşık merkezde tutulur. Telefonu aynı noktada döndürmek tek başına yetmez.
+- **İkinci açı bekleniyor** · Yakındaki bir koninin yanına yeni ayrılan işaretin farklı bir açıdan da görülmesi beklenir. Aynı açıdan tekrarlanan yanlış kutular hâlâ geçici bir ikinci işaret oluşturabilir.
+- **Son görülen konum** · Bu karede yeni ölçüm yoktur. Otomatik koniler son ölçümden sonra en çok sekiz saniye tutulur. Oturum sıfırlanırsa numaralar ve gözlemler silinir.
+- **Görünüm yardımı** · İki adayın konumları birbirine çok yakınsa renk ve şerit düzeni, yalnızca önceki gözlemlerle uyumlu ve rakip koniden belirgin biçimde farklı olduğunda eşleşmeye yardım eder. Benzer iki koninin rengi onları ayırt etmeye yetmez.
+
+### İkinci yapay test dizisi
+
+[11 senaryoda 1.056 kare](tests/xr-orbit18.md) işlendi. Aşağıdaki sayılar 96’şar karelik sahnelerde işaretin bilinen koni merkezine göre 3B konum hatasıdır (RMSE). Düşük değer daha iyidir.
+
+| Sahne | 0.17 | 0.18 |
+| --- | ---: | ---: |
+| Koninin çevresinde tam tur | 8,75 cm | 2,47 cm |
+| Büyük koninin çevresinde tam tur | 10,93 cm | 3,24 cm |
+| 6,75 saniyelik kesinti ve karşı yönden dönüş | 10,99 cm | 2,86 cm |
+| Aralarında 40 cm bulunan iki koni, ilk koninin hatası | 8,91 cm | 2,71 cm |
+
+İki sürüm de her iki kutunun verildiği 122 karenin tamamında konileri ayrı tuttu. Koni gerçekten 40 cm taşındığında ikisi de bir kare gecikti. Bu deney görüntü algılayıcısını veya telefonun sahadaki hassasiyetini ölçmez. [Gerçek videolardaki görünüm deneyi](tests/xr-orbit18.md#gerçek-video-kutularında-görünüm) ayrı tutuldu. Uygulama yürüyüş güvenliği için doğrulanmadı.
 
 ## 0.17 · Telefon hareket ederken koni takibi
 
@@ -246,7 +270,7 @@ Fotoğraf modu tek tek kareleri analiz eder, istek üzerine iki görüntüdeki i
 
 ## Veri ve gizlilik
 
-Canlı tanıma sırasında uygulama mikrofon istemez. Algılama için gereken kamera kareleri bellekte işlenir, diske kaydedilmez. Canlı tanıma ekranından çıkınca normal kamera akışı durur. Pozlar, 3B işaretler ve yüzey örnekleri geçicidir. Hareketli nesneler yüzey örneklerinde kısa süreli iz bırakabilir. Hafıza sarayına aktarım isteğe bağlıdır ve 3B koordinatları içermez.
+Canlı tanıma sırasında uygulama mikrofon istemez. Algılama için gereken kamera kareleri bellekte işlenir, diske kaydedilmez. Canlı tanıma ekranından çıkınca normal kamera akışı durur. Pozlar, 3B işaretler ve yüzey örnekleri geçicidir. AR’de koni eşleştirmesi için tutulan en fazla dört renk ve şerit özeti ile on görüş örneği yalnızca oturum belleğindedir. Bunlar kişilere uygulanmaz ve hafıza sarayına kaydedilmez. Hareketli nesneler yüzey örneklerinde kısa süreli iz bırakabilir. Hafıza sarayına aktarım isteğe bağlıdır ve 3B koordinatları içermez.
 
 Güncel görüntü ve derinlik verisi kare değiştirilene veya kapatılana kadar bellekte tutulur. Karşılaştırma için seçtiğiniz ilk karenin küçük gri kopyası (uzun kenarı en fazla 192 piksel) ve anlık olmayan nesne işaretleri bellekte kalır. Görüntüde kişiler bulunabilir. Referansı silmek, görüntüyü kaldırmak, örnek sokağa dönmek veya sayfadan ayrılmak bu geçici kaydı temizler. Uygulama pikselleri bir analiz servisine yüklemez. İndirilen üçüncü taraf kod ve modeller için jsDelivr, storage.googleapis.com, Hugging Face ve dosya dağıtım sunucularıyla bağlantı kurulur. Model dosyaları tarayıcı önbelleğinde kalabilir.
 

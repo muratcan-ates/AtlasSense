@@ -1,3 +1,4 @@
+import {withConeAppearance} from './cone-appearance.mjs'
 import {depthHints,SemanticMap,semanticLayer,snapshotDepth} from './semantic-map.mjs'
 import {fromDetection} from './space.mjs'
 
@@ -17,8 +18,8 @@ export function imageResults(items,aspect){
   return points
 }
 
-// Keep one frame in flight. XR objects and pixels stay in the synchronous
-// capture callback. The continuation owns only a bounded geometry snapshot.
+// Keep one frame in flight. The reader's 2D canvas is not overwritten while
+// busy. No XR frame or depth API is used after the synchronous capture.
 export function autoMapping({models,clock,notice,changed=()=>{}}){
   const map=new SemanticMap()
   let ready=false,closed=false,busy=false,next=0,generation=0,summaryTime
@@ -49,7 +50,7 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
   function wants(time){
     return ready && !closed && !busy && Number.isFinite(time) && time>=next && time>lastMiss
   }
-  async function run(task,snapshot,time,ticket){
+  async function run(task,snapshot,time,ticket,canvas){
     try{
       const result=await task
       if(closed || ticket!==generation)return
@@ -62,7 +63,17 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       }
       const found=imageResults(result,1)
       hints=depthHints(snapshot,found)
-      const tracked=map.ingest(snapshot,result,now)
+      const detections=snapshot?withConeAppearance(canvas,result):result
+      // Readback can take time on mobile. Apply the same age limit after it.
+      const finished=snapshot?clock():now
+      if(!Number.isFinite(finished) || finished<now || finished-time>1200){
+        const interrupted=map.interrupt(time)
+        hints=null
+        notice('Analiz gecikti. Bu kare haritaya eklenmedi.')
+        if(interrupted)changed()
+        return
+      }
+      const tracked=map.ingest(snapshot,detections,finished)
       const pending=map.pendingStorefronts
       const jumps=map.pendingRelocations
       const neighbors=map.pendingNeighbors
@@ -71,6 +82,10 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       const total=found.length
       let summary=total+' tespit · '+measured+' konum ölçümü'
       if(map.mergedCones)summary+=' · '+map.mergedCones+' yinelenen koni kutusu birleştirildi'
+      const centers=tracked.filter(p=>p.axisEstimate).length
+      const distinguished=tracked.filter(p=>p.visualMatch).length
+      if(centers)summary+=' · '+centers+' koni merkezi farklı açılardan tahmin edildi'
+      if(distinguished)summary+=' · '+distinguished+' koni görünüm yardımıyla eşleşti'
       if(pending)summary+=' · '+pending+' mağaza adayı ikinci ölçümü bekliyor'
       if(jumps)summary+=' · '+jumps+' konum farkı yeniden ölçüm bekliyor'
       if(neighbors)summary+=' · '+neighbors+' yakın nesne ayrı konum için ikinci ölçümü bekliyor'
@@ -119,7 +134,7 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       // Missing depth is known before the detector yields. A click while the
       // next image is being analysed must not use the previous evidence.
       if(!snapshot && map.interrupt(sample.time))changed()
-      try{return run(models.detect(canvas),snapshot,sample.time,generation)}
+      try{return run(models.detect(canvas),snapshot,sample.time,generation,canvas)}
       catch{busy=false;unavailable('model')}
     },
     visible(now){
