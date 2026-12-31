@@ -28,10 +28,16 @@ export function compareSample(predictions){
 // create false positives when the user drew boxes for a different class.
 export function compareReviewed(predictions,{reviewed,boxes}){
   // Compare models using indices in the same unmodified annotation list.
-  const marks=[],matched=new Set()
+  const marks=[],matched=new Set(),smallCones=[]
   const ordered=predictions.filter(valid).sort((a,b)=>b.score-a.score)
   const rows=streetLabels.filter(label=>reviewed.includes(label)).map(label=>{
     const remaining=[...boxes.keys()].filter(i=>boxes[i].label===label)
+    // Match the evaluation protocol. Size comes from reviewed annotations,
+    // never from a prediction or the current zoom of the display.
+    if(label==='traffic cone')for(const i of remaining){
+      const [,,w,h]=boxes[i].box
+      if(Math.min(w,h)<.08)smallCones.push(i)
+    }
     let tp=0,fp=0
     for(const p of ordered){
       if(p.label!==label)continue
@@ -53,7 +59,7 @@ export function compareReviewed(predictions,{reviewed,boxes}){
     return {label,name:names[streetLabels.indexOf(label)],tp,fp,fn:remaining.length}
   })
   const sum=k=>rows.reduce((n,row)=>n+row[k],0)
-  return {rows,tp:sum('tp'),fp:sum('fp'),fn:sum('fn'),marks,matched}
+  return {rows,tp:sum('tp'),fp:sum('fp'),fn:sum('fn'),marks,matched,smallCones}
 }
 
 const styles={

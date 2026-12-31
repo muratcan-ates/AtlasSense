@@ -1,0 +1,324 @@
+{
+  "scope": "Additional Commons stills, AI-assisted annotations, traffic cones only.",
+  "reference_sha256": "29228530400a52e2cf50dcf91be13582e9f8e6ec2e73e1bef151beef6b4d26f8",
+  "model": {
+    "side": 256,
+    "onnx_sha256": "2a50a058de642db9a08eb19fe305006c851601a027d50083d70018c819f07dc6",
+    "onnx_bytes": 698681,
+    "thresholds": [
+      0.66,
+      0.76,
+      0.64,
+      0.7
+    ]
+  },
+  "filter": {
+    "traffic cone": {
+      "weights": [
+        7.55359972,
+        0.12114516,
+        0.21236716,
+        0.16049325,
+        0.62330708,
+        3.53418246,
+        1.61961998,
+        -2.82499216,
+        1.02958028
+      ],
+      "bias": -7.57817231,
+      "cut": -0.5
+    },
+    "trash can": {
+      "weights": [
+        10.80691557,
+        0.1666089,
+        0.57193839,
+        0.04727672,
+        0.19207712,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bias": -6.54546944,
+      "cut": 1.0
+    },
+    "storefront": {
+      "weights": [
+        12.50644011,
+        0.47264075,
+        -0.08571434,
+        -0.29355884,
+        0.50781903,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bias": -6.54816062,
+      "cut": -0.2
+    },
+    "entrance": {
+      "weights": [
+        5.20331548,
+        0.28494725,
+        0.07091106,
+        0.2114497,
+        -0.16518624,
+        5.20331548,
+        1.64497361,
+        -3.09180837,
+        3.24755031
+      ],
+      "bias": -6.67812742,
+      "cut": -0.5
+    }
+  },
+  "verifier_sha256": "c94ebef27f78f42704b1ab483f97db1ff723a3fec3a22531ef8f82059530a6b4",
+  "iou": 0.5,
+  "cone_policy": {
+    "floor": 0.24,
+    "limit": 16,
+    "veto": -2.5,
+    "restore": 2.0,
+    "add": 2.0,
+    "adjust": 0.25,
+    "refine": 0.5
+  },
+  "agreement": {
+    "object_min": 2.9444389791664403,
+    "alignment_min": 0.0
+  },
+  "frames": 14,
+  "negatives": 2,
+  "python": {
+    "street14": {
+      "targets": 34,
+      "predictions": 27,
+      "tp": 17,
+      "larger_targets": 9,
+      "larger_tp": 4,
+      "fp": 10,
+      "fn": 17,
+      "precision": 0.6296,
+      "recall": 0.5,
+      "small_targets": 25,
+      "small_tp": 13,
+      "small_fn": 12,
+      "small_recall": 0.52
+    },
+    "street15": {
+      "targets": 34,
+      "predictions": 31,
+      "tp": 22,
+      "larger_targets": 9,
+      "larger_tp": 6,
+      "fp": 9,
+      "fn": 12,
+      "precision": 0.7097,
+      "recall": 0.6471,
+      "small_targets": 25,
+      "small_tp": 16,
+      "small_fn": 9,
+      "small_recall": 0.64
+    },
+    "street15_vs_street14": {
+      "kept": 17,
+      "gained": 5,
+      "lost": 0,
+      "missed_both": 12,
+      "small_kept": 13,
+      "small_gained": 3,
+      "small_lost": 0,
+      "small_missed_both": 9,
+      "base_fp": 10,
+      "new_fp": 9,
+      "fp_reduction": 1,
+      "frames_with_fewer_fp": 2,
+      "frames_with_more_fp": 1,
+      "lost_ids": [],
+      "gained_ids": [
+        [
+          2,
+          2
+        ],
+        [
+          8,
+          0
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          12,
+          2
+        ]
+      ]
+    },
+    "strict15": {
+      "targets": 34,
+      "predictions": 29,
+      "tp": 21,
+      "larger_targets": 9,
+      "larger_tp": 6,
+      "fp": 8,
+      "fn": 13,
+      "precision": 0.7241,
+      "recall": 0.6176,
+      "small_targets": 25,
+      "small_tp": 15,
+      "small_fn": 10,
+      "small_recall": 0.6
+    },
+    "strict15_vs_street14": {
+      "kept": 17,
+      "gained": 4,
+      "lost": 0,
+      "missed_both": 13,
+      "small_kept": 13,
+      "small_gained": 2,
+      "small_lost": 0,
+      "small_missed_both": 10,
+      "base_fp": 10,
+      "new_fp": 8,
+      "fp_reduction": 2,
+      "frames_with_fewer_fp": 2,
+      "frames_with_more_fp": 1,
+      "lost_ids": [],
+      "gained_ids": [
+        [
+          8,
+          0
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          12,
+          2
+        ]
+      ]
+    }
+  },
+  "browser": {
+    "street14": {
+      "targets": 34,
+      "predictions": 25,
+      "tp": 17,
+      "larger_targets": 9,
+      "larger_tp": 6,
+      "fp": 8,
+      "fn": 17,
+      "precision": 0.68,
+      "recall": 0.5,
+      "small_targets": 25,
+      "small_tp": 11,
+      "small_fn": 14,
+      "small_recall": 0.44
+    },
+    "street15": {
+      "targets": 34,
+      "predictions": 31,
+      "tp": 22,
+      "larger_targets": 9,
+      "larger_tp": 6,
+      "fp": 9,
+      "fn": 12,
+      "precision": 0.7097,
+      "recall": 0.6471,
+      "small_targets": 25,
+      "small_tp": 16,
+      "small_fn": 9,
+      "small_recall": 0.64
+    },
+    "street15_vs_street14": {
+      "kept": 17,
+      "gained": 5,
+      "lost": 0,
+      "missed_both": 12,
+      "small_kept": 11,
+      "small_gained": 5,
+      "small_lost": 0,
+      "small_missed_both": 9,
+      "base_fp": 8,
+      "new_fp": 9,
+      "fp_reduction": -1,
+      "frames_with_fewer_fp": 0,
+      "frames_with_more_fp": 1,
+      "lost_ids": [],
+      "gained_ids": [
+        [
+          2,
+          2
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          2
+        ]
+      ]
+    },
+    "strict15": {
+      "targets": 34,
+      "predictions": 28,
+      "tp": 19,
+      "larger_targets": 9,
+      "larger_tp": 6,
+      "fp": 9,
+      "fn": 15,
+      "precision": 0.6786,
+      "recall": 0.5588,
+      "small_targets": 25,
+      "small_tp": 13,
+      "small_fn": 12,
+      "small_recall": 0.52
+    },
+    "strict15_vs_street14": {
+      "kept": 17,
+      "gained": 2,
+      "lost": 0,
+      "missed_both": 15,
+      "small_kept": 11,
+      "small_gained": 2,
+      "small_lost": 0,
+      "small_missed_both": 12,
+      "base_fp": 8,
+      "new_fp": 9,
+      "fp_reduction": -1,
+      "frames_with_fewer_fp": 0,
+      "frames_with_more_fp": 1,
+      "lost_ids": [],
+      "gained_ids": [
+        [
+          10,
+          2
+        ],
+        [
+          12,
+          2
+        ]
+      ]
+    }
+  }
+}

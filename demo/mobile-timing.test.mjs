@@ -147,7 +147,8 @@ test('selective device timing distinguishes a skipped window from a failed windo
   }
 })
 
-for(const [id,title] of [['street13','Mobil 0.13'],['street14','Mobil 0.14']]){
+for(const [id,title] of [['street13','Mobil 0.13'],['street14','Mobil 0.14'],['street15','Mobil 0.15'],
+                         ['strict15','Mobil 0.15 Sıkı']]){
   test(id+' counts completed selective crops, excludes warmup and rejects an incomplete scan',async()=>{
     for(const fail of [false,true]){
       const button={},status={},history=[]
@@ -179,22 +180,24 @@ for(const [id,title] of [['street13','Mobil 0.13'],['street14','Mobil 0.14']]){
   })
 }
 
-test('street14 reserves live focus for RGB and never schedules a second pass on an XR frame',async()=>{
-  for(const [relative,focus,photo,expected] of [
-    [true,true,false,true],[true,false,false,false],[false,true,false,false],[false,false,true,false]
-  ]){
-    const basic={name:'Base',detect:()=>[],dispose(){}}
-    const modes=[],calls=[]
-    const models=localModels({relative,focus,street:true,streetMode:'street14',
-      load:()=>basic,depthLoader:()=>null,photoEngine:photo?basic:null,
-      streetLoader:(_,mode)=>{
-        modes.push(mode)
-        return {...basic,detect:(_,opts)=>{calls.push([opts.photo,opts.focus]);return []}}
-      }})
-    await models.open()
-    await models.detect({})
-    await models.close()
-    assert.deepEqual(modes,['street14'])
-    assert.deepEqual(calls,[[photo,expected]])
-  }
-})
+for(const id of ['street14','street15','strict15']){
+  test(id+' reserves live focus for RGB and never schedules a second pass on an XR frame',async()=>{
+    for(const [relative,focus,photo,expected] of [
+      [true,true,false,true],[true,false,false,false],[false,true,false,false],[false,false,true,false]
+    ]){
+      const basic={name:'Base',detect:()=>[],dispose(){}}
+      const modes=[],calls=[]
+      const models=localModels({relative,focus,street:true,streetMode:id,
+        load:()=>basic,depthLoader:()=>null,photoEngine:photo?basic:null,
+        streetLoader:(_,mode)=>{
+          modes.push(mode)
+          return {...basic,detect:(_,opts)=>{calls.push([opts.photo,opts.focus]);return []}}
+        }})
+      await models.open()
+      await models.detect({})
+      await models.close()
+      assert.deepEqual(modes,[id])
+      assert.deepEqual(calls,[[photo,expected]])
+    }
+  })
+}

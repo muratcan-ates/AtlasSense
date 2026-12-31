@@ -91,9 +91,11 @@
         <option value="adaptive">Mobil 0.12 · Seçici tarama</option>
         <option value="street13">Mobil 0.13 · Sokak</option>
         <option value="street14">Mobil 0.14 · Filtreli sokak</option>
+        <option value="street15">Mobil 0.15 · Küçük koni</option>
+        <option value="strict15">Mobil 0.15 · Sıkı koni</option>
         <option value="detail" selected>v0.7 Ayrıntılı</option>
       </select>
-      <p id="streetPhotoHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Mobil 0.9 ve 0.10 tek tarama yapar. Mobil 0.11 iki bölgeyi büyütür. Mobil 0.12, 0.13 ve 0.14 koni adayı varsa en fazla bir bölgeyi büyütür. Mobil 0.14, 0.13’ün tahminlerini kutu biçimi ve çevredeki sinyallere göre süzer. Bu işlem gerçek nesneleri de gizleyebilir. Ayrıntılı, tam kareye ek olarak dört sabit bölgeyi tarar ve küçük koniler için en fazla dört bölgeyi daha büyütür. Bu işlem süreyi ve yanlış işaret sayısını artırabilir. Her Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez.</p>
+      <p id="streetPhotoHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Mobil 0.9 ve 0.10 tek tarama yapar. Mobil 0.11 iki bölgeyi büyütür. Mobil 0.12–0.15 bir koni adayı varsa en fazla bir bölgeyi büyütür. Mobil 0.14, 0.13’ün tahminlerini süzer. Mobil 0.15 küçük konilere odaklanır. Sıkı koni seçeneğinde ek bir koninin görünmesi için modelin onu hem özgün görüntüde hem de yatay çevrilmiş kopyada doğrulaması gerekir. Bu işlem gerçek konileri de eleyebilir. Ayrıntılı, tam kareye ek olarak dört sabit bölgeyi tarar ve küçük koniler için en fazla dört bölgeyi daha büyütür. Bu işlem süreyi ve yanlış işaret sayısını artırabilir. Her Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez.</p>
     </div>
     <p class="streetStatus" id="streetPhotoStatus" role="status"></p>
     <details id="focusAreas" hidden>
@@ -231,9 +233,11 @@
         <option value="adaptive">Mobil 0.12 · Seçici tarama</option>
         <option value="street13">Mobil 0.13 · Sokak</option>
         <option value="street14">Mobil 0.14 · Filtreli sokak</option>
+        <option value="street15">Mobil 0.15 · Küçük koni</option>
+        <option value="strict15">Mobil 0.15 · Sıkı koni</option>
         <option value="detail" selected>v0.7 Ayrıntılı</option>
       </select>
-      <p id="streetLiveHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Mobil 0.9 ve 0.10 tek tarama yapar. Mobil 0.11 iki bölgeyi büyütür. Mobil 0.12, 0.13 ve 0.14 koni adayı varsa en fazla bir bölgeyi büyütür. Mobil 0.14, 0.13’ün tahminlerini kutu biçimi ve çevredeki sinyallere göre süzer. Bu işlem gerçek nesneleri de gizleyebilir. Normal kamerada süre yetmezse Mobil 0.11, 0.12, 0.13 ve 0.14 ek taramaları atlar. AR’de yalnız tam kareyi işlerler. Ayrıntılı, normal kamerada süre yeterliyse koniler için bir bölgeyi büyütür. Mağaza işareti için normal kamerada iki tutarlı görüntü, AR’de iki tutarlı 3B ölçüm gerekir. Küçük konileri kaçırabilir, tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. Her Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir.</p>
+      <p id="streetLiveHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Mobil 0.9 ve 0.10 tek tarama yapar. Mobil 0.11 iki bölgeyi büyütür. Mobil 0.12–0.15 bir koni adayı varsa en fazla bir bölgeyi büyütür. Mobil 0.14, 0.13’ün tahminlerini süzer. Mobil 0.15 küçük konilere odaklanır. Sıkı koni seçeneğinde ek bir koninin görünmesi için modelin onu hem özgün görüntüde hem de yatay çevrilmiş kopyada doğrulaması gerekir. Bu işlem gerçek konileri de eleyebilir. Normal kamerada süre yetmezse Mobil 0.11–0.15 ek taramayı atlar. AR’de yalnız tam kareyi işler. Ayrıntılı, normal kamerada süre yeterliyse koniler için bir bölgeyi büyütür. Mağaza işareti için normal kamerada iki tutarlı görüntü, AR’de iki tutarlı 3B ölçüm gerekir. Küçük konileri kaçırabilir, tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. Her Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir.</p>
       <label class="check"><input type="checkbox" id="confirmObstacles" disabled autocomplete="off" aria-describedby="obstacleHelp">Küçük koni ve çöp kutusu adaylarında ikinci kareyi bekle</label>
       <p id="obstacleHelp">Yalnızca normal kamera ve düşük skorlu küçük kutular için geçerli. Tek karede görünen bir nesne gözden kaçabilir. Bu ayar başlangıçta kapalıdır.</p>
       <div class="deviceChoice">
@@ -245,9 +249,11 @@
         <option value="adaptive">Mobil 0.12 · Seçici tarama</option>
         <option value="street13">Mobil 0.13 · Sokak</option>
         <option value="street14">Mobil 0.14 · Filtreli sokak</option>
+        <option value="street15">Mobil 0.15 · Küçük koni</option>
+        <option value="strict15">Mobil 0.15 · Sıkı koni</option>
       </select>
       <button id="timeMobile" aria-describedby="timeHelp">Mobil modeli bu cihazda ölç</button>
-      <p id="timeHelp">Kamera açılmaz. Bir ısınmanın ardından aynı yapay sahnede 10 deneme yapılır. Mobil 0.11 iki bölgeyi, Mobil 0.12, 0.13 ve 0.14 en fazla bir bölgeyi yakından tarar. Karşılaştırmak için başka bir modeli seçip yeniden ölç. Son tahminleri sahnenin etiketleriyle karşılaştırabilirsin. İndirme, temel model ve derinlik süreleri ölçülmez.</p>
+      <p id="timeHelp">Kamera açılmaz. Bir ısınmanın ardından aynı yapay sahnede 10 deneme yapılır. Mobil 0.11 iki bölgeyi, Mobil 0.12–0.15 en fazla bir bölgeyi yakından tarar. Mobil 0.15’in iki seçeneği aynı modeli kullanır. Sıkı koni seçeneği ek adaylar için hem özgün görüntüde hem de yatay çevrilmiş kopyada doğrulama gerektirir. Karşılaştırmak için başka bir seçenekle yeniden ölç. Son tahminleri sahnenin etiketleriyle karşılaştırabilirsin. İndirme, temel model ve derinlik süreleri ölçülmez.</p>
       <p class="streetStatus" id="timeStatus" role="status"></p>
       <div id="timeHistory" hidden role="group" aria-labelledby="timeHistoryTitle">
         <h3 id="timeHistoryTitle">Aynı yapay sahnede hız ve tespitler</h3>
@@ -258,6 +264,8 @@
         <p id="adaptiveTime"></p>
         <p id="street13Time"></p>
         <p id="street14Time"></p>
+        <p id="street15Time"></p>
+        <p id="strict15Time"></p>
       </div>
       </div>
       <details id="sampleResults" hidden>
@@ -312,20 +320,19 @@
     </div>
     <details id="streetResults">
       <summary>Deneysel sokak modeli neleri kaçırıyor?</summary>
-      <p>Mobil 0.14, tarayıcıda 242 fotoğraftaki 758 etiketten 79’unu buldu. Mobil 0.13 aynı fotoğraflarda 95 etiket buldu. Filtre 23 yanlış işareti ve 16 doğru tespiti kaldırdı.</p>
+      <p>242 fotoğrafta 758 nesne etiketlendi. “Küçük” sütunu bunların içindeki 213 küçük koniden kaçının bulunduğunu gösterir. Doğru ve yanlış sayıları incelenen tüm türleri kapsar.</p>
       <table>
-        <caption>Mobil 0.14 · Tarayıcıda fotoğraf taraması</caption>
-        <thead><tr><th scope="col">Nesne</th><th scope="col">Doğru</th><th scope="col">Yanlış</th><th scope="col">Kaçan</th></tr></thead>
+        <caption>Masaüstü tarayıcısında fotoğraf taraması</caption>
+        <thead><tr><th scope="col">Mobil</th><th scope="col">Küçük</th><th scope="col">Doğru</th><th scope="col">Yanlış</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Trafik konisi</th><td>24</td><td>23</td><td>201</td></tr>
-          <tr><th scope="row">Çöp kutusu</th><td>5</td><td>4</td><td>83</td></tr>
-          <tr><th scope="row">Mağaza bölgesi</th><td>26</td><td>40</td><td>292</td></tr>
-          <tr><th scope="row">Bina girişi</th><td>24</td><td>20</td><td>103</td></tr>
-          <tr><th scope="row">Toplam</th><td>79</td><td>87</td><td>679</td></tr>
+          <tr><th scope="row">0.13</th><td>27</td><td>95</td><td>110</td></tr>
+          <tr><th scope="row">0.14</th><td>20</td><td>79</td><td>87</td></tr>
+          <tr><th scope="row">0.15</th><td>35</td><td>95</td><td>89</td></tr>
+          <tr><th scope="row">0.15 Sıkı</th><td>28</td><td>88</td><td>86</td></tr>
         </tbody>
       </table>
-      <p>213 küçük koniden Mobil 0.13 ile 27, Mobil 0.14 ile 20 tanesi bulundu. Ekranda görünmeyen bir nesne hâlâ önünde olabilir.</p>
-      <p>Türkiye’den 13 yeni fotoğraftaki 42 mağaza bölgesinin 5’i ve 13 girişin 3’ü iki sürümde de bulundu. Yanlış işaret sayısı 7’den 5’e düştü. Bu fotoğraflarda koni ve çöp kutusu ölçülmedi. Sonuçlar canlı kamera, derinlik veya konum doğruluğunu kapsamaz.</p>
+      <p>Her iki 0.15 seçeneği de 0.14’ün bulduğu 79 etiketi korudu. Sıkı seçenek bu fotoğrafların ilk sonuçları görüldükten sonra eklendi. Ayrı 14 fotoğrafta iki seçenek de 0.14’ten bir fazla yanlış işaret üretti. Küçük konilerin çoğu ana testte kaçtı.</p>
+      <p>Türkiye’den 32 fotoğrafta yalnızca mağaza ve girişler incelendi. 0.14 ve iki 0.15 seçeneği de 168 etiketten 20’sini buldu. Sonuçlar canlı kamera, derinlik veya konum doğruluğunu kapsamaz. Ekranda görünmeyen bir nesne hâlâ önünde olabilir.</p>
       <p>Ayrıntılı model için incelenmiş 63 gerçek fotoğrafta 225 koni var. Her satırda farklı bir tarama biçiminin sonuçlarını görüyorsun. 213 küçük koni tüm konilere dâhil.</p>
       <table>
         <caption>Ayrıntılı model · Koni tespiti</caption>
@@ -392,7 +399,7 @@
     <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.14.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.15.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

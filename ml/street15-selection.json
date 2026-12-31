@@ -1,0 +1,123 @@
+{
+  "sha256": "c94ebef27f78f42704b1ab483f97db1ff723a3fec3a22531ef8f82059530a6b4",
+  "bytes": 31496,
+  "policy": {
+    "floor": 0.24,
+    "limit": 16,
+    "veto": -2.5,
+    "restore": 2,
+    "add": 2,
+    "adjust": 0.25,
+    "refine": 0.5
+  },
+  "review": "Only 49 validation photos reviewed for cones. Same sources in three views, no test images.",
+  "val_sha256": "08c0ea36077f75b20c07a1dc4be60b7524af9d06ca8f7c0b6c45476d7eb9e459",
+  "search": {
+    "veto": [
+      -2.5,
+      -3.5,
+      -5
+    ],
+    "restore": [
+      0.5,
+      1,
+      1.5,
+      2
+    ],
+    "add": [
+      1.5,
+      2,
+      2.5,
+      3
+    ],
+    "adjust": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "refine": [
+      0,
+      0.25,
+      0.5
+    ]
+  },
+  "selection": "No v0.14 hit lost and strictly fewer false positives in every validation group. Maximize 3*(TP - 1.5*FP) on originals plus (TP - 1.5*FP) on 196 perturbations.",
+  "best_format": [
+    "objective",
+    "policy in grid order",
+    "native",
+    "perturbed",
+    "canvas resize with CPU inference"
+  ],
+  "metrics": [
+    "tp",
+    "fp",
+    "lost_vs_13",
+    "lost_vs_14",
+    "small_tp"
+  ],
+  "baseline14_tp_fp": [
+    [
+      19,
+      8
+    ],
+    [
+      43,
+      63
+    ],
+    [
+      18,
+      8
+    ]
+  ],
+  "runs": {
+    "20": {
+      "seed": 1515,
+      "epochs": 20,
+      "patches": 13493,
+      "views": 663,
+      "eligible": 62,
+      "best": [
+        40.0,
+        [
+          -2.5,
+          2.0,
+          2.0,
+          0.25,
+          0.5
+        ],
+        [
+          27,
+          7,
+          2,
+          0,
+          26
+        ],
+        [
+          76,
+          57,
+          1,
+          0,
+          67
+        ],
+        [
+          25,
+          7,
+          3,
+          0,
+          24
+        ]
+      ]
+    },
+    "125": {
+      "seed": 1516,
+      "epochs": 25,
+      "patches": 25112,
+      "views": 1326,
+      "eligible": 0,
+      "best": null
+    }
+  }
+}

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from PIL import Image
 
@@ -81,7 +81,8 @@ class FieldEvalTests(unittest.TestCase):
             # reviewed negative. Filtering removes one hit and both false markers.
             outputs = [([a, b, fp], (.25, .3, .5), [[1], [-1], [-1]]), ([fp], None, [[-1]])]
             rules = {label: dict(bias=0, weights=[1], cut=0)}
-            with (patch("field_eval.model", return_value=(b"data", {})) as load,
+            with (patch.dict(sys.modules, {"street15_policy": None}),
+                  patch("field_eval.model", return_value=(b"data", {})) as load,
                   patch("field_eval.detector") as detector,
                   patch("street14_policy.parameters", return_value=rules) as parameters,
                   patch("street14_policy.scan", side_effect=outputs) as scan):
@@ -99,6 +100,79 @@ class FieldEvalTests(unittest.TestCase):
             self.assertEqual(data["reviewed_frames"][label], 2)
             for secret in (temp, "private", "g000001", "box", "adaptive_only"):
                 self.assertNotIn(secret, json.dumps(data))
+
+    def test_street15_reuses_verifier_and_reports_only_14_and_15(self):
+        with tempfile.TemporaryDirectory() as temp:
+            label = "traffic cone"
+            boxes = [dict(label=label, box=[x, .2, .05, .16]) for x in (.1, .3, .5)]
+            rows = []
+            for i, truth in enumerate((boxes, [])):
+                path = Path(temp)/f"private-{i}.png"
+                Image.new("RGB", (64, 48), (i, 0, 0)).save(path)
+                rows.append(dict(path=path, group="sensitive", fold="test", external_test=True,
+                                 reviewed=[label], boxes=truth))
+            a, b, c = [dict(box, score=.9) for box in boxes]
+            other = dict(c, label="entrance")
+            verifier, rules = object(), object()
+            api = Mock()
+            api.load_verifier.return_value = verifier
+            # The first image swaps a detection. The reviewed negative loses
+            # two false alarms. Neither base output nor unreviewed doors count.
+            api.compare.side_effect = [
+                ([a, b, c], [a, b], [a, c, other], (.25, .3, .5)),
+                ([], [a, b], [other], None),
+            ]
+            with (patch.dict(sys.modules, {"street15_policy": api}),
+                  patch("field_eval.field_rows", return_value=rows),
+                  patch("field_eval.model", return_value=(b"data", {})) as load,
+                  patch("field_eval.detector") as detector,
+                  patch("street14_policy.parameters", return_value=rules) as parameters):
+                data = evaluate(Path(temp)/"data.jsonl", street15=True)
+            load.assert_called_once_with(ROOT/"demo"/"street13-weights.mjs")
+            detector.assert_called_once_with(b"data", {})
+            parameters.assert_called_once_with()
+            api.load_verifier.assert_called_once_with()
+            self.assertEqual(api.compare.call_count, 2)
+            for call in api.compare.call_args_list:
+                self.assertEqual(call.args[1:], (detector.return_value, rules, verifier))
+                self.assertFalse(call.kwargs.get("strict", False))
+            self.assertEqual(data["street14"], {label: dict(tp=2, fp=2, fn=1)})
+            self.assertEqual(data["street15"], {label: dict(tp=2, fp=0, fn=1)})
+            for key in ("all", "small"):
+                self.assertEqual(data["paired"][label][key],
+                                 dict(both=1, street14_only=1, street15_only=1, missed_both=0))
+            for secret in (temp, "private", "sensitive", "street13", "adaptive", "box", "_ids"):
+                self.assertNotIn(secret, json.dumps(data))
+
+    def test_strict15_selects_strict_policy_and_uses_distinct_report_keys(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/"cones.png"
+            Image.new("RGB", (64, 48)).save(path)
+            label = "traffic cone"
+            boxes = [dict(label=label, box=[x, .2, .05, .16]) for x in (.1, .3)]
+            row = dict(path=path, group="private", fold="test", external_test=True,
+                       reviewed=[label], boxes=boxes)
+            a, b = [dict(box, score=.9) for box in boxes]
+            api = Mock()
+            api.compare.return_value = ([], [a, a], [a, b], None)
+            with (patch.dict(sys.modules, {"street15_policy": api}),
+                  patch("field_eval.field_rows", return_value=[row]),
+                  patch("field_eval.model", return_value=(b"data", {})),
+                  patch("field_eval.detector"), patch("street14_policy.parameters")):
+                data = evaluate(Path(temp)/"data.jsonl", strict15=True)
+            api.load_verifier.assert_called_once_with()
+            api.compare.assert_called_once()
+            self.assertIs(api.compare.call_args.kwargs["strict"], True)
+            self.assertEqual(data["street14"][label], dict(tp=1, fp=1, fn=1))
+            self.assertEqual(data["strict15"][label], dict(tp=2, fp=0, fn=0))
+            self.assertEqual(data["paired"][label]["small"],
+                             dict(both=1, street14_only=0, strict15_only=1, missed_both=0))
+            self.assertNotIn("street15", json.dumps(data))
+
+    def test_pair_selection_is_exclusive_before_opening_files(self):
+        for left, right in (("street14", "street15"), ("street14", "strict15"), ("street15", "strict15")):
+            with self.assertRaisesRegex(ValueError, "comparison pair"):
+                evaluate(None, **{left: True, right: True})
 
     def test_empty_or_training_set_rejected(self):
         for rows in ([], [{"fold": "train", "external_test": True}], [{"fold": "test"}]):

@@ -66,11 +66,14 @@ def run(args):
             page.goto(args.html.as_uri() if args.html else LOCAL)
             page.click("#auto")
             assert not page.is_checked("#streetLive")
+            assert page.input_value("#streetLiveMode") == "detail"
+            assert page.input_value("#timeMode") == "compact"
             assert not any(url.startswith(ORT) or url.endswith("-weights.mjs") for url in requests)
             assert page.locator("#sampleResults").is_hidden()
             titles = {"compact": "Mobil 0.10", "mobile": "Mobil 0.9", "cones": "Mobil 0.11",
-                      "adaptive": "Mobil 0.12", "street13": "Mobil 0.13", "street14": "Mobil 0.14"}
-            selective = {"adaptive", "street13", "street14"}
+                      "adaptive": "Mobil 0.12", "street13": "Mobil 0.13", "street14": "Mobil 0.14",
+                      "street15": "Mobil 0.15", "strict15": "Mobil 0.15 Sıkı"}
+            selective = {"adaptive", "street13", "street14", "street15", "strict15"}
             for trial, (mode, title) in enumerate(titles.items()):
                 page.select_option("#timeMode", mode)
                 assert page.locator("#sampleResults").is_hidden()
@@ -83,12 +86,20 @@ def run(args):
                 assert title in result, result
                 if not args.html:
                     requested = [url for url in requests[before:] if url.endswith("-weights.mjs")]
-                    # v0.11 and v0.12 reuse v0.9. v0.14 reuses v0.13.
+                    # v0.11 and v0.12 reuse v0.9. v0.14 and v0.15 reuse v0.13.
                     shared = mode in {"cones", "adaptive", "street14"}
-                    assert requested == ([] if shared else [LOCAL+mode+"-weights.mjs"]), requested
+                    # The optional local verifier has separate coefficients.
+                    # No second copy of the shared detector should be fetched.
+                    if mode in {"street15", "strict15"}:
+                        assert requested == ([LOCAL+"cone15-weights.mjs"] if mode == "street15" else []), requested
+                        assert requests.count(LOCAL+"street15.mjs") == 1
+                        assert requests.count(LOCAL+"cone15-weights.mjs") == 1
+                    else:
+                        assert LOCAL+"street15.mjs" not in requests
+                        assert requested == ([] if shared else [LOCAL+mode+"-weights.mjs"]), requested
                     assert (LOCAL+"mobile-cones.mjs" in requests) == (mode == "cones" or mode in selective)
                     assert (LOCAL+"adaptive-focus.mjs" in requests) == (mode in selective)
-                    if mode == "street14":
+                    if mode in {"street14", "street15", "strict15"}:
                         assert requests.count(LOCAL+"street13-weights.mjs") == 1
                 expected = [[0, .30, .50, .50], [.50, .30, .50, .50]]*11 if mode == "cones" else []
                 if mode in selective:
@@ -137,11 +148,16 @@ def run(args):
             pairs = [("compact", "0.10", "0.9", (0,)), ("cones", "0.11", "0.9", (2,)),
                      ("adaptive", "0.12", "0.9", (0, 1)), ("adaptive-cones", "0.12", "0.11", (2, 3)),
                      ("street13-adaptive", "0.13", "0.12", (0, 1, 2)),
-                     ("street14-street13", "0.14", "0.13", (0, 1, 2))]
+                     ("street14-street13", "0.14", "0.13", (0, 1, 2)),
+                     ("street15-street14", "0.15", "0.14", (0, 1, 2)),
+                     ("street15-street13", "0.15", "0.13", (0, 1, 2)),
+                     ("strict15-street14", "0.15 Sıkı", "0.14", (0, 1, 2)),
+                     ("strict15-street15", "0.15 Sıkı", "0.15", (0, 1, 2))]
             for mode, model, reference, expected in pairs:
                 page.evaluate("cropInputs.length = 0")
                 page.select_option("#reviewProfile", mode)
                 assert not page.locator("#reviewComparison table").count()
+                assert not page.locator("#reviewSmallCones").count()
                 page.click("#reviewCompare")
                 page.wait_for_function("!document.querySelector('#reviewCompare').disabled", timeout=120000)
                 result = page.locator("#reviewComparison tbody tr").evaluate_all(
@@ -152,6 +168,10 @@ def run(args):
                 assert summary.is_visible()
                 assert page.locator("#reviewComparison table").get_attribute("aria-describedby") == "reviewPairSummary"
                 assert "2 etiketten" in summary.inner_text()
+                small = summary.locator("#reviewSmallCones")
+                assert "2 küçük koni işaretledin" in small.inner_text()
+                assert f"yalnızca Mobil {model}" in small.inner_text()
+                assert f"yalnızca Mobil {reference}" in small.inner_text()
                 wrong = f"Mobil {model} ile {result[0][1]}, Mobil {reference} ile {result[1][1]} yanlış işaret"
                 assert wrong in summary.inner_text()
                 assert page.evaluate("cropInputs.length") in expected
@@ -165,6 +185,9 @@ def run(args):
                 assert f"Mobil {reference}" in preview.get_attribute("aria-label")
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 print("Paired photo", mode, result)
+            if not args.html:
+                assert requests.count(LOCAL+"cone15-weights.mjs") == 1
+                assert requests.count(LOCAL+"street13-weights.mjs") == 1
             page.click("#discard")
             assert not page.locator("#reviewComparison table").count()
             assert not page.locator("#reviewPairSummary").count()

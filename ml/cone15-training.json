@@ -1,0 +1,62 @@
+{
+  "model": {
+    "side": 256,
+    "onnx_sha256": "2a50a058de642db9a08eb19fe305006c851601a027d50083d70018c819f07dc6",
+    "onnx_bytes": 698681,
+    "thresholds": [
+      0.66,
+      0.76,
+      0.64,
+      0.7
+    ]
+  },
+  "filter_sha256": "e2394ee5aedeb89de16f8cfe9d231b02301ae7b61725adc7ac516fa61346a3cf",
+  "train_sha256": "e99b254a31f54aea9ab41048e9d14442fe0492cb2cf801cd2b96f63ab70b23d0",
+  "train_order_sha256": "30d7c53a44ca4fad7d5c270a6b212a5573b9224cb5f913f73962db403f6e9aaf",
+  "images": {
+    "LVIS v1": 220,
+    "Türkiye": 1
+  },
+  "extended": false,
+  "extra_seed": null,
+  "train_views": 663,
+  "proposals": 9323,
+  "annotations": 1764,
+  "patches": 13493,
+  "views": "Original and two fixed crops per image. Extended adds three random crops per image in a second pass, scale 0.50-0.96, gain 0.70-1.24, second crop mirrored.",
+  "sampling": {
+    "side": 256,
+    "tile": 24,
+    "context": 2,
+    "weak_floor": 0.24,
+    "max_extra": 16,
+    "jitters_per_box": 3,
+    "min_jitter_side": 0.009,
+    "center_jitter": 0.34,
+    "log_size_jitter": 0.48
+  },
+  "network": "Three stride-2 Conv-BN-ReLU blocks (12,20,28), dense 48, ReLU, dropout 0.15, dense 6.",
+  "loss": "BCE with two soft IoU targets plus 9 times objectness-weighted smooth L1 (beta 0.1).",
+  "seed": 1515,
+  "epochs": 20,
+  "batch_size": 128,
+  "device": "CPU",
+  "threads": 2,
+  "optimizer": {
+    "name": "AdamW",
+    "lr": 0.002,
+    "weight_decay": 0.012,
+    "one_cycle_max_lr": 0.0035,
+    "pct_start": 0.14
+  },
+  "quantization": "Batch norms fused. Int8 symmetric per output channel, float biases and scales.",
+  "module_sha256": "c94ebef27f78f42704b1ab483f97db1ff723a3fec3a22531ef8f82059530a6b4",
+  "module_bytes": 31496,
+  "versions": {
+    "python": "3.12.16",
+    "torch": "2.7.1+cpu",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0",
+    "onnxruntime": "1.23.2"
+  }
+}

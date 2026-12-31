@@ -1,0 +1,332 @@
+{
+  "model": {
+    "side": 256,
+    "onnx_sha256": "2a50a058de642db9a08eb19fe305006c851601a027d50083d70018c819f07dc6",
+    "onnx_bytes": 698681,
+    "thresholds": [
+      0.66,
+      0.76,
+      0.64,
+      0.7
+    ]
+  },
+  "policy": {
+    "side": 256,
+    "cuts": [
+      0.66,
+      0.76,
+      0.64,
+      0.7
+    ],
+    "hint": 0.6,
+    "threshold": 0.68,
+    "budget": 500,
+    "shop_min": 0.08,
+    "votes": 1
+  },
+  "filter": {
+    "traffic cone": {
+      "weights": [
+        7.55359972,
+        0.12114516,
+        0.21236716,
+        0.16049325,
+        0.62330708,
+        3.53418246,
+        1.61961998,
+        -2.82499216,
+        1.02958028
+      ],
+      "bias": -7.57817231,
+      "cut": -0.5
+    },
+    "trash can": {
+      "weights": [
+        10.80691557,
+        0.1666089,
+        0.57193839,
+        0.04727672,
+        0.19207712,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bias": -6.54546944,
+      "cut": 1.0
+    },
+    "storefront": {
+      "weights": [
+        12.50644011,
+        0.47264075,
+        -0.08571434,
+        -0.29355884,
+        0.50781903,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bias": -6.54816062,
+      "cut": -0.2
+    },
+    "entrance": {
+      "weights": [
+        5.20331548,
+        0.28494725,
+        0.07091106,
+        0.2114497,
+        -0.16518624,
+        5.20331548,
+        1.64497361,
+        -3.09180837,
+        3.24755031
+      ],
+      "bias": -6.67812742,
+      "cut": -0.5
+    }
+  },
+  "labels": [
+    "traffic cone",
+    "trash can",
+    "storefront",
+    "entrance"
+  ],
+  "iou": 0.5,
+  "test_sha256": {
+    "LVIS v1": "59949ded8d662fb22ca36fec2f5a17fc9a306b7446ec8ca371c4f91e90bb2d8b",
+    "CMP Facade Database": "af1fea261b079a21776867fffe41ee087d9524590556be929acb4b243767c27f",
+    "Türkiye": "20ff319f6ab3217d6b3be069051407519e2d3c0e77a7a552c232162d87b7f4fb",
+    "ROD v4": "7b38cee4b6bf4ceae42f4d33b8f99b5e86af394706bef63f14b41c2b35a8dfd1"
+  },
+  "external_sha256": "b561b5cf87e3e4923f0910272c40c2d88da60eea43af4418992d313641ca68f4",
+  "turkiye14_sha256": "f28b8e9ae7a9c5fa6c972240b525ccbf95f121afe545cc1a880569a399107d66",
+  "cone_policy": {
+    "floor": 0.24,
+    "limit": 16,
+    "veto": -2.5,
+    "restore": 2.0,
+    "add": 2.0,
+    "adjust": 0.25,
+    "refine": 0.5
+  },
+  "verifier_sha256": "c94ebef27f78f42704b1ab483f97db1ff723a3fec3a22531ef8f82059530a6b4",
+  "verifier_bytes": 31496,
+  "profile": "street15",
+  "interval_ms": 500,
+  "pan_zoom_crops_xywh": [
+    [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    [
+      0.01,
+      0.005,
+      0.98,
+      0.98
+    ],
+    [
+      0.02,
+      0.01,
+      0.965,
+      0.965
+    ],
+    [
+      0.03,
+      0.015,
+      0.95,
+      0.95
+    ],
+    [
+      0.04,
+      0.02,
+      0.94,
+      0.94
+    ]
+  ],
+  "scope": "Five synthetic pan/zoom frames per cone-reviewed still. No real video, depth or AR.",
+  "gate": "StreetTemporal with optional weak small obstacle confirmation.",
+  "paired_unit": "Original labels matched at least once, v0.14 to v0.15. Per class IoU >= 0.5.",
+  "test": {
+    "crops": {
+      "skipped": 179,
+      "left": 36,
+      "middle": 38,
+      "right": 62
+    },
+    "street14": {
+      "stills": 63,
+      "unique_targets": 225,
+      "lost": 1,
+      "gained": 0,
+      "first_hit_delayed": 0,
+      "raw": {
+        "first": {
+          "tp": 22,
+          "fp": 28,
+          "fn": 203
+        },
+        "later": {
+          "tp": 104,
+          "fp": 103,
+          "fn": 761
+        },
+        "seen": 48,
+        "scenes_with_fp": 30
+      },
+      "filtered": {
+        "first": {
+          "tp": 21,
+          "fp": 19,
+          "fn": 204
+        },
+        "later": {
+          "tp": 103,
+          "fp": 89,
+          "fn": 762
+        },
+        "seen": 47,
+        "scenes_with_fp": 26
+      }
+    },
+    "street15": {
+      "stills": 63,
+      "unique_targets": 225,
+      "lost": 7,
+      "gained": 0,
+      "first_hit_delayed": 9,
+      "raw": {
+        "first": {
+          "tp": 37,
+          "fp": 26,
+          "fn": 188
+        },
+        "later": {
+          "tp": 157,
+          "fp": 103,
+          "fn": 708
+        },
+        "seen": 68,
+        "scenes_with_fp": 30
+      },
+      "filtered": {
+        "first": {
+          "tp": 27,
+          "fp": 15,
+          "fn": 198
+        },
+        "later": {
+          "tp": 143,
+          "fp": 84,
+          "fn": 722
+        },
+        "seen": 61,
+        "scenes_with_fp": 25
+      }
+    },
+    "paired_raw": {
+      "kept": 47,
+      "lost": 1,
+      "gained": 21,
+      "later_first_hit": 0
+    },
+    "paired_filtered": {
+      "kept": 46,
+      "lost": 1,
+      "gained": 15,
+      "later_first_hit": 0
+    }
+  },
+  "rod": {
+    "crops": {
+      "skipped": 5,
+      "left": 0,
+      "middle": 30,
+      "right": 0
+    },
+    "street14": {
+      "stills": 7,
+      "unique_targets": 7,
+      "lost": 0,
+      "gained": 0,
+      "first_hit_delayed": 0,
+      "raw": {
+        "first": {
+          "tp": 5,
+          "fp": 1,
+          "fn": 2
+        },
+        "later": {
+          "tp": 14,
+          "fp": 10,
+          "fn": 14
+        },
+        "seen": 5,
+        "scenes_with_fp": 3
+      },
+      "filtered": {
+        "first": {
+          "tp": 5,
+          "fp": 1,
+          "fn": 2
+        },
+        "later": {
+          "tp": 14,
+          "fp": 10,
+          "fn": 14
+        },
+        "seen": 5,
+        "scenes_with_fp": 3
+      }
+    },
+    "street15": {
+      "stills": 7,
+      "unique_targets": 7,
+      "lost": 0,
+      "gained": 0,
+      "first_hit_delayed": 0,
+      "raw": {
+        "first": {
+          "tp": 5,
+          "fp": 1,
+          "fn": 2
+        },
+        "later": {
+          "tp": 14,
+          "fp": 10,
+          "fn": 14
+        },
+        "seen": 5,
+        "scenes_with_fp": 3
+      },
+      "filtered": {
+        "first": {
+          "tp": 5,
+          "fp": 1,
+          "fn": 2
+        },
+        "later": {
+          "tp": 14,
+          "fp": 10,
+          "fn": 14
+        },
+        "seen": 5,
+        "scenes_with_fp": 3
+      }
+    },
+    "paired_raw": {
+      "kept": 5,
+      "lost": 0,
+      "gained": 0,
+      "later_first_hit": 0
+    },
+    "paired_filtered": {
+      "kept": 5,
+      "lost": 0,
+      "gained": 0,
+      "later_first_hit": 0
+    }
+  }
+}

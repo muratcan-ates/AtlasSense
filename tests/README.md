@@ -40,12 +40,19 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.15 · Küçük koniler ve yanlış tespitler
+
+1. **Kamera ve fotoğraf → Fotoğrafı etiketle** altında bir küçük ve bir büyük koni ekleyin. Trafik konisini incelenen tür olarak işaretleyin. **Mobil 0.15 ve Mobil 0.14** ile karşılaştırın. Küçük koni özetinde bu gruba yalnızca genişliği veya yüksekliği %8’den küçük olan etiket girmeli. Her iki sürümün de bulduğu, yalnız birinin bulduğu ve ikisinin de kaçırdığı etiketlerin toplamı o gruptaki etiket sayısı olmalı.
+2. **Mobil 0.15 Sıkı** karşılaştırmasını açın. Önceki sonuçları temizlemeli. Sonra canlı kamera, durdurulmuş fotoğraf ve kamerasız hız testinde iki yeni seçeneği de deneyin. AR’de ek tarama yapılmamalı. Model değişiminde haritaya karşılaştırma kutuları eklenmemeli.
+3. `node --test demo/street15.test.mjs` ve `python tests/test_street15.py` ile model ağırlıklarını, JavaScript ve Python hesabını, önceki sınıfları ve etiket eşleşmelerini denetleyin. [Yeniden üretim](../ml/README.md#yeniden-üretim) bölümünde eğitim, doğrulama, fotoğraf, tarayıcı, hareket ve ayrı 14 fotoğrafın komutları yer alıyor. Sıkı seçenek ana test görüldükten sonra geliştirildi.
+4. [Kendi etiketli fotoğraflarınızda](../ml/field-set.md) aynı veriyle `--street15` ve `--strict15` kullanın. Doğru ve yanlış toplamlarının yanında kaybolan ve geri gelen etiketleri ayrı sayın.
+
 ### 0.14 · Yakın nesneler ve isteğe bağlı filtre
 
 1. **Canlı tanıma → İki koniyi adım adım izle** ile başlayın. Yalnızca klavye kullanarak ilerleyin. Üçüncü adımda iki numara olmalı. Beşinci adımda 26 yalnız geçmişte kalmalı, altıncı adımda aynı numara güncel listeye dönmeli. Katmanı gizleyip tekrar açın. Örneğe dönünce önceki örneğin işaretleri kalmamalı. Kamera izni istenmemeli. Altıncı tarayıcı testi bu akışı 320 ve 1024 pikselde çalıştırır. Tek dosya için `python tests/pair_example_smoke.py --html AtlasSense.html` kullanın.
 2. [3B deney yönergesindeki](xr-recovery.md#yeniden-çalıştırma) komutlarla 0.13 kaynaklarını geçici bir dizine çıkarın. `node tests/xr_recovery.mjs "$base/demo"` çıktısını [kayıtlı sayılarla](xr-recovery.json) karşılaştırın. Her iki algoritma aynı yapay ölçümleri almalı.
 3. **Mobil 0.14 · Filtreli sokak** ile canlı tarama, durdurulmuş fotoğraf, AR ve kamerasız hız testini deneyin. Sonuçlar aynı girdide 0.13 kutularının alt kümesi olmalı. **Mobil 0.14 ve Mobil 0.13** karşılaştırmasında aynı fotoğrafı iki kez işleyin. Seçim ve işaretler bir sonraki fotoğrafın sonuçlarına karışmamalı.
-4. [Deney komutları](../ml/README.md#yeniden-üretim) seçimi, sabit test fotoğraflarını, tarayıcıyı ve hareket denemesini kapsar. 13 yeni fotoğrafın yalnız mağaza ve giriş etiketlerini değerlendirin. Ana hız ölçümüne bu grubu eklemeyin.
+4. [Deney komutları](../ml/v0.14.md#yeniden-üretim) seçimi, sabit test fotoğraflarını, tarayıcıyı ve hareket denemesini kapsar. 13 yeni fotoğrafın yalnız mağaza ve giriş etiketlerini değerlendirin. Ana hız ölçümüne bu grubu eklemeyin.
 
 ### 0.13 · Yeniden eğitilmiş sokak modeli
 

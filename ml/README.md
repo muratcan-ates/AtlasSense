@@ -1,159 +1,165 @@
-# AtlasSense Mobil 0.14 · Filtreli sokak
+# AtlasSense Mobil 0.15 · Küçük koni
 
-Mobil 0.14, [Mobil 0.13’ün](v0.13.md) bulduğu işaretlerden bazılarını eleyen dört küçük sınıflandırıcı ekler. Amaç, yanlış işaretleri azaltırken işlem süresini kısa tutmaktır. Eleme doğru tespitleri de kaldırabilir. Bu yüzden filtre isteğe bağlıdır. Başlangıçta deneysel sokak modeli kapalıdır.
+Bu sürüm, küçük trafik konilerini bulmak ve yanlış işaretleri azaltmak için görüntünün küçük parçalarını inceleyen bir sinir ağı ekler. [0.13’ün algılayıcısı](v0.13.md) ile [0.14’ün filtresi](v0.14.md) korunur. Yalnızca küçük koni adaylarının seçimi ve kutuları değişir. Sokak modeli başlangıçta kapalıdır.
 
-**Kullanım sınırı** · Çok sayıda gerçek nesne kaçıyor. Görüntüde veya radarda boşluk olması yoldan geçilebileceğini göstermez. Kapının açık veya erişilebilir olduğu, mağazanın adı ve fiziksel mesafeler bu modelden çıkarılamaz. Yürüyüş, yönlendirme ve engelden kaçınma için doğrulanmadı.
+**Kullanım sınırı** · Gerçek konilerin büyük bölümü gözden kaçıyor. İşaretin görünmemesi yolun açık olduğunu göstermez. Bu araştırma prototipi yürüme, yönlendirme veya geçiş güvenliği için doğrulanmadı. Ekrandaki skorlar güvenlik olasılığı değildir.
 
-## Neler değişti?
+## Uygulamada deneme
 
-- **Tek ağ** · 256 × 256 girişli MobileNetV3 Small tabanlı [ağırlıklar](../demo/street13-weights.mjs) aynı kaldı. ONNX ağı 698.681 bayt, yeni [katsayı dosyası](../demo/street14-filter.mjs) 974 bayt. Hesaplama cihazda yapılır.
-- **Aynı tarama** · [Tam kare ve koni taraması](../demo/street13.mjs) hiç değişmedi. Tam kareden sonra fotoğrafta en fazla bir ek bölge taranır. Normal kamerada ilk işlem 500 ms’yi aşarsa bu adım atlanır. AR’de sadece tam kare işlenir.
-- **Kutu başına bir karar** · [Tarayıcı](../demo/street14.mjs) ve [Python](street14_policy.py) aynı girdileri kullanır. Filtre bir kutuyu korur veya eler. Yeni kutu ekleyemez, bir tahminin konumunu, sınıfını ya da skorunu değiştiremez. Kesinlik değeri üretmez.
-- **Zaman ve 3B konum** · Sonraki kamera karelerindeki tekrar kontrolü ayrıdır. [3B takip deneyi](../tests/xr-recovery.md) yapay derinlik ve hazır kutular kullanır. Aşağıdaki görsel algılama deneyleri 3B konum hatasını ölçmez.
+1. **Kamera ve fotoğraf → Fotoğrafı etiketle** altında bir fotoğraftaki tüm konileri işaretleyin. Modeli çalıştırmadan önce kutuları belirlemek sonuca göre seçim yapma riskini azaltır.
+2. **Mobil 0.15 ve Mobil 0.14** çiftini seçip **İki mobil modeli karşılaştır** düğmesine basın. İlk çalıştırmada ONNX Runtime Web yüklenir. Kullanıcının fotoğrafı cihazda işlenir.
+3. Küçük koniler için iki sürümün de bulduğu, yalnız birinin bulduğu ve ikisinin de kaçırdığı kutuları inceleyin. Aynı fotoğrafı **Mobil 0.15 ve Mobil 0.13** çiftiyle de deneyebilirsiniz. Karşılaştırma sonucu hafıza sarayına otomatik eklenmez.
 
-## Eğitim ve doğrulama
+[Çok fotoğraflı yerel ölçüm](field-set.md) için `python ml/field_eval.py ml/work/field/data.jsonl --street15` komutunu kullanın.
 
-[Filtrenin eğitimi](street14_fit.py) için önceki eğitim grubundaki 494 LVIS, 396 CMP ve 62 Türkiye fotoğrafı kullanıldı. Kaynakların piksel dosyası özetleri, etiketleri ve incelenen sınıfları denetlendi. Yeni 13 Türkiye fotoğrafı, önceki test fotoğrafları ve doğrulama grubu eğitime dahil edilmedi.
+## Koni kararı
 
-İki eğitim seçeneği denendi. Birinde 952 fotoğraf doğrudan kullanıldı. Diğerinde her fotoğrafın iki farklı yakınlaştırma ve pozlama değişikliğiyle üretilen görünümleri de eklendi. Böylece 2.856 görünüm elde edildi. Fotoğraflar yatay çevrilmedi. Bir kutunun en az %55’i görünür kalmalıydı. 0.13’ün yüksek skordan düşük skora sıralanmış tahminleri, henüz kullanılmamış aynı türdeki etiketlerle eşleştirildi. En yüksek kesişim / birleşim oranı (IoU) en az 0,50 olanlar olumlu örnek sayıldı. Sadece incelenen türler puanlandı. Bunlar 0.13’ün de eğitiminde gördüğü görüntüler olduğundan eğitim sayıları sahadaki başarıyı ölçmez.
+- 256 × 256 tam kare ve en fazla bir ek alan önceki sürümle aynıdır. Normal kamerada ilk geçiş 500 ms’yi aşarsa ek alan atlanır. AR’de yalnız tam kare kullanılır. Bu süre bütün işlemin ne kadar süreceğini garanti etmez.
+- [Aday üretimi](street15_candidates.py) tam kare ve varsa yakın tarama hücrelerinde 0,24’ten başlayan koni sinyallerini inceler. Yakın taramadaki yapay kenarlara değen parçalar elenir. Mevcut bir koniyle veya daha yüksek skorlu bir adayla kesişim / birleşim oranı (IoU) 0,35’i aşan kutular atılır. En çok 16 ek aday denenir. Tek başına zayıf sinyal ekranda işaret oluşturmaz.
+- Kutu genişliği veya yüksekliği ilgili görüntü boyutunun %8’inden küçükse aday incelenir. Değerlendirmede aynı kural **gerçek etiket** boyutuna uygulanır. Küçük tahminler bazen daha büyük bir gerçek etikete eşleşebilir.
+- [Yerel doğrulayıcı](../demo/cone15.mjs) orijinal 256 piksellik kareden kutunun iki katı genişlik ve yükseklikte bir alanı 24 × 24 piksele örnekler. Sınırda son piksel tekrarlanır. Görünüm ve yatay yansıması birlikte değerlendirilir. Yansımanın yatay konum düzeltmesi ters çevrilir. Kamera görüntüsü yeniden okunmaz. RGB kopyası 192 KiB, küçük modelin ana çalışma dizileri yaklaşık 17 KiB tutar. Bu diziler işlem sonunda temizlenir.
+- [Tarayıcı](../demo/street15.mjs) ve [Python](street15_policy.py) için birleşik değer, ilk koni skorunun logit değeri ile ağın iki sınıflandırma çıktısının ortalamasının toplamıdır. 0.14’ün tuttuğu küçük konilerde alt sınır −2,5’tir. 0.14’ün elediği veya yeni önerilen küçük koniler için birleşik değer en az 2,0 olmalıdır.
+- Ağ ayrıca dört konum düzeltmesi üretir. Her değer −0,45 ile 0,45 arasına sıkıştırılır. Merkez farkı kutu boyutuna göre, genişlik ve yükseklik farkı logaritmik ölçekte uygulanır. Mevcut konilerde düzeltmenin yarısı, diğerlerinde dörtte biri kullanılır. Mevcut bir kutudaki düzeltme başka bir koniyle 0,35’in üzerinde örtüşürse özgün kutu korunur. İkincil konilerde bu sınır aşılırsa yeni aday elenir. Geri kazanılan işaretler 0,60–0,65 aralığında ikincil skor alır. Mevcut işaretler önceliklidir. En fazla 20 sonuç döner.
+- Çöp kutusu, mağaza ve girişler 0.14 ile aynı kurallardan geçer. Görüntüde bir koni bulmak, derinliğin veya 3B konumun doğru olduğunu kanıtlamaz.
 
-[Seçim kaydı](street14-selection.json) her sınıfın doğrulama alternatiflerini saklar. Algılayıcı skoru tek başına bir adaydı. Diğer adaylar için L2 cezasının katsayısını 12 alarak lojistik regresyon uyguladık. Sabit terime ceza uygulanmadı. Özelliklerin standartlaştırılması son katsayılara katıldı. Sınıfa özgü doğrusal toplam eşiğe eşitse kutu tutulur.
+## Eğitim ve seçim
 
-| Tür | Seçilen eğitim | Girdi | Karar eşiği |
-| --- | --- | --- | ---: |
-| Trafik konisi | 2.856 görünüm | Kutu ve çevre sinyali | −0,5 |
-| Çöp kutusu | 2.856 görünüm | Kutu | 1,0 |
-| Mağaza bölgesi | 952 görünüm | Kutu | −0,2 |
-| Dış giriş | 952 görünüm | Kutu ve çevre sinyali | −0,5 |
+[Öğrenme betiği](cone15_train.py) 220 LVIS ve 1 Türkiye eğitim görüntüsü kullandı. Bunlar daha önce eğitim için ayrılmış ve koniler yönünden incelenmiş görüntülerdir. [Temel model](../demo/street13-weights.mjs) değişmedi. Yeni [katsayı dosyası](../demo/cone15-weights.mjs) 31.496 bayttır.
 
-Kutu özellikleri algılayıcı skoru, logaritmik alan, genişliğin yüksekliğe oranının logaritması, bu değerin mutlak büyüklüğü ve %1 kenar sınırıdır. Çevre sinyali için 32 × 32 tam kare çıktısındaki aynı türün en yüksek iki hücre değeri, iç ortalama ve bir hücre kalınlığındaki dış şeritle ortalama farkı kullanılır. Çevre sinyali yalnızca tam kareden alınır. Tam karenin geçici sinyal dizisi 16 KiB tutar ve taramadan sonra temizlenir.
-
-### Eşikler nasıl seçildi?
-
-Ana doğrulama kümesi 117 LVIS ve 100 CMP fotoğrafından oluştu. Beş Türkiye doğrulama fotoğrafı ayrıca kullanıldı. Her türde ve o türün küçük alt grubunda 0.13’ün bulduğu etiketlerin en az %80’i, Türkiye doğrulamasında ise en az %66’sı korunmalıydı. Adaylar `4 × doğru − 3 × yanlış` ile sıralandı. Eşitlikte önce ana doğru sayısı, ardından Türkiye’de doğru eksi yanlış sayısı ve daha az özellik tercih edildi. Bunlar deney için seçilmiş ölçütlerdir. Aynı doğrulama karelerinde çeşitli eşikler ve yöntemler denendi. Bu kararlar test sonuçları açılmadan sabitlendi.
-
-[Doğrulama ölçümü](street14-validation.json) seçilen ayarların sayılarıyla eşleşti. Küçük kutu için genişlik veya yükseklik ilgili görüntü boyutunun %8’inden kısa olmalıydı.
-
-| Tür | 0.13 doğru / yanlış | 0.14 doğru / yanlış |
-| --- | ---: | ---: |
-| Koni | 22 / 15 | 19 / 8 |
-| Çöp kutusu | 6 / 8 | 5 / 4 |
-| Mağaza | 25 / 38 | 21 / 27 |
-| Giriş | 23 / 8 | 23 / 7 |
-| Ana doğrulama | 76 / 69 | 68 / 46 |
-| Türkiye doğrulama | 3 / 3 | 3 / 3 |
-
-## Ayrı tutulan fotoğraflar
-
-Ana testte 132 LVIS ve 110 CMP fotoğrafı, 758 etiket var. 11 ve 8 fotoğraftan oluşan iki Türkiye grubu ile 7 ROD fotoğrafı da daha önce kullanılmıştı. [Yeni 13 Türkiye fotoğrafı](turkiye14.md) bu sürüm için bir yapay zekâ ajanı tarafından etiketlendi. Bu kutular bağımsız bir insan değerlendirici tarafından doğrulanmadı. Dokuz dükkân veya vitrin sahnesi ve dört kapı fotoğrafında 42 mağaza bölgesi ve 13 dış giriş kutusu bulunuyor. Beş kare eczane içeriyor. Bir işletmenin tabelası ve vitrini ayrı kutular olabilir. Bu yüzden mağaza bölgesi sayısı işletme sayısı değildir. Bu yeni grup, koni veya çöp kutusu başarısını ölçmez ve ülke genelini temsil etmez.
-
-Her deneyde 0.13 önceki sayıları ve tarama bölgelerini tekrar üretmek zorundadır. Yeni 13 fotoğraf için ilk referans bu çalışmada ölçüldü. Her iki sürüm aynı kırpımı kullanır. Ayrıca her 0.14 çıktısının sırası, konumu ve skoruyla birlikte 0.13 çıktısının alt kümesi olduğu denetlenir. Her etikete en çok bir tahmin atanır. %95 aralıklar, her kaynak içindeki fotoğraf çiftlerini 5.000 kere yeniden örnekleyerek hesaplandı.
-
-### Tarayıcı sonuçları
-
-[Chromium raporu](street14-browser.json) iki modeli aynı fotoğrafta sırayla çalıştırır. 242 kareden 39’unda ek tarama yapıldı. Aşağıdaki son sütun, küçük etiketlerden kaçının bulunduğunu gösterir.
-
-| Tür | Etiket | 0.13 doğru / yanlış / kaçan | 0.14 doğru / yanlış / kaçan | 0.13 → 0.14 küçüklerde doğru |
+| Eğitim | Görünüm | 24 × 24 parça | Tur | Üç doğrulama grubunda koşulları sağlayan ayar |
 | --- | ---: | ---: | ---: | ---: |
-| Koni | 225 | 31 / 33 / 194 | 24 / 23 / 201 | 27 → 20 / 213 |
-| Çöp kutusu | 88 | 6 / 5 / 82 | 5 / 4 / 83 | 1 → 1 / 47 |
-| Mağaza bölgesi | 318 | 33 / 52 / 285 | 26 / 40 / 292 | 8 → 5 / 238 |
-| Giriş | 127 | 25 / 20 / 102 | 24 / 20 / 103 | 11 → 10 / 85 |
-| Toplam | 758 | 95 / 110 / 663 | 79 / 87 / 679 | 47 → 36 / 583 |
+| Standart | 663 | 13.493 | 20 | 62 / 720 |
+| Genişletilmiş | 1.326 | 25.112 | 25 | 0 / 720 |
 
-**Filtre 23 yanlış işaretle birlikte 16 doğru tespiti kaldırdı.** İşaretlerin doğru çıkma oranı %46,34’ten %47,59’a çıktı. Etiketlerin bulunma oranı %12,53’ten %10,42’ye düştü. 213 küçük koniden 20’si bulundu. Küçük konilerde doğrulama grubundaki koruma oranı ana teste taşınmadı. Ana testte 0.14 eksi 0.13 farkının %95 aralığı doğru tespitler için −26 ile −8, yanlış işaretler için −34 ile −13 oldu.
+[Standart eğitimde](cone15-training.json) her orijinal kareye iki yakınlaştırma ve pozlama çeşidi eklendi. Hedef çevresinde kaydırılmış ve boyutu değiştirilmiş kutular ile gerçek ağ önerileri birlikte kullanıldı. Genişletilmiş eğitimde fotoğraf başına üç görünüm daha üretildi. Üç evrişim katmanından sonra iki tam bağlı katman çalışır. İki sınıflandırma hedefi en iyi IoU eşleşmesine göre belirlenir. Konum hatası nesne sinyaliyle ağırlıklandırılır. Ağırlıklar çıktı kanalı başına ölçekle işaretli 8 bit tam sayıya dönüştürülür. Hesaplama sırasında kayan noktalı değerler kullanılır.
 
-| Grup | Fotoğraf | Etiket | 0.13 doğru / yanlış / kaçan | 0.14 doğru / yanlış / kaçan |
-| --- | ---: | ---: | ---: | ---: |
-| Türkiye, önceki test | 11 | 45 | 10 / 15 / 35 | 10 / 10 / 35 |
-| Türkiye, önceki ek grup | 8 | 68 | 2 / 6 / 66 | 2 / 4 / 66 |
-| Türkiye, yeni test | 13 | 55 | 8 / 7 / 47 | 8 / 5 / 47 |
-| ROD, koni | 7 | 7 | 5 / 1 / 2 | 5 / 1 / 2 |
+[Ayar seçimi](street15-selection.json) için aynı 49 doğrulama fotoğrafının üç görünümü kullanıldı. Bunlar bağımsız üç veri kümesi sayılmaz. Test grubuna geçmeden önce eşikler ve katsayılar sabitlendi. Aday ayar her grupta 0.14’ün bulduğu bütün etiketleri korumalı ve daha az yanlış işaret üretmeliydi. Uygun ayarlar arasından orijinal gruba üç ağırlık, değiştirilen gruba bir ağırlık vererek doğru sayısı eksi yanlış sayısının 1,5 katı en yüksek olan seçildi. Tarayıcı boyutlandırması ayrı bir önkoşuldu.
 
-Yeni Türkiye grubunda iki sürüm de 42 mağaza bölgesinin 5’ini, 13 girişin 3’ünü buldu. Filtre iki yanlış mağaza işaretini kaldırdı. Yeni gruptaki 12 küçük etiketin hiçbiri bulunmadı. Türkiye’nin üç grubunda toplam 32 fotoğrafın 168 etiketinden 20’si bulundu. Yanlış işaret sayısı 28’den 19’a düştü. Bu gruplar aynı dağılımdan rastgele seçilmedi.
+| Doğrulama grubu | 0.14 doğru / yanlış | 0.15 doğru / yanlış | 0.14’ten kayıp |
+| --- | ---: | ---: | ---: |
+| 49 fotoğraf, Pillow | 19 / 8 | 27 / 7 | 0 |
+| Aynı grubun 196 ışık ve kadraj çeşidi | 43 / 63 | 76 / 57 | 0 |
+| 49 fotoğraf, Chromium boyutlandırması ve Python çıkarımı | 18 / 8 | 25 / 7 | 0 |
 
-### Çalışma süresi
+Bu tabloda sadece koniler değerlendirildi. [Tüm doğrulama sınıfları](street15-validation.json) için ana grupta 68 doğru ve 46 yanlış işaret, 76 doğru ve 45 yanlış işarete dönüştü. Doğrulama sonuçları geliştirme sırasında kullanıldı.
 
-Chromium 158.0.8127.0 üzerinde ONNX Runtime Web 1.23.2 ve WASM CPU kullanıldı. 640 piksellik çizim yüzeyinde fotoğraf tarama süresi ölçüldü. Model yüklemesi ve görüntü çözme süresi dahil edilmedi. 12 fotoğrafta bir tarayıcı yenilendi. Her fotoğrafta sıra ters çevrildi, her grubun ilk çifti süre hesabından çıkarıldı. Yeniden denenen grup sayısı 0 oldu.
+## İki farklı kabul kuralı
 
-| Ölçüm | Mobil 0.13 | Mobil 0.14 |
-| --- | ---: | ---: |
-| Ortanca | 100 ms | 94,5 ms |
-| 90. yüzdelik | 183,3 ms | 211,3 ms |
+**Mobil 0.15 · Küçük koni** yukarıdaki seçimle sabitlenen ayardır. Tarayıcıda ana testin ilk sonuçlarında yanlış işaretler 87’den 89’a çıktı. Bunun ardından **Mobil 0.15 · Sıkı koni** seçeneğini ekledik. Sıkı seçeneğin aynı gruptaki sonuçları keşif amaçlıdır. Sonradan seçilmiş bir ayarın başarısını bağımsız olarak kanıtlamaz.
 
-0.14, 221 çiftin 105’inde daha kısa sürdü. Ortanca düştü, yavaş örnekleri yansıtan 90. yüzdelik yükseldi. Paylaşımlı masaüstünde yapılan tek çalışmadan hız artışı sonucu çıkarılamaz. Telefon, gerçek kamera, temel nesne modeli, derinlik ve AR süreleri bu ölçüme dahil değildir.
+Sıkı seçenekte ek koni adayları için özgün parçanın ve yatay yansımasının her birinde nesne çıktısı en az ln(19), konum uyumu çıktısı en az sıfır olmalıdır. Bunlar ağın ham çıktılarıdır. Yansıma ikinci bir gözlem sayılmaz. Önceden kabul edilen kutulara uygulanan eleme ve düzeltme kuralları iki seçenekte de aynı kalır. Ek kontrol, örtüşen kutular elenmeden önce uygulandığı için iki sürüm her zaman iç içe sonuç kümeleri üretmeyebilir. [Sıkı doğrulama](strict15-validation.json) ana grupta 74 doğru, 45 yanlış işaret ve 0 kayıp verdi.
 
-### Python sonuçları
+Canlı kamera, temel algılayıcı ve sokak modelinden gelen adayları birleştirir. [Birleştirme sırasında](../demo/live-models.mjs) 20 işaretlik liste sınırı aşılırsa ikincil koniler yalnızca diğer sonuçlardan kalan yerleri doldurur. Bu, yeni adayların mevcut bir mağazayı veya temel modelden gelen bir işareti sırf liste doluluğu yüzünden elemesini önler. Önceki aşamadaki koni elemesi, konum düzeltmesi ve zamana bağlı kontroller hâlâ kayba yol açabilir.
 
-[Python raporunda](street14-test.json) görüntüler Pillow ile boyutlandırıldı. Tarayıcı ve Python piksel işleme adımları farklıdır. İki çalışma kendi içinde karşılaştırılmalıdır. 37 ana test fotoğrafında ek tarama yapıldı.
+## Fotoğraf sonuçları
 
-| Tür | Etiket | 0.13 doğru / yanlış / kaçan | 0.14 doğru / yanlış / kaçan | 0.13 → 0.14 küçüklerde doğru |
-| --- | ---: | ---: | ---: | ---: |
-| Koni | 225 | 26 / 38 / 199 | 22 / 28 / 203 | 21 → 17 / 213 |
-| Çöp kutusu | 88 | 5 / 5 / 83 | 3 / 3 / 85 | 2 → 1 / 47 |
-| Mağaza bölgesi | 318 | 33 / 51 / 285 | 26 / 42 / 292 | 7 → 5 / 238 |
-| Giriş | 127 | 24 / 20 / 103 | 24 / 20 / 103 | 9 → 9 / 85 |
-| Toplam | 758 | 88 / 114 / 670 | 75 / 93 / 683 | 39 → 32 / 583 |
+Ana grupta 132 LVIS ve 110 CMP fotoğrafında 758 etiket var. Trafik konisi için incelenmiş 63 fotoğrafta 225 koni bulunuyor. 213 tanesi küçük. Her fotoğrafta yalnız incelenmiş türler değerlendirilir. Tahminler skora göre sıralanır. Aynı türde, IoU en az 0,50 olan bir etiket en çok bir kez eşleştirilir. Yanlış işaretler, incelenen türlerde eşleşmeyen tahminlerdir. Her sürüm için aynı fotoğraftaki **aynı etiketleri** takip ediyoruz. [Eşleşme raporları](street15_metrics.py) bulunan ve kaybedilen nesnelerin satır ve kutu sıralarını da saklar.
 
-Ana testte 0.14 eksi 0.13 farkının %95 aralığı doğru tespitler için −21 ile −6, yanlış işaretler için −30 ile −13 oldu.
+### Masaüstü Chromium
 
-| Grup | Fotoğraf | Etiket | 0.13 doğru / yanlış / kaçan | 0.14 doğru / yanlış / kaçan |
-| --- | ---: | ---: | ---: | ---: |
-| Türkiye, önceki test | 11 | 45 | 8 / 15 / 37 | 8 / 12 / 37 |
-| Türkiye, önceki ek grup | 8 | 68 | 2 / 4 / 66 | 2 / 3 / 66 |
-| Türkiye, yeni test | 13 | 55 | 8 / 6 / 47 | 8 / 5 / 47 |
-| ROD, koni | 7 | 7 | 5 / 1 / 2 | 5 / 1 / 2 |
+| Sürüm | Küçük koni / 213 | Bulma oranı | Tüm koniler / 225 | Yanlış koni | Tüm doğru / 758 | Tüm yanlış |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.13 | 27 | %12,7 | 31 | 33 | 95 | 110 |
+| 0.14 | 20 | %9,4 | 24 | 23 | 79 | 87 |
+| [0.15](street15-browser.json) | 35 | %16,4 | 40 | 25 | 95 | 89 |
+| [0.15 Sıkı](strict15-browser.json) | 28 | %13,1 | 33 | 22 | 88 | 86 |
+
+**0.14’ün bulduğu 79 etiketin tamamı her iki seçenekte de korundu.** Standart seçenek 15’i küçük 16 koni, sıkı seçenek 8’i küçük 9 koni ekledi. Küçük konilerdeki artış sırasıyla 7,0 ve 3,8 yüzde puan. Ana testte hâlâ 178 ve 185 küçük koni kaçtı. Çöp kutusu, mağaza ve giriş işaretleri aynı kaldı.
+
+**0.13 ile karşılaştırma** farklı bir soruyu yanıtlar. Standart seçenek 0.13’ün bulduğu 95 etiketin 82’sini korudu, 13’ünü kaybetti ve 13 başka etiket buldu. Önceki 27 küçük koninin 23’ü korundu, 4’ü kayboldu ve 12 yeni küçük koni bulundu. Sıkı seçenek 95 etiketten 80’ini ve 27 küçük koniden 21’ini korudu.
+
+### Python ve ONNX Runtime
+
+| Sürüm | Küçük koni / 213 | Tüm koniler / 225 | Yanlış koni | Tüm doğru / 758 | Tüm yanlış |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.13 | 21 | 26 | 38 | 88 | 114 |
+| 0.14 | 17 | 22 | 28 | 75 | 93 |
+| [0.15](street15-test.json) | 31 | 37 | 26 | 90 | 91 |
+| [0.15 Sıkı](strict15-test.json) | 26 | 32 | 23 | 85 | 88 |
+
+İki seçenek de 0.14’ün bulduğu 75 etiketi korudu. Python özgün fotoğrafı Pillow ile yeniden boyutlandırır. Tarayıcı önce uzun kenarı en çok 640 piksel olan bir tuval oluşturur, ardından modele uygun boyuta geçer. Küçük bir kutudaki birkaç piksel farkı eşleşmeyi değiştirebilir. İki ortamın sonuçlarını ayrı tutuyoruz.
+
+### Değişimin belirsizliği ve süre
+
+Her kaynaktaki fotoğraf çiftleri 5.000 kez yeniden örneklendi. Tabloda **yeni sayı eksi 0.14 sayısı** ve parantez içinde yaklaşık %95 aralık yer alır. Yanlışlar için eksi değer azalma gösterir. Sıkı sonuçların aralığı, ana testten sonra karar verilmesinin yaratabileceği yanlılığı hesaba katmaz.
+
+| Ortam | Doğru farkı | Yanlış farkı | Yanlışın azaldığı / arttığı fotoğraf |
+| --- | ---: | ---: | ---: |
+| Tarayıcı · Standart | +16 (+7 … +27) | +2 (−3 … +8) | 3 / 5 |
+| Tarayıcı · Sıkı | +9 (+3 … +17) | −1 (−5 … +3) | 3 / 2 |
+| Python · Standart | +15 (+7 … +25) | −2 (−8 … +3) | 5 / 3 |
+| Python · Sıkı | +10 (+4 … +18) | −5 (−10 … 0) | 6 / 1 |
+
+Küçük koniler daha çok bulundu. **Yanlış işaretlerde tutarlı bir düşüş gösterilemedi.** Her iki tarayıcı koşusunda da 242 fotoğrafın 39’unda yakın tarama yapıldı. 0.13 ve 0.14 sonuçlarının arşivdeki sayılarla ve tarama bölgeleriyle eşleşmesi zorunlu tutuldu.
+
+| Masaüstünde ayrı koşular | 0.14 ortanca | Yeni ortanca | 0.14 yüzde 90 | Yeni yüzde 90 | Yeni daha hızlı |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standart | 31,1 ms | 41,6 ms | 65,9 ms | 88,5 ms | 45 / 221 |
+| Sıkı | 46,0 ms | 64,4 ms | 101,6 ms | 135,4 ms | 56 / 221 |
+
+[Çevrimdışı tarayıcı testi](../tests/street15_browser.py) aynı karede tarama sırasını değiştirir. Her partinin ilk çifti, model yükleme, fotoğraf çözme ve 0.13 kontrolü zamanlamaya girmez. Yüzde 90 sütunu ölçümlerin %90’ının altında kaldığı süreyi verir. Sistem yükü koşular arasında değişti. Her satırı kendi 0.14 ölçümüyle karşılaştırın. Telefonda hız, enerji tüketimi veya canlı kamera kare hızı ölçülmedi.
+
+## Ayrı fotoğraflar
+
+İki kabul kuralı belirlendikten sonra [14 yeni Commons fotoğrafı](traffic15.md) hazırlandı. Etiketler modelin tahminlerine bakılmadan yapay zekâ ile oluşturuldu. Bağımsız insan kontrolü yapılmadı. İki karede koni yok. Diğer 12 karede 25’i küçük 34 koni var. Bu küçük ve amaçlı örneklemle ülke veya sokak geneline ilişkin çıkarım yapılamaz. [Rapor](street15-fresh.json) yalnız konileri değerlendirir.
+
+| Ortam | Sürüm | Küçük koni / 25 | Tüm koniler / 34 | Yanlış | 0.14’ten kayıp |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Tarayıcı | 0.14 | 11 | 17 | 8 | — |
+| Tarayıcı | 0.15 | 16 | 22 | 9 | 0 |
+| Tarayıcı | 0.15 Sıkı | 13 | 19 | 9 | 0 |
+| Python | 0.14 | 13 | 17 | 10 | — |
+| Python | 0.15 | 16 | 22 | 9 | 0 |
+| Python | 0.15 Sıkı | 15 | 21 | 8 | 0 |
+
+Önceki sürümlerdeki 11, 8 ve [13 fotoğraflık](turkiye14.md) Türkiye grupları yalnız mağaza ve girişler için karşılaştırıldı. Tarayıcıda 0.14 ve iki 0.15 seçeneği 168 etiketten 20’sini buldu ve 19 yanlış işaret üretti. ROD v4 grubunda 7 büyük koninin 5’i bulundu, 1 yanlış işaret çıktı. Bu gruplar ana test ve hız sayılarının dışında kalır.
 
 ## Hareket deneyi
 
-[0.13](street13-sequences.json) ve [0.14](street14-sequences.json) için aynı 268 fotoğrafın beşer görünümüyle 1.340 kare üretildi. Yeni 13 fotoğraf bu deneyin dışında tutuldu. Fotoğraflar kaydırılıp yakınlaştırıldı. 500 ms aralıklı kareler tarayıcıdaki tekrar denetiminden geçirildi. Mağaza tekrarı ve isteğe bağlı zayıf küçük engel doğrulaması açıktı. Bu deneyde gerçek video, canlı süre sınırı, AR veya derinlik yoktur.
+[Hareket deneyi](../tests/street15_sequences.py) her fotoğraftan kaydırma ve yakınlaştırma ile 500 ms arayla gösterilen beş görünüm üretir. Python tahminleri tarayıcıdaki gerçek takip kodundan geçirilir. Zayıf küçük engelleri bir sonraki karede doğrulama seçeneği bu deneyde açıktır. Uygulamada başlangıçta kapalıdır.
 
-Tablo ana testteki her etiketi beş karede en fazla bir kez sayar. Önce ve sonra sütunları aynı modelin tekrar denetiminden önceki ve sonraki durumudur. Son sütun aynı nesneyi birden çok karede sayabilir.
+Aşağıda koni yönünden incelenmiş 63 LVIS sahnesinin sonuçları var. Farklı koni sayısı en az bir karede bulunan özgün etiketleri sayar. Son sütun aynı nesnenin farklı karelerdeki eşleşmelerini ayrı ayrı sayar.
 
-| Model | Tür | Etiket | Önce bulunan | Sonra bulunan | Sonra tüm karelerde doğru / yanlış |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 0.13 | Koni | 225 | 56 | 52 | 139 / 135 |
-| 0.13 | Çöp kutusu | 88 | 10 | 10 | 22 / 29 |
-| 0.13 | Mağaza bölgesi | 318 | 52 | 39 | 104 / 139 |
-| 0.13 | Giriş | 127 | 36 | 36 | 117 / 75 |
-| 0.14 | Koni | 225 | 48 | 47 | 124 / 108 |
-| 0.14 | Çöp kutusu | 88 | 8 | 8 | 16 / 20 |
-| 0.14 | Mağaza bölgesi | 318 | 47 | 36 | 93 / 109 |
-| 0.14 | Giriş | 127 | 36 | 36 | 117 / 75 |
+| Sürüm | Takip öncesi farklı koni | Takip sonrası farklı koni | Takip sonrası korunan / kayıp / eklenen | 315 karede takip sonrası doğru / yanlış |
+| --- | ---: | ---: | ---: | ---: |
+| 0.14 | 48 | 47 | — | 124 / 108 |
+| [0.15](street15-sequences.json) | 68 | 61 | 46 / 1 / 15 | 170 / 99 |
+| [0.15 Sıkı](strict15-sequences.json) | 65 | 59 | 46 / 1 / 13 | 154 / 90 |
 
-Örneğin 0.14 ile en az bir karede görülen 47 mağaza bölgesinin 36’sı tekrar denetiminden geçti. Hareketli görüntüde bir nesnenin kısa süre görünmesi, tanınsa bile haritada görünmesine yetmeyebilir.
-
-## Kendi fotoğraflarınla karşılaştırma
-
-Uygulamada **Kamera ve fotoğraf → Fotoğrafı etiketle** altında elle etiketleri ekle. Kontrol ettiğin türleri işaretle. **Mobil 0.14 ve Mobil 0.13** seçip **İki mobil modeli karşılaştır** düğmesini kullan. Bu fotoğrafta hangi kutuların elendiğini incele. Sonuçlar otomatik olarak haritaya gitmez.
-
-[Birden fazla fotoğrafla yerel ölçüm](field-set.md) için `python ml/field_eval.py ml/work/field/data.jsonl --street14` komutu aynı taramayı iki sürüme uygular. Bu komut eğitim yapmaz. Fotoğraf, etiket ve görüntüdeki kişilerin mahremiyetiyle ilgili sınırları okumadan veri toplama.
+Her iki ayar da takipten önce ve sonra 0.14’e göre bir koniyi kaybetti. Sabit fotoğraflardaki kayıpsız sonuç hareket deneyine tam olarak taşınmadı. Aynı işlem ROD grubunda 5 etiketi korudu. Bunlar gerçek telefon videosunu, yürüme sırasında oluşan hareket bulanıklığını, derinliği veya 3B harita konumlarını sınamaz.
 
 ## Yeniden üretim
 
-[Önceki verileri ve ortamı](v0.10.md#yeniden-üretim) hazırlayın. Tarayıcı testi için [yerel ONNX Runtime Web ve Chromium](../tests/README.md), hareket deneyi için Node.js gerekiyor. Komutlar depo kökünde Bash ile çalışır. Yeni görüntülerin ilk indirmesinden sonra deneyler çevrimdışı tekrarlanabilir. Wikimedia Commons bir dosyayı değiştirirse indirme komutu durur.
+[Önceki sürümün veri ve ortam hazırlığını](v0.14.md#yeniden-üretim) tamamlayın. [Tarayıcı deneyi](../tests/README.md) için Chromium, Playwright ve yerel ONNX Runtime Web 1.23.2 dosyaları, hareket deneyi için Node.js gereklidir. Aşağıdaki komutlar depo kökünde Bash ile çalışır. Yeni görseller yalnız ilk indirmede ağ kullanır. Dosya özeti değişirse hazırlık durur.
 
 ```bash
-python ml/turkiye14.py ml/data/turkiye14 --download
-main=(--objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl --turkiye ml/data/turkiye/data.jsonl)
-extra=(--cones ml/data/cones/data.jsonl --external ml/data/turkiye/external.jsonl)
-tr14=(--extra ml/data/turkiye14/external14.jsonl)
 export PYTHONPATH="$PWD/ml${PYTHONPATH:+:$PYTHONPATH}"
 ORT=ml/work/js/node_modules/onnxruntime-web/dist
-
-python ml/street14_eval.py --validation "${main[@]}" --output ml/work/street14-validation.json
-python ml/street14_eval.py "${main[@]}" "${extra[@]}" "${tr14[@]}" --output ml/work/street14-test.json
-python tests/street14_browser.py "${main[@]}" "${extra[@]}" "${tr14[@]}" --ort "$ORT" --output ml/work/street14-browser.json
-python tests/adaptive_sequences.py --street14 "${main[@]}" "${extra[@]}" --output ml/work/street14-sequences.json
+main=(--objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl --turkiye ml/data/turkiye/data.jsonl)
+extra=(--cones ml/data/cones/data.jsonl --external ml/data/turkiye/external.jsonl --extra ml/data/turkiye14/external14.jsonl)
+mkdir -p ml/work
+for profile in street15 strict15; do
+  flags=()
+  if [[ "$profile" == strict15 ]]; then flags=(--strict); fi
+  python ml/street15_eval.py "${flags[@]}" --validation "${main[@]}" --output "ml/work/$profile-validation.json"
+  python ml/street15_eval.py "${flags[@]}" "${main[@]}" "${extra[@]}" --output "ml/work/$profile-test.json"
+  python tests/street15_browser.py "${flags[@]}" "${main[@]}" "${extra[@]}" --ort "$ORT" --output "ml/work/$profile-browser.json"
+  python tests/street15_sequences.py "${flags[@]}" "${main[@]}" "${extra[@]}" --output "ml/work/$profile-sequences.json"
+done
+python ml/traffic15.py ml/data/traffic15 --download
+python tests/street15_fresh.py --manifest ml/data/traffic15/traffic15.jsonl --ort "$ORT" --output ml/work/street15-fresh.json
 ```
 
-Yayımlanan katsayılarla ölçüm yapmak için eğitim gerekmez. Filtreyi yeniden eğitmek isterseniz aynı terminalde aşağıdaki komutları kullanın. Farklı işlemci ve kütüphaneler sayısal farklılıklara yol açabilir.
+Paketle gelen katsayılarla ölçüm yapmak için eğitim gerekmez. Eğitimi ve standart ayar seçimini de tekrarlamak için aynı terminalde aşağıdaki komutları kullanın. Bu çalışmada standart ağın tekrar eğitiminden aynı baytlar elde edildi. İşlemci ve kütüphane sürümleri sonucu etkileyebilir.
 
 ```bash
-python ml/street14_fit.py "${main[@]}" --module ml/work/street14-filter.mjs --output ml/work/street14-selection.json
-cmp demo/street14-filter.mjs ml/work/street14-filter.mjs
+python ml/cone15_train.py "${main[@]}" --module ml/work/cone15-weights.mjs --output ml/work/cone15-training.json
+cmp demo/cone15-weights.mjs ml/work/cone15-weights.mjs
+python ml/cone15_train.py --extended "${main[@]}" --module ml/work/extended.mjs --output ml/work/extended.json
+python tests/cone15_calibrate.py --standard ml/work/cone15-weights.mjs --extended ml/work/extended.mjs "${main[@]}" --ort "$ORT" --output ml/work/street15-selection.json
+cmp ml/street15-selection.json ml/work/street15-selection.json
 ```
 
 ## Lisans ve atıf
 
-Kaynak kodu [MIT](../LICENSE) lisanslıdır. AtlasSense’in eğittiği [katsayılar](../demo/street14-filter.mjs) ve [0.13 algılama katmanı](../demo/street13-weights.mjs) [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Atıfta AtlasSense, Muratcan Ateş, [proje](https://github.com/muratcan-ates/AtlasSense), bu kart, [önceki atıflar](v0.13.md#lisans-ve-atıf) ve [TorchVision lisansı](torchvision-LICENSE) korunmalıdır. Yeni [fotoğraf listesi ve atıfları](turkiye14.md) ayrı tutulur. Fotoğraflar depoya veya uygulamaya dahil edilmez.
+Kaynak kodu [MIT](../LICENSE) lisanslıdır. AtlasSense’in [koni ağı](../demo/cone15-weights.mjs), [0.14 filtresi](../demo/street14-filter.mjs) ve [0.13 algılama katmanı](../demo/street13-weights.mjs) [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Atıfta AtlasSense, Muratcan Ateş, [proje](https://github.com/muratcan-ates/AtlasSense), bu kart, [önceki atıflar](v0.14.md#lisans-ve-atıf) ve [TorchVision lisansı](torchvision-LICENSE) korunmalıdır. [Ek koni fotoğraflarının kaynak ve lisansları](traffic15.md) ayrı tutulur. Fotoğraf dosyaları uygulamaya veya depoya eklenmez.

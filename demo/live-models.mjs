@@ -15,12 +15,20 @@ const predict=async (model,canvas,options)=>model.detect(canvas,options)
 // Both live renderers cap their lists at 20. Scores from different detectors
 // are not calibrated against each other. Split a crowded frame fairly, with
 // unused slots going to the other detector. The photo list is uncapped.
-function mergeLive(base,extra){
+function mergeLive(base,extra,mode){
   if(base.length+extra.length<=20)return base.concat(extra)
   const ranked=items=>items.filter(d=>d.score>=.6).sort((a,b)=>b.score-a.score)
-  const main=ranked(base),street=ranked(extra)
+  const main=ranked(base),street=[],secondary=[]
+  // Both v0.15 profiles reserve scores below .66 for new cone proposals.
+  // Do not use these to shrink either detector's share of existing slots.
+  const verified=mode==='street15'||mode==='strict15'
+  for(const item of ranked(extra)){
+    if(verified&&item.label==='traffic cone'&&item.score<.66)secondary.push(item)
+    else street.push(item)
+  }
   const limit=Math.min(main.length,Math.max(10,20-street.length))
-  return main.slice(0,limit).concat(street.slice(0,20-limit))
+  const retained=main.slice(0,limit).concat(street.slice(0,20-limit))
+  return retained.concat(secondary.slice(0,20-retained.length))
 }
 
 // A model belongs to one camera session. Closing during a download or a
@@ -75,7 +83,7 @@ export function localModels({relative=false,progress=()=>{},load=loadDetector,
       const [x,y,w,h]=d.box
       return {...d,depth:photoEngine.depthAt(x+w/2,y+h/2)}
     }))
-    const found=added.length?mergeLive(base.value,added):base.value
+    const found=added.length?mergeLive(base.value,added,streetMode):base.value
     if(!depth || !found.length)return found
     try{return await depth.attach(canvas,found)}
     catch{

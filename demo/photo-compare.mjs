@@ -5,7 +5,9 @@ import {compareReviewed,drawMarks,markStyles} from './sample-check.mjs'
 const pairs=new Map([
   ['compact',['compact','mobile']],['cones',['cones','mobile']],
   ['adaptive',['adaptive','mobile']],['adaptive-cones',['adaptive','cones']],
-  ['street13-adaptive',['street13','adaptive']],['street14-street13',['street14','street13']]
+  ['street13-adaptive',['street13','adaptive']],['street14-street13',['street14','street13']],
+  ['street15-street14',['street15','street14']],['street15-street13',['street15','street13']],
+  ['strict15-street14',['strict15','street14']],['strict15-street15',['strict15','street15']]
 ])
 export function photoProfiles(){
   return [...pairs].map(([id,modes])=>[id,modes.map(m=>mobileNames[m]).join(' ve ')])
@@ -75,6 +77,21 @@ export function comparisonSummary([a,b],[first,second]){
     `${onlyA} etiketi yalnızca ${first}, ${onlyB} etiketi yalnızca ${second} buldu. `+wrong
 }
 
+export function smallConeSummary([a,b],[first,second]){
+  if(!a.smallCones?.length)return ''
+  let both=0,onlyA=0,onlyB=0,neither=0
+  for(const index of a.smallCones){
+    const left=a.matched.has(index),right=b.matched.has(index)
+    if(left&&right)both++
+    else if(left)onlyA++
+    else if(right)onlyB++
+    else neither++
+  }
+  return `${a.smallCones.length} küçük koni işaretledin. ${both} tanesini iki model de buldu, ${neither} tanesini ikisi de kaçırdı. `+
+    `${onlyA} tanesini yalnızca ${first}, ${onlyB} tanesini yalnızca ${second} buldu. `+
+    'Kutu genişliği fotoğraf genişliğinin veya kutu yüksekliği fotoğraf yüksekliğinin %8’inden azsa koni küçük sayılır.'
+}
+
 export function comparisonTable(root,results,profile='compact',source){
   const models=pairs.get(profile).map(mode=>mobileNames[mode])
   const node=(tag,text)=>{
@@ -88,8 +105,14 @@ export function comparisonTable(root,results,profile='compact',source){
     return cell
   }
   const table=node('table'),head=node('thead'),titles=node('tr'),body=node('tbody')
-  const summary=node('p',comparisonSummary(results,models))
+  const summary=node('div'),small=smallConeSummary(results,models)
   summary.id='reviewPairSummary'
+  summary.append(node('p',comparisonSummary(results,models)))
+  if(small){
+    const cones=node('p',small)
+    cones.id='reviewSmallCones'
+    summary.append(cones)
+  }
   table.setAttribute('aria-describedby',summary.id)
   table.className='photoScores'
   table.append(node('caption','İşaretlediğin türler · Tek fotoğraf'),head,body)

@@ -115,7 +115,23 @@ export async function loadStreet14Detector(progress=()=>{},getRuntime=()=>runtim
   return load('AtlasSense Mobil 0.14',progress,getRuntime,scanStreet14,prepareStreet14,street13Policy)
 }
 
-async function load(name,progress,getRuntime,refine,prepare,expected=refine?{side:384}:null){
+export function loadStreet15Detector(progress=()=>{},getRuntime=()=>runtime('street13')){
+  return loadConeVerifier(progress,getRuntime,false)
+}
+
+export function loadStrict15Detector(progress=()=>{},getRuntime=()=>runtime('street13')){
+  return loadConeVerifier(progress,getRuntime,true)
+}
+
+async function loadConeVerifier(progress,getRuntime,strict){
+  const [{street13Policy},{prepareStreet15,scanStreet15,weakCones}]=await Promise.all([
+    import('./street13.mjs'),import('./street15.mjs')
+  ])
+  const name=strict?'AtlasSense Mobil 0.15 Sıkı':'AtlasSense Mobil 0.15'
+  return load(name,progress,getRuntime,frame=>scanStreet15(frame,strict),prepareStreet15,street13Policy,weakCones)
+}
+
+async function load(name,progress,getRuntime,refine,prepare,expected=refine?{side:384}:null,coneCells){
   const canvas=document.createElement('canvas')
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
   if(!ctx)throw Error('Görüntü işlenemedi.')
@@ -131,12 +147,15 @@ async function load(name,progress,getRuntime,refine,prepare,expected=refine?{sid
   const inputShape=[1,side,side,3]
   let closed=false,active=null,closing,spare=null
   let lastFocus=null,first=0
-  async function scan(source,crop){
+  async function scan(source,crop,copy){
     let rgb,input,output
     try{
       rgb=spare??new Uint8Array(side*side*3)
       spare=null
       snapshot(ctx,source,side,rgb,crop)
+      // A worker may detach its input. Only v0.15 needs a private full-frame
+      // copy for local patches. Never read a second time from a live XR view.
+      if(copy)copy.set(rgb)
       input=new Tensor('uint8',rgb,inputShape)
       output=await session.run({rgb:input})
       if(closed)return []
@@ -149,6 +168,7 @@ async function load(name,progress,getRuntime,refine,prepare,expected=refine?{sid
         if(!Number.isFinite(data[i]))throw Error('Geçersiz mobil model çıktısı.')
       // Consume the heat map before disposing the tensor. Crops use the
       // original graph thresholds and can only supply additional cones.
+      if(crop&&coneCells)return {found:decode(data),proposals:coneCells(data)}
       return !crop&&prepare?prepare(data,decodeMobile):decode(data)
     }catch(cause){
       if(closed)return []
@@ -166,10 +186,17 @@ async function load(name,progress,getRuntime,refine,prepare,expected=refine?{sid
   }
 
   async function focused(source,{photo=false,focus=false,started=performance.now()}={}){
-    const result=await scan(source)
-    if(closed)return []
-    const {items,info}=await refine({...(prepare?result:{full:result}),photo,focus,first,started,
-      clock:()=>performance.now(),closed:()=>closed,read:crop=>scan(source,crop)})
+    const rgb=coneCells?new Uint8Array(side*side*3):null
+    let output
+    try{
+      const result=await scan(source,undefined,rgb)
+      if(closed)return []
+      output=await refine({...(prepare?result:{full:result}),photo,focus,first,started,rgb,
+        clock:()=>performance.now(),closed:()=>closed,read:crop=>scan(source,crop)})
+    }finally{
+      rgb?.fill(0)
+    }
+    const {items,info}=output
     if(closed)return []
     // If only one side was scanned, start with the other side next time.
     if(!prepare && !photo && info?.scanned===1)first=1-first

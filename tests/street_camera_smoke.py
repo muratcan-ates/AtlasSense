@@ -46,9 +46,11 @@ STREET = """
 probe.imports++
 async function open(mode){
   probe.opened.push(mode)
-  const selective=['adaptive','street13','street14'].includes(mode)
+  const selective=['adaptive','street13','street14','street15','strict15'].includes(mode)
   return {
-    name:mode==='street14'?'AtlasSense Mobil 0.14':mode==='street13'?'AtlasSense Mobil 0.13':
+    name:mode==='strict15'?'AtlasSense Mobil 0.15 Sıkı':
+      mode==='street15'?'AtlasSense Mobil 0.15':
+      mode==='street14'?'AtlasSense Mobil 0.14':mode==='street13'?'AtlasSense Mobil 0.13':
       mode==='adaptive'?'AtlasSense Mobil 0.12':mode==='cones'?'AtlasSense Mobil 0.11':
       mode==='mobile'?'AtlasSense Mobil':'AtlasSense',
     dispose(){probe.closed++},
@@ -268,7 +270,7 @@ def freeze_mobile(page, model):
     expect(confirm).not_to_be_checked()
     page.check('#streetLive')
     expect(confirm).to_be_enabled()
-    selective = model in ('adaptive', 'street13', 'street14')
+    selective = model in ('adaptive', 'street13', 'street14', 'street15', 'strict15')
     zoom = model == 'cones' or selective
     if zoom:
         confirm.check()
@@ -280,7 +282,8 @@ def freeze_mobile(page, model):
     assert not page.evaluate('probe.mode.photo')
     assert page.evaluate('probe.mode.focus') == zoom
     if selective:
-        version = {'adaptive': '0.12', 'street13': '0.13', 'street14': '0.14'}[model]
+        version = {'adaptive': '0.12', 'street13': '0.13', 'street14': '0.14', 'street15': '0.15',
+                   'strict15': '0.15 Sıkı'}[model]
         expect(page.locator('#scanTiming')).to_contain_text('AtlasSense Mobil '+version)
     if zoom:
         expect(confirm).to_be_disabled()
@@ -339,7 +342,9 @@ def check(page):
                           "export const loadConeDetector=()=>open('cones');"
                           "export const loadAdaptiveDetector=()=>open('adaptive');"
                           "export const loadStreet13Detector=()=>open('street13');"
-                          "export const loadStreet14Detector=()=>open('street14')")]:
+                          "export const loadStreet14Detector=()=>open('street14');"
+                          "export const loadStreet15Detector=()=>open('street15');"
+                          "export const loadStrict15Detector=()=>open('strict15')")]:
         page.route('http://localhost/' + path, javascript(module))
     page.add_init_script(CAMERA)
     page.add_init_script(XR_DEVICE)
@@ -350,11 +355,11 @@ def check(page):
     photo(page)
     xr(page, 'detail')
     assert page.evaluate('probe.opened') == ['mobile', 'detail', 'detail', 'mobile', 'detail']
-    for mode in ('mobile', 'compact', 'cones', 'adaptive', 'street13', 'street14'):
+    for mode in ('mobile', 'compact', 'cones', 'adaptive', 'street13', 'street14', 'street15', 'strict15'):
         page.reload()
         xr(page, mode)
         assert page.evaluate('probe.opened') == [mode]
-    for mode in ('compact', 'cones', 'adaptive', 'street13', 'street14'):
+    for mode in ('compact', 'cones', 'adaptive', 'street13', 'street14', 'street15', 'strict15'):
         page.reload()
         freeze_mobile(page, mode)
 

@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.14.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.15.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -26,9 +26,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 **Kamera izni vermeden denemek için** Kamera ve fotoğraf bölümünde **Türkçe tabelalı örneği aç** düğmesine basın. **Deneysel sokak modelini de kullan** kutusunu işaretleyin ve **Modeli yükle ve analiz et** ile devam edin. Görüntüde soldaki iki mavi koniyi ve arkadaki iki tabelayı arayın. Sağdaki turuncu dikme koni sayılmıyor. Bu yapay sahne eğitimden ayrıldı. Uygulama yalnızca pikselleri yükler ve tahminleri cihazda hesaplar.
 
-**Yedi sokak modeli seçeneği var.** Sokak modeli başlangıçta kapalıdır. Açıldığında **v0.7 Ayrıntılı** seçilidir. Tek tarama için **Mobil 0.9** (384 piksel) veya **Mobil 0.10** (256 piksel) seçin. **Mobil 0.11** küçük koniler için iki alanı tarayabilir. **Mobil 0.12 · Seçici tarama** koni sinyaline göre en fazla bir alan seçer. 0.11 ve 0.12, 0.9 ağırlıklarını paylaşır. **Mobil 0.13 · Sokak** farklı ağırlıklarla en fazla bir ek bölge tarar. **Mobil 0.14 · Filtreli sokak** aynı ağırlıkları kullanır ve bazı kutuları eler. Canlı kamerayı durdurup fotoğraf incelemesine geçerseniz model seçiminiz korunur. Unity paketi 0.5.0 sürümündedir.
+**Dokuz sokak modeli seçeneği var.** Sokak modeli başlangıçta kapalıdır. Açıldığında **v0.7 Ayrıntılı** seçilidir. Tek tarama için **Mobil 0.9** (384 piksel) veya **Mobil 0.10** (256 piksel) seçin. **Mobil 0.11** küçük koniler için iki alanı tarayabilir. **Mobil 0.12 · Seçici tarama** koni sinyaline göre en fazla bir alan seçer. 0.11 ve 0.12, 0.9 ağırlıklarını paylaşır. **Mobil 0.13 · Sokak** farklı ağırlıklarla en fazla bir ek bölge tarar. **Mobil 0.14 · Filtreli sokak** aynı ağırlıkları kullanır ve bazı kutuları eler. **Mobil 0.15 · Küçük koni** ve **Mobil 0.15 · Sıkı koni** aynı küçük sinir ağını iki farklı kabul kuralıyla kullanır. Canlı kamerayı durdurup fotoğraf incelemesine geçerseniz model seçiminiz korunur. Unity paketi 0.5.0 sürümündedir.
 
-**Telefonda hız ölçümü** için **Canlı tanıma → Kamerasız hız testi** altında bir model seçip **Mobil modeli bu cihazda ölç** düğmesine basın. En az iki seçenek denediğinizde her modelin ortanca süresini, son denemede bulduğu nesne sayısını, yanlış işaretlerini ve kaçırdıklarını birlikte görebilirsiniz. Mobil 0.11 testte iki bölgeyi de büyütür. Mobil 0.12, 0.13 ve 0.14 denemelerin kaçında ek bölge tarandığını gösterir. Kamera açılmaz. Aynı örnek görüntü bir ısınmanın ardından 10 kez işlenir. Ortanca ve en uzun süre gösterilir. Bu ölçümde temel tanıma, derinlik veya AR çalışmaz. İlk yükleme için internet gerekir.
+**Telefonda hız ölçümü** için **Canlı tanıma → Kamerasız hız testi** altında bir model seçip **Mobil modeli bu cihazda ölç** düğmesine basın. En az iki seçenek denediğinizde her modelin ortanca süresini, son denemede bulduğu nesne sayısını, yanlış işaretlerini ve kaçırdıklarını birlikte görebilirsiniz. Mobil 0.11 testte iki bölgeyi de büyütür. Mobil 0.12–0.15 denemelerin kaçında ek bölge tarandığını gösterir. Kamera açılmaz. Aynı örnek görüntü bir ısınmanın ardından 10 kez işlenir. Ortanca ve en uzun süre gösterilir. Bu ölçümde temel tanıma, derinlik veya AR çalışmaz. İlk yükleme için internet gerekir.
 
 Üç ayrı mobil modelin her biri için ONNX verisi yaklaşık 0,70 MB, Base64 içeren modül 0,93 MB, WebAssembly çalışma dosyaları toplam yaklaşık 12 MB tutar. Ayrıntılı, yaklaşık 25 MB ek model ve gerekirse kendi çalışma dosyalarını indirir. Bunlar sıkıştırma ve tarayıcı önbelleği öncesi değerlerdir. Seçilen sokak modeli açılamazsa yalnızca temel tanıma devam eder. Uygulama diğer sokak modelini kendiliğinden indirmez.
 
@@ -39,28 +39,24 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 | Mağaza cephesi | Sabit adayı | Vitrin, reklam ve tabela karışabilir. Marka veya işletme adı okunmaz |
 | Bina girişi | Sabit adayı | Kapının açık, ulaşılabilir veya geçişe uygun olduğu belirlenemez |
 
-### Mobil 0.14 ile sokak taraması
+### Mobil 0.15 ile küçük konileri bulma
 
-**Kamera ve fotoğraf** bölümünde bir fotoğraf seçin. **Deneysel sokak modelini de kullan** kutusunu işaretleyip **Mobil 0.14 · Filtreli sokak** ile tarama başlatın. **Yakın tarama bölgeleri** seçilen koni alanını gösterir. Normal kamerada ilk işlem 500 ms’yi aşarsa ek tarama atlanır. AR yalnızca tam kareyi kullanır. Mağaza ve giriş adayları kendiliğinden hafıza sarayına kaydedilmez.
+**Kamera ve fotoğraf** bölümünde bir fotoğraf seçin. **Deneysel sokak modelini de kullan** kutusunu işaretleyin. Daha çok küçük koniyi incelemek için **Mobil 0.15 · Küçük koni**, ek adayları daha seçici kabul etmek için **Mobil 0.15 · Sıkı koni** seçin. **Modeli yükle ve analiz et** ile sonucu açın.
 
-Mobil 0.14, Mobil 0.13’ün 256 × 256 pikselde çalışan ağını kullanır. 952 eğitim fotoğrafından öğrenilen dört küçük filtre bazı işaretleri kaldırır. Katsayı dosyası 974 bayttır. Bu işlem yeni nesne bulamaz. Filtre ayrıca bir sinir ağı çalıştırmaz.
+Yeni ağ 221 fotoğraftan üretilen 13.493 görüntü parçasıyla eğitildi. 31.496 baytlık katsayı dosyası iki seçenek arasında ortak. Ağ, ilk taramadaki küçük koni adaylarını inceler ve kutuların konumunu düzeltir. Sıkı seçenek ek işaretler için hem özgün parçadan hem de yatay çevrilmiş kopyasından destek ister. İki görünüm de aynı kareden gelir. Canlı görüntüde 20 yer dolduğunda ikincil koniler mevcut işaretlerin yerini almaz.
 
-| Masaüstü Chromium · 242 fotoğraf | Mobil 0.13 | Mobil 0.14 |
-| --- | ---: | ---: |
-| 758 etikette doğru tespit | 95 | 79 |
-| Yanlış işaret | 110 | 87 |
-| Kaçan etiket | 663 | 679 |
-| Bulunan küçük koni / 213 | 27 | 20 |
-| Yanlış koni işareti | 33 | 23 |
-| Bulunan çöp kutusu / 88 | 6 | 5 |
-| Bulunan mağaza bölgesi / 318 | 33 | 26 |
-| Bulunan giriş / 127 | 25 | 24 |
-| Ortanca tarama süresi | 100 ms | 94,5 ms |
-| Sürenin 90. yüzdeliği | 183,3 ms | 211,3 ms |
+| Masaüstü Chromium · 242 fotoğraf | Küçük koni / 213 | Doğru koni / 225 | Yanlış koni | Tüm doğru / 758 | Tüm yanlış |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobil 0.13 | 27 | 31 | 33 | 95 | 110 |
+| Mobil 0.14 | 20 | 24 | 23 | 79 | 87 |
+| Mobil 0.15 | 35 | 40 | 25 | 95 | 89 |
+| Mobil 0.15 Sıkı | 28 | 33 | 22 | 88 | 86 |
 
-**23 yanlış işaretle birlikte 16 doğru tespit de elendi.** Bu nedenle filtre isteğe bağlıdır. 221 ölçüm çiftinin 105’inde 0.14 daha hızlıydı. Telefon, kamera veya AR üzerinde hız artışı doğrulanmadı. [Model kartında](ml/README.md) ayrıntılı sonuçlar ve [önceki kartta](ml/v0.13.md) 0.12 karşılaştırması var.
+**İki seçenek de bu fotoğraflarda 0.14’ün bulduğu 79 etiketin tamamını korudu.** Standart ayarda küçük konilerin %16,4’ü, sıkı ayarda %13,1’i bulundu. Aynı karede en çok bir ek bölge tarandı. Ortanca süre standart karşılaştırmada 31,1 ms’den 41,6 ms’ye, ayrı sıkı karşılaştırmada 46,0 ms’den 64,4 ms’ye çıktı. Telefonda hız ölçülmedi.
 
-**Türkiye fotoğrafları** · [13 yeni fotoğrafta](ml/turkiye14.md) iki sürüm de 42 mağaza bölgesinin 5’ini, 13 girişin 3’ünü buldu. Yanlış işaret sayısı 7’den 5’e düştü. Yeni fotoğraflar yalnızca test için kullanıldı. Koni ve çöp kutusu bu grupta değerlendirilmedi.
+Sıkı seçenek ana testin ilk sonuçlarını gördükten sonra eklendi. [Daha önce kullanılmamış 14 fotoğrafta](ml/traffic15.md) küçük koni sayısı 11’den standart ayarda 16’ya, sıkı ayarda 13’e çıktı. İki ayar da önceki 17 doğru koniyi korudu, yanlış sayısı 8’den 9’a çıktı. Yanlış işaretlerde tutarlı bir azalma gösterilemedi. Yapay hareket deneyinde iki ayar da daha önce görülen bir koniyi kaybetti.
+
+[Model kartı](ml/README.md) eğitim, küçük koni tanımı, yeniden üretim ve sınırları açıklar. [Mobil 0.14 sonuçları](ml/v0.14.md) ve [0.13 karşılaştırması](ml/v0.13.md) ayrı tutulur. Türkiye’den 32 test fotoğrafında yalnızca mağaza ve girişler değerlendirildi.
 
 **İkinci kareyi bekleme** düşük skorlu bazı küçük koni ve çöp kutusu işaretleri için isteğe bağlıdır. Bu ayar başlangıçta kapalıdır. [Hareket deneyi](ml/README.md#hareket-deneyi) aynı nesneyi ardışık karelerde doğrulamanın etkisini ölçer.
 
@@ -69,7 +65,7 @@ Mobil 0.14, Mobil 0.13’ün 256 × 256 pikselde çalışan ağını kullanır. 
 1. **Kamera ve fotoğraf** bölümünden kendi dosyanı seç ve **Fotoğrafı etiketle** bölümünü aç. Elle etiketleme için model gerekmez.
 2. Fotoğrafta nesnenin karşılıklı iki köşesine dokun veya yüzdeleri yaz. Türünü seçip kutuyu kaydet. Modeli önceden çalıştırdıysan önerileri onaylayabilir, düzeltebilir veya silebilirsin.
 3. Yalnızca tamamını kontrol ettiğin türleri işaretle. Boş bıraktığın türler değerlendirme dışı kalır. İşaretlediğin türün kutusu yoksa o türün fotoğrafta bulunmadığını belirtmiş olursun.
-4. **Karşılaştırılacak modeller** listesinden **Mobil 0.14 ve Mobil 0.13** çiftini seçip **İki mobil modeli karşılaştır** düğmesine bas. Mobil 0.9 ile karşılaştırma seçenekleri de var. İlk kullanımda çalışma dosyaları indirilir.
+4. **Karşılaştırılacak modeller** listesinden **Mobil 0.15 ve Mobil 0.14** çiftini seçip **İki mobil modeli karşılaştır** düğmesine bas. Mobil 0.9 ile karşılaştırma seçenekleri de var. İlk kullanımda çalışma dosyaları indirilir.
 5. Tablonun üstündeki metin, ortak bulunan, yalnızca bir modelin bulduğu ve ikisinin de kaçırdığı kutuları sayar. Tablonun altından modeli ve kutuyu seç. Doğru tespitte düz, yanlış işarette kesik, kaçan nesnede noktalı çizgi göreceksin. **Seçili kutuyu büyüt** küçük nesneleri yakından gösterir. Kenar yüzdeleri tam fotoğrafa göredir. İnceleme sırasında model yeniden çalışmaz ve sonuçlar haritaya eklenmez.
 6. İstersen **Etiketleri indir (JSON)** ile yalnız etiketleri kaydet. Uygulama fotoğrafı yüklemez ve eğitim başlatmaz. Görüntüyü değiştirince düzenlemeler silinir.
 
@@ -225,7 +221,7 @@ python3 scripts/build_demo.py dist/AtlasSense.html
 
 ## Lisans ve üçüncü taraf bileşenleri
 
-AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. AtlasSense tarafından eğitilmiş [temel](demo/street-weights.mjs), [ayrıntılı](demo/detail-weights.mjs), [mobil](demo/mobile-weights.mjs), [Mobil 0.10](demo/compact-weights.mjs), [Mobil 0.13](demo/street13-weights.mjs) algılama katmanları ve [Mobil 0.14 filtre katsayıları](demo/street14-filter.mjs) ayrı olarak [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda [model kartı ve atıfları](ml/README.md) koruyun. Harici model ve araçların kendi lisansları vardır. Mobil modül, TorchVision MobileNetV3 Small modelinin dönüştürülmüş ilk 10 bloğunu içerir. Eğitim fotoğrafları depoda tutulmaz. [Yeni Türkiye test fotoğraflarının atıfları](ml/turkiye14.md) ayrı listelenir.
+AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. AtlasSense tarafından eğitilmiş [temel](demo/street-weights.mjs), [ayrıntılı](demo/detail-weights.mjs), [mobil](demo/mobile-weights.mjs), [Mobil 0.10](demo/compact-weights.mjs), [Mobil 0.13](demo/street13-weights.mjs) algılama katmanları, [Mobil 0.14 filtre katsayıları](demo/street14-filter.mjs) ve [Mobil 0.15 koni ağı](demo/cone15-weights.mjs) ayrı olarak [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda [model kartı ve atıfları](ml/README.md) koruyun. Harici model ve araçların kendi lisansları vardır. Mobil modül, TorchVision MobileNetV3 Small modelinin dönüştürülmüş ilk 10 bloğunu içerir. Eğitim fotoğrafları depoda tutulmaz. [Türkiye](ml/turkiye14.md) ve [koni](ml/traffic15.md) test fotoğraflarının atıfları ayrı listelenir.
 
 - [TorchVision MobileNetV3 Small](https://download.pytorch.org/models/mobilenet_v3_small-047dcff4.pth), [TorchVision lisansı](ml/torchvision-LICENSE) ve [ONNX Runtime Web 1.23.2](https://www.npmjs.com/package/onnxruntime-web/v/1.23.2)
 - [MediaPipe Tasks Vision 0.10.35](https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs) ve [nesne algılama kılavuzu](https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector/web_js)

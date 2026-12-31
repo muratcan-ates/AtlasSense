@@ -46,11 +46,31 @@ python ml/field_eval.py ml/work/field/data.jsonl --street14
 
 Her fotoğrafta tam kare ve varsa ek koni bölgesi birer kez taranır. `street13` ilk tahminleri, `street14` aynı tahminlerden filtrenin koruduklarını puanlar. Yanlış işaretlerin yanı sıra kaçan nesne sayısına da bak. Filtre bazı doğru tespitleri de eleyebilir.
 
+### Mobil 0.14 ve 0.15 ile küçük konileri karşılaştır
+
+```bash
+python ml/field_eval.py ml/work/field/data.jsonl --street15
+```
+
+Bu seçenek, hazırladığın aynı fotoğraflarda Mobil 0.14 ile 0.15’i karşılaştırır. İki sürüm ilk taramayı paylaşır. Küçük konileri denetleyen bileşen, komut boyunca yalnızca bir kez yüklenir.
+
+1. `paired → traffic cone → small` altında `street15_only` yeni bulunan, `street14_only` kaybedilen küçük konileri sayar. Örneğin ikisi de 2 ise toplam doğru sayısı sabit kaldığı halde daha önce bulunan iki koni kaçmıştır.
+2. Her incelenen türün `all` bölümünde `street14_only` sıfırsa 0.14’ün bu fotoğraflarda bulduğu bütün etiketler korunmuştur.
+3. `street14 → traffic cone → fp` ile `street15 → traffic cone → fp` değerlerini karşılaştır. Koni bulunmadığını denetlediğin fotoğrafları da dahil et. Diğer türlerdeki yanlış işaretleri ayrıca kontrol et.
+
+### Mobil 0.15’in daha sıkı filtresini dene
+
+```bash
+python ml/field_eval.py ml/work/field/data.jsonl --strict15
+```
+
+Bu karşılaştırmada `street14` referans sürümü, `strict15` ise Mobil 0.15’in daha sıkı ayarını gösterir. Küçük konilerde `strict15_only` yeni bulunan, `street14_only` kaybedilen etiketleri sayar. Yanlış işaret sayısının nasıl değiştiğini görmek için iki sürümün `fp` alanlarına bak. Her komutta `--street14`, `--street15` ve `--strict15` seçeneklerinden en fazla birini kullan.
+
 ## 3. Kayıtları yönet
 
 `ml/work/` Git tarafından varsayılan olarak yok sayılır. Bu ayar dosyaları şifrelemez ve bulut yedeklemelerini engellemez. Özgün fotoğraflar, indirilen etiketler ve giriş listesi de yerel diskte kalır. Bu dosyaları açık depoya gönderme. İhtiyaç bittiğinde özgün ve hazırlanmış kopyaları, indirmeleri ve varsa yedekleri kendi saklama planına göre kaldır.
 
-Çıktıda `adaptive` Mobil 0.12’yi, `street13` Mobil 0.13’ü, `street14` Mobil 0.14’ü gösterir. Yalnızca seçilen çift raporlanır. Model başına `tp` doğru işaretleri, `fp` yanlış işaretleri, `fn` kaçan etiketleri sayar. `reviewed_frames` her türün kaç fotoğrafta değerlendirildiğini bildirir. İki kutu aynı türdeyse ve kesişim alanının birleşim alanına oranı en az 0,50 ise bir defa eşleşebilir. Bir sınıfı hiç kontrol etmediysen o sınıf için başarı puanı üretilmez. Python ve tarayıcı görüntüyü farklı ölçekleyebildiğinden sonuçlar bire bir örtüşmeyebilir.
+Çıktıda `adaptive` Mobil 0.12’yi, `street13` Mobil 0.13’ü, `street14` Mobil 0.14’ü ve `street15` Mobil 0.15’i gösterir. Yalnızca seçilen çift raporlanır. Model başına `tp` doğru işaretleri, `fp` yanlış işaretleri, `fn` kaçan etiketleri sayar. `reviewed_frames` her türün kaç fotoğrafta değerlendirildiğini bildirir. İki kutu aynı türdeyse ve kesişim alanının birleşim alanına oranı en az 0,50 ise bir defa eşleşebilir. Bir sınıfı hiç kontrol etmediysen o sınıf için başarı puanı üretilmez. Python ve tarayıcı görüntüyü farklı ölçekleyebildiğinden sonuçlar bire bir örtüşmeyebilir.
 
 ## İki model aynı koniyi mi buldu?
 
@@ -61,7 +81,9 @@ Her fotoğrafta tam kare ve varsa ek koni bölgesi birer kez taranır. `street13
 | `both` | İki modelin de bulduğu etiket |
 | `adaptive_only` | Varsayılan karşılaştırmada yalnız Mobil 0.12’nin bulduğu etiket |
 | `street13_only` | Yalnız Mobil 0.13’ün bulduğu etiket |
-| `street14_only` | `--street14` ile yalnız Mobil 0.14’ün eşleştiği etiket |
+| `street14_only` | Seçilen çiftte yalnız Mobil 0.14’ün bulduğu etiket |
+| `street15_only` | `--street15` ile yalnız Mobil 0.15’in bulduğu etiket |
+| `strict15_only` | `--strict15` ile yalnız Mobil 0.15’in sıkı ayarının bulduğu etiket |
 | `missed_both` | İki modelin de kaçırdığı etiket |
 
 Örneğin iki koniden birini yalnız 0.12, diğerini yalnız 0.13 bulduysa iki model de bir doğru tespit yapar. Ortak bulunan koni sayısı ise sıfırdır. Yanlış işaretler bir etikete karşılık gelmediğinden ayrıca `fp` alanında tutulur.

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {compareReviewed} from './sample-check.mjs'
-import {comparisonSummary,inspectRegion,photoComparison,photoProfiles,positionText} from './photo-compare.mjs'
+import {comparisonSummary,smallConeSummary,inspectRegion,photoComparison,photoProfiles,positionText} from './photo-compare.mjs'
 
 const cone={label:'traffic cone',box:[.2,.3,.1,.2]}
 const data={reviewed:['traffic cone','storefront'],boxes:[cone]}
@@ -37,6 +37,29 @@ test('equal hit counts reveal different cones without counting unreviewed object
     'Seçilen türlerdeki 4 etiketten 1 tanesini iki model de buldu, 1 tanesini ikisi de kaçırdı. '+
     '1 etiketi yalnızca Mobil 0.13, 1 etiketi yalnızca Mobil 0.12 buldu. '+
     'Mobil 0.13 ile 1, Mobil 0.12 ile 0 yanlış işaret oluştu.')
+})
+
+test('reviewed small cone identities are compared even when total hits are equal',()=>{
+  const at=(x,w,h)=>({...detected,box:[x,.25,w,h]})
+  const boxes=[sign,at(.10,.04,.13),at(.30,.14,.07),at(.51,.06,.07),at(.72,.08,.08),at(.90,.03,.06)]
+  const labels={reviewed:['traffic cone'],boxes}
+  const a=compareReviewed([boxes[1],boxes[2],at(.72,.06,.08)],labels)
+  const b=compareReviewed([boxes[2],boxes[3],boxes[4]],labels)
+  assert.deepEqual(a.smallCones,[1,2,3,5])
+  assert.deepEqual(b.smallCones,a.smallCones)
+  assert.equal(a.tp,b.tp)
+  const text=smallConeSummary([a,b],['Mobil 0.15','Mobil 0.14'])
+  assert.match(text,/4 küçük koni işaretledin. 1 tanesini iki model de buldu, 1 tanesini ikisi de kaçırdı/)
+  assert.match(text,/1 tanesini yalnızca Mobil 0.15, 1 tanesini yalnızca Mobil 0.14 buldu/)
+})
+
+test('a predicted small box cannot create a small-cone label or score an unreviewed cone',()=>{
+  const tiny={...detected,box:[.2,.3,.07,.2]}
+  for(const labels of [data,{reviewed:['storefront'],boxes:[tiny]},{reviewed:['traffic cone'],boxes:[]}]){
+    const scores=[[tiny],[]].map(items=>compareReviewed(items,labels))
+    assert.deepEqual(scores[0].smallCones,[])
+    assert.equal(smallConeSummary(scores,['A','B']),'')
+  }
 })
 
 test('overlapping boxes of different classes remain distinct across model reports',()=>{
@@ -219,9 +242,13 @@ test('photo magnification keeps the full selected box within the frame, includin
 
 for(const [current,prior,title] of [
   ['street13','adaptive','Mobil 0.13 ve Mobil 0.12'],
-  ['street14','street13','Mobil 0.14 ve Mobil 0.13']
+  ['street14','street13','Mobil 0.14 ve Mobil 0.13'],
+  ['street15','street14','Mobil 0.15 ve Mobil 0.14'],
+  ['street15','street13','Mobil 0.15 ve Mobil 0.13'],
+  ['strict15','street14','Mobil 0.15 Sıkı ve Mobil 0.14'],
+  ['strict15','street15','Mobil 0.15 Sıkı ve Mobil 0.15']
 ]){
-  test(current+' comparison requires both selective scans and releases each graph in order',async()=>{
+  test(current+' vs '+prior+' comparison requires both selective scans and releases each graph in order',async()=>{
     const id=current+'-'+prior,photo={}
     assert.equal(new Map(photoProfiles()).get(id),title)
     for(const failure of [current,prior,null]){
