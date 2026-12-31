@@ -1,5 +1,6 @@
 import {supported} from './depth-grid.mjs'
-import {setLandmarkEligibility} from './motion.mjs'
+import {cameraPoint,screenPoint,setLandmarkEligibility} from './motion.mjs'
+import {overlap} from './street-head.mjs'
 import {classify,fromDetection} from './space.mjs'
 
 const duration=[2000,8000,30000]
@@ -25,8 +26,8 @@ export function semanticLayer(label){
   return classify(normalized(label),false,true)
 }
 
-// A hint only schedules depth reads. It cannot become a detection or
-// contribute an old depth, label or camera pose to a subsequent capture.
+// A hint only schedules depth reads. Even when it predicts the right tile,
+// no old position, depth or label can turn into an observation.
 export function depthHints(snapshot,points){
   const grid=snapshots.get(snapshot)
   if(!grid)return null
@@ -39,8 +40,26 @@ export function depthHints(snapshot,points){
     else if(point.box[2]*grid.width<3 || point.box[3]*grid.height<3)marginal.push(point)
   }
   const rank=(a,b)=>b.score-a.score
-  const centers=missing.sort(rank).concat(marginal.sort(rank)).slice(0,4).map(({u,v})=>[u,v])
-  return centers.length?{time:snapshot.time,centers}:null
+  const selected=missing.sort(rank).concat(marginal.sort(rank)).slice(0,4)
+  if(!selected.length)return null
+  const centers=selected.map(({u,v})=>[u,v])
+  const targets=selected.map(point=>{
+    if(normalized(point.label)!=='traffic cone')return null
+    const xyz=worldPoint(grid,point)
+    if(xyz)return {xyz}
+    // Without depth only compensate for rotation. A direction has no
+    // translation component, even if the next camera position changes.
+    const {m,p}=grid
+    const x=(2*point.u-1+p[8])/p[0],y=(1-2*point.v+p[9])/p[5]
+    return {ray:[0,1,2].map(i=>x*m[i]+y*m[i+4]-m[i+8])}
+  })
+  return {time:snapshot.time,centers,targets}
+}
+
+function tileCenter(center,target,m,p){
+  if(!target)return center
+  const world=target.xyz??target.ray.map((v,i)=>v+m[12+i])
+  return screenPoint(cameraPoint(world,m),p)??center
 }
 
 // Sample only when each cell can address a distinct depth pixel. Accept
@@ -91,7 +110,8 @@ export function snapshotDepth(sample,depthInfo,hints=null){
     if(base.count<7)return null
     const tiles=[]
     if(hints && time>hints.time && time-hints.time<=1000){
-      if(size[0]>48 || size[1]>48)for(const [u,v] of hints.centers.slice(0,4)){
+      if(size[0]>48 || size[1]>48)for(const [i,center] of hints.centers.slice(0,4).entries()){
+        const [u,v]=tileCenter(center,hints.targets?.[i],m,p)
         const w=Math.min(size[0],128),h=Math.min(size[1],128)
         const x=Math.max(0,Math.floor(u*w)-5),y=Math.max(0,Math.floor(v*h)-5)
         tiles.push(readGrid(depthInfo,p,w,h,x,y,Math.min(11,w-x),Math.min(11,h-y)))
@@ -152,7 +172,47 @@ function worldPoint(grid,point){
   return Object.freeze([0,1,2].map(i=>m[12+i]+x*m[i]+y*m[4+i]-z*m[8+i]))
 }
 
-function observations(snapshot,detections){
+// Two detector crops can disagree by more than the generic 10 cm
+// radius. Require image AND world agreement before merging neighbouring
+// cones. Nearly coincident boxes can also sample different depth surfaces.
+function duplicate(a,b,m){
+  if(a.label!==b.label)return false
+  const d=distance(a.xyz,b.xyz)
+  if(d<.1)return true
+  if(a.label!=='traffic cone')return false
+  const iou=overlap(a.box,b.box)
+  return (d<separateRadius && iou>=.25) || (iou>=.7 && sameRay(a.xyz,b.xyz,m))
+}
+
+// Prefer a measurement consistent with an existing anchor over a higher
+// scoring duplicate. Do not feed a discarded box into association or neighbour
+// evidence. Keep the detector's score order for unrelated objects.
+function uniqueMeasurements(result,prior,m){
+  const anchors=prior.filter(t=>t.marker.label==='traffic cone')
+  const owner=new Map()
+  for(const p of result){
+    if(p.label!=='traffic cone')continue
+    const close=anchors.filter(t=>distance(p.xyz,t.marker.xyz)<=recoveryRadius)
+    if(close.length===1)owner.set(p,close[0])
+  }
+  result.sort((a,b)=>Number(owner.has(b))-Number(owner.has(a)) || b.score-a.score)
+  const kept=[]
+  let merged=0
+  for(const [index,p] of result.entries()){
+    // For all other classes keep the original comparison against *every*
+    // higher ranked box, including those already suppressed.
+    const candidates=p.label==='traffic cone'?kept:result.slice(0,index)
+    // Preserve two already-localised cones when their boxes start to overlap.
+    if(candidates.some(q=>duplicate(p,q,m) &&
+      !(owner.has(p)&&owner.has(q)&&owner.get(p)!==owner.get(q)))){
+      if(p.label==='traffic cone')merged++
+    }else kept.push(p)
+  }
+  const points=kept.sort((a,b)=>b.score-a.score).slice(0,capacity)
+  return {points,merged}
+}
+
+function observations(snapshot,detections,prior){
   const result=[]
   const grid=snapshots.get(snapshot)
   for(const det of detections.slice(0,100)){
@@ -162,11 +222,16 @@ function observations(snapshot,detections){
     const point=fromDetection({label,score:det.score,box:det.box,depth:null},'xr',0,1)
     if(!point || typeof point.name!=='string')continue
     const xyz=worldPoint(grid,point)
-    if(xyz)result.push({xyz,label,name:point.name,score:point.score,box:point.box,layer:semanticLayer(label)})
+    if(!xyz)continue
+    const item={xyz,label,name:point.name,score:point.score,box:point.box,layer:semanticLayer(label)}
+    if(label==='traffic cone'){
+      const z=-cameraPoint(xyz,grid.m)[2]
+      // Approximate transverse dimensions. Never used to estimate depth.
+      item.size=[2*point.box[2]*z/grid.p[0],2*point.box[3]*z/grid.p[5]]
+    }
+    result.push(item)
   }
-  result.sort((a,b)=>b.score-a.score)
-  return result.filter((a,i)=>!result.slice(0,i).some(b=>
-    a.label===b.label && distance(a.xyz,b.xyz)<.1)).slice(0,capacity)
+  return uniqueMeasurements(result,prior,grid.m)
 }
 
 // Match by class and proximity in the local world, never array index. A match
@@ -229,10 +294,47 @@ function robustAnchor(samples,anchor){
 
 // A sudden range jump can exceed the association gate and produce a phantom
 // second object. Only delay a new detection if an unmatched recent track of
-// that class lies on nearly the same camera ray. Never merge across the gate.
+// that class lies on nearly the same camera ray. Cones have an additional
+// test for sustained changes in apparent size below.
 function sameRay(a,b,m){
   const u=a.map((x,i)=>x-m[12+i]),v=b.map((x,i)=>x-m[12+i])
   return u.reduce((s,x,i)=>s+x*v[i],0)>Math.cos(4*Math.PI/180)*Math.hypot(...u)*Math.hypot(...v)
+}
+
+// A repeated depth behind a cone need not be another object. For a large
+// displacement on the same ray, require a unique match, a plausible change
+// in apparent scale and two fresh measurements. Compare the physical size
+// proxies with the old one projected from the CURRENT camera. A change in
+// phone distance or focal length alone must not count as a relocation.
+function scaledReturn(point,track,m){
+  const oldZ=-cameraPoint(track.marker.xyz,m)[2],z=-cameraPoint(point.xyz,m)[2]
+  if(!track.settled || oldZ<=0 || Math.max(oldZ,z)<1.18*Math.min(oldZ,z) ||
+     distance(point.xyz,track.marker.xyz)>1.5)return false
+  return point.size.every((n,i)=>{
+    const prev=track.size[i]
+    if(Math.max(n,prev)>1.15*Math.min(n,prev))return false
+    const scale=(n/z)/(prev/oldZ)
+    return z>oldZ?scale<.92:scale>1.08
+  })
+}
+
+// Only unmatched cones participate. Null means ambiguous. No two candidates
+// can claim the same slot, including when one is too large to be plausible.
+function rangeReturns(points,prior,matches,m){
+  const owners=new Map(),claims=new Map()
+  const unmatched=prior.filter(t=>t.marker.label==='traffic cone' && !matches.includes(t))
+  if(!unmatched.length)return owners
+  for(const [i,p] of points.entries()){
+    if(matches[i]!==undefined || p.label!=='traffic cone' || p.newNeighbor)continue
+    const rays=unmatched.filter(t=>sameRay(t.marker.xyz,p.xyz,m))
+    if(!rays.length)continue
+    for(const t of rays)claims.set(t,(claims.get(t)??0)+1)
+    owners.set(i,rays.length===1?rays[0]:null)
+  }
+  for(const [i,t] of owners){
+    if(t && (claims.get(t)>1 || !scaledReturn(points[i],t,m)))owners.set(i,null)
+  }
+  return owners
 }
 
 function disjoint([x,y,w,h],[a,b,c,d]){
@@ -240,7 +342,8 @@ function disjoint([x,y,w,h],[a,b,c,d]){
 }
 
 // Two objects of one class may be closer than the ordinary association
-// radius. Require two consecutive, separately measured pairs before allowing
+// radius. For cones the outer edges of the boxes may just overlap.
+// Require two consecutive, separately measured pairs before allowing
 // a new display slot. A prediction alone cannot draw or rearm a landmark.
 function separateNeighbors(points,matches,conflicts,previous,time,m){
   const pending=[]
@@ -253,7 +356,8 @@ function separateNeighbors(points,matches,conflicts,previous,time,m){
        distance(points[owner].xyz,track.observed)>repeatRadius ||
        distance(p.xyz,prior.xyz)<=repeatRadius)continue
     if(points.some(q=>q!==p && q.label===p.label &&
-       (!disjoint(p.box,q.box) || distance(p.xyz,q.xyz)<separateRadius ||
+       ((p.label==='traffic cone'?overlap(p.box,q.box)>.12:!disjoint(p.box,q.box)) ||
+        distance(p.xyz,q.xyz)<separateRadius ||
         sameRay(p.xyz,q.xyz,m))))continue
     const evidence=checks[i]
     // A recycled slot cannot qualify. Evidence is valid only on the very
@@ -267,6 +371,17 @@ function separateNeighbors(points,matches,conflicts,previous,time,m){
     }
   }
   return pending
+}
+
+function recoverable(point,previous,time){
+  const recent=time-previous.steadyAt<=repeatWindow
+  const cone=point.label==='traffic cone' && previous.settled
+  if(!recent && !cone)return false
+  // A recently settled cone can keep its actual measured anchor across
+  // one noisy return. Long gaps use the smaller 10 cm recovery radius.
+  const limit=cone && recent?repeatRadius:recoveryRadius
+  return distance(point.xyz,previous.marker.xyz)<=limit &&
+    distance(point.xyz,previous.observed)<=limit
 }
 
 function observe(point,previous,number,time,relocation=false){
@@ -293,9 +408,7 @@ function observe(point,previous,number,time,relocation=false){
     if(consistent)samples=previous.samples.filter(s=>time-s.time<=repeatWindow).slice(-4)
     samples.push({xyz,time})
     if(consistent)xyz=robustAnchor(samples,prior.xyz)
-    else if(!shop && prior && !prior.current && time-previous.steadyAt<=repeatWindow &&
-            distance(observed,prior.xyz)<=recoveryRadius &&
-            distance(observed,previous.observed)<=recoveryRadius){
+    else if(!shop && prior && !prior.current && recoverable(point,previous,time)){
       // A brief dropout need not move the display pin. Start a fresh sample
       // history and a fresh button identity. Confirmation still needs another
       // consecutive raw measurement, never this old display position alone.
@@ -314,7 +427,7 @@ function observe(point,previous,number,time,relocation=false){
   // another consistent update before it can persist through a miss. Shops
   // already require an extra capture in the storefront gate.
   const provisional=Boolean((point.newNeighbor||previous?.provisional) && !shop && !consistent)
-  return {marker,origin,since,moving,observed,samples,settled,steadyAt,provisional}
+  return {marker,origin,since,moving,observed,samples,settled,steadyAt,provisional,size:point.size}
 }
 
 // A missed detection keeps spatial memory, never confirmation evidence.
@@ -328,6 +441,7 @@ export class SemanticMap{
   #tracks=[]
   #shops=[]
   #pending=0
+  #merged=0
   #jumps=[]
   #neighbors=[]
   #clock=-Infinity
@@ -344,8 +458,11 @@ export class SemanticMap{
     this.#neighbors=[]
     this.#shops=[]
     this.#pending=0
+    this.#merged=0
     this.#clock=this.#last=-Infinity
   }
+
+  get mergedCones(){return this.#merged}
 
   get pendingStorefronts(){return this.#pending}
 
@@ -357,6 +474,7 @@ export class SemanticMap{
     // A camera miss has a capture timestamp even without a depth snapshot.
     // Refuse late callbacks from that capture or any earlier one.
     if(validTime(time))this.#last=Math.max(this.#last,time)
+    this.#merged=0
     const changed=this.#shops.length || this.#jumps.length || this.#neighbors.length ||
       this.#tracks.some(t=>t.marker.current && t.marker.layer)
     if(!changed)return false
@@ -400,31 +518,42 @@ export class SemanticMap{
       return []
     }
     const {time}=snapshot
-    const points=this.#verified(observations(snapshot,detections),time)
+    const prior=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
+    const measurements=observations(snapshot,detections,prior)
+    this.#merged=measurements.merged
+    const points=this.#verified(measurements.points,time)
     const jumps=time-this.#last<=repeatWindow?this.#jumps:[]
     this.#last=time
     this.#revoke()
     this.#jumps=[]
-    const prior=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
     const conflicts=new Map()
     const matches=associate(points,prior,time,conflicts)
-    this.#neighbors=separateNeighbors(points,matches,conflicts,this.#neighbors,time,snapshots.get(snapshot).m)
-    const checks=associate(points,jumps,time)
+    const {m}=snapshots.get(snapshot)
+    this.#neighbors=separateNeighbors(points,matches,conflicts,this.#neighbors,time,m)
+    const returns=rangeReturns(points,prior,matches,m)
+    const checks=associate(points,jumps.filter(p=>!p.ambiguous),time)
     const updates=[],fresh=[],refreshed=new Set()
     for(const [i,point] of points.entries()){
-      const track=matches[i]
+      const track=returns.get(i)??matches[i]
       if(track===null)continue
+      if(returns.get(i)===null){
+        // Pending only. This conflicting depth cannot prove a later move,
+        // refresh the last sighting or extend the original marker's lifetime.
+        this.#jumps.push({ambiguous:true})
+        continue
+      }
       // Shop updates already require consecutive measurements in #verified.
       let relocated=false
       if(stabilize(point) && point.label!=='storefront'){
         const suspect=track?track.settled && distance(point.xyz,track.marker.xyz)>repeatRadius:
-          prior.some(t=>t.settled && t.marker.label===point.label && time-t.marker.seen<=repeatWindow &&
-            !matches.includes(t) && sameRay(t.marker.xyz,point.xyz,snapshots.get(snapshot).m))
+          point.label!=='traffic cone' && prior.some(t=>t.settled && t.marker.label===point.label &&
+            time-t.marker.seen<=repeatWindow && !matches.includes(t) && sameRay(t.marker.xyz,point.xyz,m))
         if(suspect){
           const evidence=checks[i]
-          if(!evidence || evidence.anchor!==track?.marker.xyz ||
+          const ranged=returns.has(i)
+          if(!evidence || evidence.ranged!==ranged || evidence.anchor!==track?.marker.xyz ||
              distance(evidence.marker.xyz,point.xyz)>repeatRadius){
-            this.#jumps.push({anchor:track?.marker.xyz,marker:{label:point.label,xyz:point.xyz,seen:time}})
+            this.#jumps.push({ranged,anchor:track?.marker.xyz,marker:{label:point.label,xyz:point.xyz,seen:time}})
             continue
           }
           relocated=!!track

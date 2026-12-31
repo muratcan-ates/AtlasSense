@@ -1,4 +1,4 @@
-import {MotionMap,labels,measure,testCamera} from './motion.mjs'
+import {MotionMap,labels,measure,overlayPins,testCamera} from './motion.mjs'
 import {drawRadar,drawView,street} from './motion-view.mjs'
 import {DepthGrid} from './depth-grid.mjs'
 import {autoMapping,layerNames} from './live-pipeline.mjs'
@@ -126,8 +126,7 @@ export function motionUI(saveStop){
     const stale=lastFrame!==undefined && performance.now()-lastFrame>200
     const pose=stale?null:map.pose,manual=stale?[]:map.pins
     const estimated=auto && pose?auto.visible(sampleTime()):[]
-    const pins=manual.concat(estimated.filter(p=>!p.candidate || !manual.some(q=>
-      q.layer===2 && p.name===q.name && Math.hypot(...q.xyz.map((n,i)=>n-p.xyz[i]))<.4)))
+    const pins=overlayPins(manual,estimated)
     const target=pose?map.target:null
     const depthPoints=pose?Array.from(grid.surface(map.time)):[]
     const surface=!pose?[]:depthPoints.length?depthPoints:Array.from(map.surface())

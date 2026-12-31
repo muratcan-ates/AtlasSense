@@ -230,6 +230,31 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 #pairSteps p{margin:0}
 #pairSteps .row{margin:12px 0}
 #pairStatus{color:#c3f4df;font-weight:600}
+#coneLabChoice{margin:0 0 12px;padding:9px 12px;min-height:46px;flex-wrap:nowrap;cursor:pointer;font-weight:600;border:1px solid #55746e;border-radius:12px}
+#coneLabChoice input{flex:none}
+#coneLabChoice span{overflow-wrap:anywhere}
+#coneLabChoice:has(:checked){background:#183531;color:var(--mint);border-color:var(--mint)}
+#coneLabPanel{margin-top:8px}
+@media(max-width:370px){
+  #pairSteps .row.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pairSteps .row.controls button{height:100%;padding:7px 3px;font-size:.93rem}
+  #coneLabChoice{padding-inline:8px;gap:8px;font-size:.93rem}
+}
+#coneLabChart{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;padding:4px 12px 4px 10px;border-radius:12px;background:var(--bg);margin:12px 0;font-size:.93rem;font-weight:600}
+#coneLabChart div{position:relative;height:46px}
+#coneLabChart div:before,#coneLabChart div:after{content:"";position:absolute}
+#coneLabChart div:before{inset:0 0 0 50%;border-left:1px dashed var(--mute)}
+#coneLabChart div:after{inset:50% 0 0;border-top:1px solid #55746e}
+#coneLabChart div span{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:1}
+#coneLabBoxes span{width:11px;height:11px;border-radius:50%;background:var(--blue)}
+#coneLabMarkers span{display:grid;place-items:center;width:32px;height:32px;color:var(--bg);background:var(--gold);border-radius:9px;font-weight:750}
+#coneLabMarkers .past{background:var(--bg);color:var(--gold);border:2px dashed}
+#coneLabPhone span{width:16px;height:26px;border:2px solid var(--mint);border-radius:5px;background:var(--bg)}
+#coneLabPhone span:after{content:"";position:absolute;inset:3px 3px auto;border-top:2px solid var(--mint)}
+#coneLabPositions{list-style:none;padding:0;margin:0;font-variant-numeric:tabular-nums}
+#coneLabPositions li{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;margin-top:8px;font-size:.93rem}
+#coneLabPositions strong{color:var(--gold)}
+@media(forced-colors:active){#coneLabChart div span{border:2px solid CanvasText;background:Canvas;color:CanvasText}#coneLabMarkers span.past{border-style:dashed}}
 #scanFrame{background:#081b1a}
 #scanImage{display:block;width:100%;height:auto;max-height:64vh;object-fit:contain}
 #scanRadar{display:block;width:min(100%,350px);aspect-ratio:1.6;margin:0 auto}

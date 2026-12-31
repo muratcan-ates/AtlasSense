@@ -5,7 +5,8 @@ import {localModels} from './live-models.mjs'
 import {clipReview} from './clip-review.mjs'
 import {StreetTemporal} from './street-temporal.mjs'
 import {imageResults} from './live-pipeline.mjs'
-import {replayPair,pairFrames,pairText} from './pair-example.mjs'
+import {bindConeLab} from './cone-lab17.mjs'
+import {replayPair,pairFrames} from './pair-example.mjs'
 import {drawScan,example,drawPair} from './scan-render.mjs'
 
 const by=id=>document.getElementById(id)
@@ -48,7 +49,7 @@ export function recognitionUI(startXR,inspectFrame){
     if(!active||!frame)return
     if(frame.sample&&pairIndex>=0){
       const note=visible.has(1)?'':' Değişken katmanı kapalı. İşaretler gizlendi.'
-      text('pairStatus',pairText(frame,pairIndex)+note)
+      text('pairStatus',coneLab.describe(frame,pairIndex,visible.has(1))+note)
     }
     drawScan(display,original,by('scanRadar'),by('scanList'),frame,visible)
     text('scanCount',frame.objects.filter(p=>visible.has(p.layer)).length+' / '+frame.objects.length+' görünür')
@@ -56,12 +57,14 @@ export function recognitionUI(startXR,inspectFrame){
       frame.objects.some(p=>p.xyz)?'Göreli derinlik · Ölçeksiz':'Konum için derinlik bekleniyor')
   }
   let pairIndex=-1
+  const coneLab=bindConeLab(()=>renderPair(0))
   function setPairPanel(open){
     hide('pairSteps',!open)
     hide('scanSlider',open)
     text('pairToggle',open?'Sokak örneğine dön':'İki koniyi adım adım izle')
     by('pairToggle').setAttribute('aria-expanded',String(open))
     if(!open){
+      coneLab.reset()
       pairIndex=-1
       text('pairStatus','')
     }
@@ -70,7 +73,7 @@ export function recognitionUI(startXR,inspectFrame){
     if(!active||current||!exampleMode)return
     pairIndex=index
     setPairPanel(true)
-    frame=replayPair(index)
+    frame=coneLab.enabled()?coneLab.replay(index):replayPair(index)
     drawPair(original,frame.camera)
     text('scanSource','İki koni · Simülasyon')
     text('scanTiming','Adım '+(index+1)+' / '+pairFrames+' · Yapay ölçüm')

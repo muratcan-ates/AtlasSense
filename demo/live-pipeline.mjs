@@ -70,6 +70,7 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       // Unlocated observations are text only, never projected with synthetic depth.
       const total=found.length
       let summary=total+' tespit · '+measured+' konum ölçümü'
+      if(map.mergedCones)summary+=' · '+map.mergedCones+' yinelenen koni kutusu birleştirildi'
       if(pending)summary+=' · '+pending+' mağaza adayı ikinci ölçümü bekliyor'
       if(jumps)summary+=' · '+jumps+' konum farkı yeniden ölçüm bekliyor'
       if(neighbors)summary+=' · '+neighbors+' yakın nesne ayrı konum için ikinci ölçümü bekliyor'

@@ -66,6 +66,41 @@ export const labels=Object.freeze([
 ])
 const life=[2000,300000,Infinity]
 const MAX_PINS=24
+const pinRadius=.2
+
+// One view for the list, radar and projection. Pairing is temporary: undo
+// must reveal the original automatic marker (with its own age and number).
+export function overlayPins(manual,estimated){
+  if(!manual.length || !estimated.length)return manual.concat(estimated)
+  const hidden=new Set(),choices=new Map()
+  for(const q of manual){
+    const pairs=[]
+    for(const p of estimated){
+      if(p.layer!==q.layer || p.name!==q.name)continue
+      const d=distance(p.xyz,q.xyz)
+      if(p.candidate && p.layer===2 && d<.4)hidden.add(p)
+      if(p.layer===1 && d<pinRadius)pairs.push({p,d})
+    }
+    if(pairs.length)choices.set(q,pairs.sort((a,b)=>a.d-b.d ||
+      Number(b.p.current)-Number(a.p.current) || a.p.number-b.p.number))
+  }
+  // One to one, with nearest first. If a manual pin can match two candidates,
+  // leave the only possible match of another pin available to it.
+  const owner=new Map()
+  function assign(q,visited){
+    for(const {p} of choices.get(q)){
+      if(visited.has(p))continue
+      visited.add(p)
+      if(!owner.has(p) || assign(owner.get(p),visited)){
+        owner.set(p,q)
+        return true
+      }
+    }
+    return false
+  }
+  for(const q of choices.keys())assign(q,new Set())
+  return manual.concat(estimated.filter(p=>!hidden.has(p)&&!owner.has(p)))
+}
 
 // A frozen marker may outlive its observation in a queued click. Only the
 // current semantic snapshot can grant eligibility, never a cached object.
@@ -180,7 +215,7 @@ export class MotionMap{
   }
   #add(label,xyz){
     if(this.full)return 'full'
-    if(this.#pins.some(p=>p.name===label.name && distance(p.xyz,xyz)<.2))return 'duplicate'
+    if(this.#pins.some(p=>p.name===label.name && distance(p.xyz,xyz)<pinRadius))return 'duplicate'
     // The visual slot can be reused after expiry. A saved stop has a separate ID.
     let number=1
     while(this.#pins.some(p=>p.number===number))number++

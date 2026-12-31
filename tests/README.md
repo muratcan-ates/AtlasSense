@@ -40,6 +40,26 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.17 · Hareketli kamerada koni konumları
+
+[Karşılaştırma ve sınırlar](xr-cones17.md) ile [küçük konilerin derinlik deneyi](xr-cones17.md#küçük-koni-için-derinlik-örnekleme) kamera izni, eğitim verisi ve model indirmesi gerektirmez. Aşağıdaki komutları depo kökünde çalıştırın.
+
+```sh
+node --test demo/cone-map.test.mjs demo/cone-lab17.test.mjs demo/semantic-map.test.mjs
+node tests/xr_cones17.mjs
+node tests/xr_cones17.mjs --holdout
+node tests/xr_cone_tiles.mjs
+python tests/cone_motion_xr_smoke.py
+python tests/pair_example_smoke.py
+python scripts/build_demo.py AtlasSense.html
+python tests/pair_example_smoke.py --html AtlasSense.html
+```
+
+- **Otomatik konum** · Tarayıcıda sahte cihaz, gerçek WebGL yolu ve hazırlanmış koni kutuları kullanılır. Gecikmeli tespitin çekildiği andaki pozla işlendiğini, takip sıfırlandığında eski sonucun atıldığını ve derinlik kesildiğinde işaretin güncel kalmadığını denetleyin.
+- **Elle işaretleme** · Aynı koniye tekrar basıldığında kayıt çoğalmamalı. Çok yakındaki ikinci koni listede kalmalı. Geri alma otomatik işareti kendi numarası ve süresiyle görünür kılmalı. Hafıza sarayına koni eklenmemeli.
+- **Erişilebilir deneme** · Canlı tanıma sekmesinde iki koni örneğini açın ve **0.17 · Çift tespit deneyi** kutusunu işaretleyin. Klavyeyle tüm adımları geçin. Dördüncü adımda son görülen kayıt ile yeni ölçüm metinden de ayrılabilmeli. Değişken katmanını kapatıp açın. Geri gidip yeniden ilerlediğinizde aynı numaraları görmelisiniz.
+- **Gerçek cihazda ayrıca doğrulanmalı** · Uyumlu telefonda kontrollü, boş bir alanda ve yerinizde sabit durarak telefonu döndürün. Bilinen aralıklardaki iki koniyi, tek koninin kısa süre örtülmesini ve farklı arka planları deneyin. Eşleşmeyen konumları, numara değişimlerini, fazla kayıtları ve gecikmeyi ayrı sayın. Cihaz modeli ve tarayıcı sürümünü kaydedin. Otomatik deneyler bu kontrolleri kapsamaz.
+
 ### 0.16 · Kareler arası koni kontrolü
 
 1. **Canlı tanıma → Videoda konileri karşılaştır** ile bir MP4 veya WebM dosyası seçin. Karşılaştırmayı başlatmadan model yüklenmemeli. Her örnekleme zamanı için yalnız bir tarama yapılmalı. Sonuçlar klavyeyle incelenebilmeli. Mobil 0.15 ham, eski tekrar kontrolü ve yeni takip aynı kutuları kullanmalı.

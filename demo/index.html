@@ -322,7 +322,20 @@
               <button id="pairPrev">Önceki adım</button>
               <button id="pairNext" class="primary">Sonraki adım</button>
             </div>
+            <label class="check" id="coneLabChoice">
+              <input type="checkbox" id="coneLabToggle" autocomplete="off" aria-controls="coneLabPanel">
+              <span>0.17 · Çift tespit deneyi</span>
+            </label>
             <p id="pairStatus" role="status" aria-atomic="true"></p>
+            <div id="coneLabPanel" hidden>
+              <p class="helper">Orta çizgi iki koninin tam ortasında. Kesik çerçeve son bilinen konumu gösterir.</p>
+              <div id="coneLabChart" aria-hidden="true">
+                <span>Kutular</span><div id="coneLabBoxes"></div>
+                <span>Harita</span><div id="coneLabMarkers"></div>
+                <span>Telefon</span><div id="coneLabPhone"></div>
+              </div>
+              <ul id="coneLabPositions" aria-label="Haritanın ortasına ve telefona göre yatay konumlar"></ul>
+            </div>
           </div>
           <div id="scanSlider">
             <label for="scanPosition">Telefonu yana kaydır <span class="reading" aria-hidden="true" id="scanOffset">0 m</span>
@@ -429,7 +442,7 @@
     <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.16.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.17.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

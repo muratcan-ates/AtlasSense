@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.16.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.17.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,30 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.17 · Telefon hareket ederken koni takibi
+
+**Kamerasız deneme** · **Canlı tanıma → İki koniyi adım adım izle → 0.17 · Çift tespit deneyi** yolunu açın. **Sonraki adım** ile yedi ölçümü inceleyin. İlk karede iki koniden üç kutu geliyor. Dördüncü karede soldaki koni algılanmıyor. Kesik çerçeve son ölçümü gösteriyor. Beşinci karede aynı numarayla geri geliyor. Telefonun sağından soluna geçen bir koninin haritadaki konumu değişmiyor. Kutular, derinlik ve telefon hareketi bu örnekte yapaydır.
+
+**Desteklenen telefonda** · Sabit dururken **Canlı tanıma → Deneysel sokak modelini de kullan → Mobil 0.15 · Küçük koni → 3B AR ile tanı** adımlarını izleyin. Cihazın WebXR üzerinden eşzamanlı kamera, konum ve uyumlu derinlik sağlaması gerekir. 0.17 konum takibi bu modda otomatik çalışır. **Kamerayı başlat** ile açılan normal kamera yalnız kare içi göreli derinlik verir. Onun 0.16 kutu filtresi ayrı bir seçenektir.
+
+- Aynı koninin tekrarlanan kutuları, o karedeki örtüşmeleri ve 3B ölçümleri birlikte değerlendirilerek birleştirilir. Birbirine yakın iki ayrı koni için görüntü ve konum ayrımı kontrol edilir.
+- Küçük konilerde telefonun dönüşü ve varsa son ölçülen konum, bir sonraki karede hangi bölgede derinlik okunacağını belirler. O karede kutu ve geçerli derinlik yoksa konum güncellenmez.
+- Elle işaretlenen koni, aynı konumdaki otomatik işaretle birlikte tek kez gösterilir. **Geri al** yalnızca elle eklenen işareti kaldırır. Otomatik kayıt hâlâ geçerliyse yeniden görünür.
+- Otomatik koniler **değişken** katmanındadır. Güncel olmayanlar **Son görülen konum** olarak en fazla sekiz saniye tutulur. Konum takibi sıfırlandığında veya AR oturumu bittiğinde kayıtlar silinir. Koni numaraları oturum içinde yeniden kullanılabilir.
+
+### Yapay kamera hareketiyle karşılaştırma
+
+[14 senaryolu deneyin](tests/xr-cones17.md) ayarlar sabitlendikten sonra çalıştırılan ikinci dizisinde kamera gürültüsü, görüş açısı ve nesnelerin uzaklığı değiştirildi. Doğru konum için tolerans 12 cm. Tablo 1.008 kareyi kapsıyor.
+
+| Ölçüm | 0.16 | 0.17 |
+| --- | ---: | ---: |
+| Gerçek koni sayısından fazla işaret görünen kare | 226 | 33 |
+| En az bir koninin konumunun eksik olduğu kare | 54 | 5 |
+| İki koni de doğru ve güncel olan kare / ikisi de algılanan kare | 180 / 226 | 223 / 226 |
+| Bir koninin numara değiştirmesi | 1 | 0 |
+
+Üç ardışık ölçümde gerçek koninin 40 cm yanında aynı yanlış kutu verilince fazladan işaret kaldı. Kalan 33 karenin tümü bu tek senaryoda oluştu. Bu sonuçlar **gerçek telefon hassasiyeti, sokakta tanıma oranı veya güvenli geçiş ölçümü değildir**. Yeni bir algılayıcı eğitilmedi. 0.17, görüntüde bulunan nesnelerin oturum haritasına işlenmesini değiştirir.
 
 ## 0.16 · Küçük konileri videoda karşılaştırın
 
@@ -142,7 +166,7 @@ Kişilere kalıcı kimlik atanmaz. Sabit adayları ve değişken nesneler, sın�
 
 Canlı tanımada en düşük model skoru 0,60'tır. Bu skor bir güvenlik olasılığı değildir. İşlemciye bağlı olarak normal kamera saniyede en fazla dört, AR beş analiz başlatır. AR’de nesne konumu için önce en fazla 48 × 48 derinlik örneği alınır. Kutunun ortasında 3 × 3 ile 5 × 5 arasındaki bölgenin en az %75'i tutarlı olmalıdır. 0,3–5 m aralığı dışındaki derinlikler ve 1,2 saniyeden geç gelen AR sonuçları kabul edilmez. En fazla 20 otomatik 3B işaret bulunur. Küçük, örtülü veya az ışık alan nesneler atlanabilir. Kutunun merkezinde arka plan ölçülebilir.
 
-**Küçük nesnelerde 3B konum** · İlk karede kutuya en az 3 × 3 ölçüm sığmıyorsa uygulama nesneyi haritaya yerleştirmez. En yüksek skorlu dört küçük kutunun merkezlerini bir sonraki analiz için en fazla bir saniye tutar. Derinlik sensörü destekliyorsa o karede her merkezin çevresinden en fazla 11 × 11 ek örnek okur. Bu adımda nesnenin yeniden görülmesi gerekir. Konum yalnızca o anki görüntü, derinlik ve kamera pozuyla hesaplanır. İlk karedeki tahmin, durağı onaylamak için gereken iki ölçümden biri sayılmaz. Küçük nesnenin yer değiştirmesi veya ölçümlerin tutarsız olması hâlinde konum alınamayabilir.
+**Küçük nesnelerde 3B konum** · İlk karede kutuya en az 3 × 3 ölçüm sığmıyorsa uygulama nesneyi haritaya yerleştirmez. Önce eksik örnekli kutulara öncelik verir. En fazla dört bölge için bir saniyeye kadar örnekleme ipucu tutar. Küçük konilerde bu bölgeler yeni kamera açısına göre yeniden hesaplanır. Derinlik sensörü destekliyorsa o karede her merkezin çevresinden en fazla 11 × 11 ek örnek okur. Bu adımda nesnenin yeniden görülmesi gerekir. Konum yalnızca o anki görüntü, derinlik ve kamera pozuyla hesaplanır. İlk karedeki tahmin, durağı onaylamak için gereken iki ölçümden biri sayılmaz. Küçük nesnenin yer değiştirmesi veya ölçümlerin tutarsız olması hâlinde konum alınamayabilir.
 
 Canlı model **EfficientDet-Lite0** için ilk yüklemede kod ve ağırlıklar yaklaşık 16 MB tutar. Normal kameranın isteğe bağlı derinlik modeli ve çalışma ortamı yaklaşık 48 MB daha gerektirebilir. Hızlı algılayıcı yüklenemezse YOLOS Tiny denenir. Temel modellerin sınıf listesi sınırlıdır. Dört ek sınıfı denemek için oturumu başlatmadan önce sokak modelini açın. Bariyer gibi diğer nesneleri **Canlı 3B** ekranında elle işaretleyin.
 
