@@ -1,0 +1,71 @@
+// A voluntary check on the user's own device, with a built-in synthetic image.
+// No camera, depth, base detector, tracking, network telemetry or stored results.
+async function prepare(){
+  const {scene}=await import('./street-sample.mjs')
+  const img=new Image()
+  img.src=scene
+  await img.decode()
+  const canvas=document.createElement('canvas')
+  const scale=Math.min(1,640/Math.max(img.naturalWidth,img.naturalHeight))
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale))
+  canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+  return canvas
+}
+async function load(){
+  const {loadMobileDetector}=await import('./mobile-detector.mjs')
+  return loadMobileDetector()
+}
+
+export function mobileTiming(button,status,{source=prepare,open=load,clock=()=>performance.now(),
+    pause=()=>new Promise(resolve=>setTimeout(resolve,0))}={}){
+  let active
+  function cancel(){
+    const previous=active
+    if(!previous)return
+    active=null
+    previous.model?.cancel?.()
+    button.disabled=false
+    status.textContent='Ölçüm durduruldu.'
+  }
+  button.onclick=async()=>{
+    if(active)return
+    const run={}
+    active=run
+    button.disabled=true
+    status.textContent='Örnek görüntü ve mobil model yükleniyor…'
+    let result
+    try{
+      run.canvas=await source()
+      if(active!==run)return
+      run.model=await open()
+      if(active!==run)return
+      status.textContent='Örnek görüntü işleniyor…'
+      await run.model.detect(run.canvas)
+      const times=[]
+      for(let i=0;i<10;i++){
+        if(active!==run)return
+        await pause()
+        if(active!==run)return
+        const start=clock()
+        await run.model.detect(run.canvas)
+        times.push(clock()-start)
+      }
+      if(!times.every(t=>Number.isFinite(t)&&t>=0))throw Error('Zaman ölçülemedi.')
+      times.sort((a,b)=>a-b)
+      const ms=Math.round((times[4]+times[5])/2)
+      result='AtlasSense Mobil · 10 denemede ortanca süre '+ms+' ms. En yavaş deneme '+Math.round(times[9])+' ms.'
+    }catch{
+      result='Ölçüm yapılamadı. Bağlantıyı ve tarayıcı desteğini kontrol et.'
+    }finally{
+      if(run.canvas)run.canvas.width=run.canvas.height=1
+      await Promise.allSettled([Promise.resolve().then(()=>run.model?.dispose())])
+      if(active===run){
+        active=null
+        status.textContent=result
+        button.disabled=false
+      }
+    }
+  }
+  return cancel
+}

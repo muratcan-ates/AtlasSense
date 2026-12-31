@@ -275,6 +275,10 @@ export function motionUI(saveStop){
     setOverlay(false)
     by(restoreFocus==='autoXR'?'autoStatus':'xrStatus').textContent=message
     by(restoreFocus).disabled=false
+    if(restoreFocus==='autoXR'){
+      by('streetLive').disabled=false
+      by('streetLiveMode').disabled=!by('streetLive').checked
+    }
     if(!by(restoreFocus).closest('[hidden]'))by(restoreFocus).focus({preventScroll:true})
   }
   by('xrExit').onclick=()=>session?.stop()
@@ -292,7 +296,9 @@ export function motionUI(saveStop){
     by('xrAutoStatus').hidden=!recognize
     if(recognize){
       const notice=value=>{by('xrAutoStatus').textContent=value}
+      by('streetLive').disabled=by('streetLiveMode').disabled=true
       const models=localModels({progress:notice,street:by('streetLive').checked,
+        streetMode:by('streetLiveMode').value,
         streetStatus:value=>{by('streetXRStatus').textContent=value}})
       auto=autoMapping({models,clock:sampleTime,notice,changed:()=>{if(session)paint(true)}})
       notice('Kamera erişimi bekleniyor.')

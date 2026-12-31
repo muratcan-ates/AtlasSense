@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.7.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.8.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -24,9 +24,11 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 **Kamera izni vermeden denemek için** Kamera ve fotoğraf bölümünde **Türkçe tabelalı örneği aç** düğmesine basın. **Deneysel sokak modelini de kullan** kutusunu işaretleyin ve **Modeli yükle ve analiz et** ile devam edin. Görüntüde soldaki iki mavi koniyi ve arkadaki iki tabelayı arayın. Sağdaki turuncu dikme koni sayılmıyor. Bu yapay sahne eğitimden ayrıldı. Uygulama yalnızca pikselleri yükler ve tahminleri cihazda hesaplar.
 
-**0.7 yenilikleri.** Koni olabilecek küçük bölgeler aynı görüntüde tekrar incelenir. Bir mağaza işareti için peş peşe iki tutarlı gözlem gerekir. Tek fotoğrafta ikinci gözlem aranmaz. [0.6 ağırlıkları ve eğitim verileri](ml/v0.6.md) aynıdır. Unity paketi 0.5.0 sürümündedir.
+**0.8 ile iki seçenek var.** Canlı tanıma, AR ve fotoğraflarda daha fazla nesne yakalayan **v0.7 Ayrıntılı** seçilidir. Tek geçiş ve daha az işlem için **AtlasSense Mobil** seçin. İki seçenek de yalnızca **Deneysel sokak modelini de kullan** kutusu işaretlendiğinde otomatik tanımaya eklenir. Kullanıcı **Kamerayı başlat** veya **3B AR ile tanı** düğmesine basmadan önce seçimini değiştirebilir. Kamera kapatılıp görüntü fotoğraf bölümüne aktarıldığında tercih korunur. Unity paketi 0.5.0 sürümündedir.
 
-**Canlı tanıma → Deneysel sokak modelini de kullan** kutusunu işaretleyip **Kamerayı başlat** veya **3B AR ile tanı** seçeneğine basın. **Kamera ve fotoğraf** bölümünde de aynı kutu var. Seçeneği ilk kez açınca yaklaşık 25 MB ek model ve gerekirse WebAssembly çalışma dosyaları indirilir. Ek model yüklenemediğinde temel tanıma çalışmaya devam eder. Yeni dört sınıfın algılanmadığı durum alanında belirtilir.
+**Telefonda hız ölçümü** için **Canlı tanıma → Mobil modeli bu cihazda ölç** seçeneğini kullanın. Kamera açılmaz. Aynı örnek görüntü bir ısınmanın ardından 10 kez işlenir. Ortanca ve en uzun süre gösterilir. Bu ölçümde temel tanıma, derinlik veya AR çalışmaz. İlk yükleme için internet gerekir.
+
+Mobil, kareyi bir kez işler. ONNX verisi yaklaşık 0,70 MB, Base64 içeren modül 0,93 MB, WebAssembly çalışma dosyaları toplam yaklaşık 12 MB tutar. Ayrıntılı, yaklaşık 25 MB ek model ve gerekirse kendi çalışma dosyalarını indirir. Bunlar sıkıştırma ve tarayıcı önbelleği öncesi değerlerdir. Seçilen sokak modeli açılamazsa yalnızca temel tanıma devam eder. Uygulama diğer sokak modelini kendiliğinden indirmez.
 
 | Model etiketi | Katman | Sınır |
 | --- | --- | --- |
@@ -35,7 +37,22 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 | Mağaza cephesi | Sabit adayı | Vitrin, reklam ve tabela karışabilir. Marka veya işletme adı okunmaz |
 | Bina girişi | Sabit adayı | Kapının açık, ulaşılabilir veya geçişe uygun olduğu belirlenemez |
 
-### Yakın tarama
+### Mobil sonuçları
+
+242 gerçek karedeki 758 nesneyi tek geçişte karşılaştırdık. Mobil, 47 daha az yanlış işaret üretti ve 42 nesneyi daha kaçırdı. Çöp kutusu ve mağaza için yanlış işaret sayısı düştü. Konide 16’dan 21’e, girişte 18’den 22’ye çıktı. Daha az tahmin yapan Mobil’in kesinliği de biraz düştü.
+
+| Ölçü | v0.7 Ayrıntılı | v0.8 Mobil |
+| --- | ---: | ---: |
+| Doğru tespit | 133 | 91 |
+| Yanlış işaret | 179 | 132 |
+| Kaçırılan nesne | 625 | 667 |
+| Kesinlik | %42,6 | %40,8 |
+| Yakalama | %17,5 | %12,0 |
+| Ortanca süre (Chromium, 10 kare) | 443,85 ms | 29,1 ms |
+
+Süre, masaüstü Chromium’da yalnızca sokak modeline aittir. İlk adaydan sonra aynı gerçek kareler yeniden kullanıldı. 11 Türkiye fotoğrafında Mobil 7 mağaza bölgesi buldu ve 17 yanlış işaret üretti. v0.7’de bu sayılar 6 ve 5 idi. Fiziksel telefon ve saha doğrulaması yapılmadı. [Model kartı](ml/README.md) her sınıf için sonuçları, ayrı yapay testleri ve ölçüm yöntemini içerir.
+
+### Yakın tarama · v0.7 Ayrıntılı
 
 - **Normal kamera** tam kareyi 700 ms içinde analiz ederse koni olabilecek en güçlü bölgeye bir kez daha bakabilir. Süre yetmezse tek geçişle devam eder. AR tam karede çalışır.
 - **Kamerayı durdur ve kareyi incele** kamera akışını kapatır. Son işlenen görüntüyü fotoğraf bölümüne taşır. Ekrandaki işaretler taşınmaz. **Analiz et** ile aynı görüntüyü süre sınırı olmadan tekrar inceleyin.
@@ -56,7 +73,7 @@ Kamera karşılaştırması, cihaz süresi uygulanmadan yapılan 2B kutu ölçü
 
 Normal kamera son iki işlenmiş karede benzer konum ve boyuttaki kutuları eşleştirir. Aday beklerken sayı gösterilir. AR için iki ayrı karede uyumlu 3B ölçüm gerekir. Görüntü değişirse doğrulama gecikebilir. Hafıza sarayına kayıt için kullanıcı onayı korunur.
 
-31 gerçek fotoğraftan üretilen kaydırma ve yakınlaştırma dizilerinde ilk kareler hariç yanlış mağaza işaretleri 81’den 64’e, doğru işaretler 84’ten 70’e indi. Sabit görüntülerde tekrarlanan hatalar sürdü. Bu sonuçlar gerçek video veya telefon performansını ölçmez. [Deneyler, sınırlar ve çalıştırma adımları](ml/README.md).
+Ayrıntılı modelde 31 gerçek fotoğraftan üretilen kaydırma ve yakınlaştırma dizilerinde ilk kareler hariç yanlış mağaza işaretleri 81’den 64’e, doğru işaretler 84’ten 70’e indi. Sabit görüntülerde tekrarlanan hatalar sürdü. Bu sonuçlar gerçek video veya telefon performansını ölçmez. [Deneyler, sınırlar ve çalıştırma adımları](ml/README.md).
 
 ## Canlı tanıma
 
@@ -161,7 +178,7 @@ dotnet run --project tests/CoreTests.csproj -c Release
 node --test demo/*.test.*
 ```
 
-Tek HTML üretmek için Python 3 ve `esbuild` gerekir. Derleme aracı PATH üzerinde olmalı veya `ESBUILD` ortam değişkeni çalıştırılabilir dosyayı göstermelidir. Örnek sokak ve elle işaretleme çevrim dışı çalışır. AtlasSense’in küçük algılama katmanı HTML dosyasına dâhildir. Büyük görüntü modelleri ilk kullanımda indirilir.
+Tek HTML üretmek için Python 3 ve `esbuild` gerekir. Derleme aracı PATH üzerinde olmalı veya `ESBUILD` ortam değişkeni çalıştırılabilir dosyayı göstermelidir. Örnek sokak ve elle işaretleme çevrim dışı çalışır. Mobil model ile Ayrıntılı modelin algılama katmanları HTML dosyasına dâhildir. Çalışma dosyaları için ilk kullanımda bağlantı gerekir. Büyük görüntü modelleri ilk kullanımda indirilir.
 
 ```sh
 python3 scripts/build_demo.py dist/AtlasSense.html
@@ -171,8 +188,9 @@ python3 scripts/build_demo.py dist/AtlasSense.html
 
 ## Lisans ve üçüncü taraf bileşenleri
 
-AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. Eğitilmiş [temel sokak ağırlıkları](demo/street-weights.mjs) ve [ayrıntı ağırlıkları](demo/detail-weights.mjs) ayrı olarak [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda [model kartı ve atıfları](ml/README.md) koruyun. Harici model ve araçların kendi lisansları vardır. Eğitim fotoğrafları ve büyük ön eğitimli modeller depoda tutulmaz.
+AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. AtlasSense tarafından eğitilmiş [temel](demo/street-weights.mjs), [ayrıntılı](demo/detail-weights.mjs) ve [mobil](demo/mobile-weights.mjs) algılama katmanları ayrı olarak [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda [model kartı ve atıfları](ml/README.md) koruyun. Harici model ve araçların kendi lisansları vardır. Mobil modül, TorchVision MobileNetV3 Small modelinin dönüştürülmüş ilk 10 bloğunu içerir. Eğitim fotoğrafları depoda tutulmaz.
 
+- [TorchVision MobileNetV3 Small](https://download.pytorch.org/models/mobilenet_v3_small-047dcff4.pth), [TorchVision lisansı](ml/torchvision-LICENSE) ve [ONNX Runtime Web 1.23.2](https://www.npmjs.com/package/onnxruntime-web/v/1.23.2)
 - [MediaPipe Tasks Vision 0.10.35](https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs) ve [nesne algılama kılavuzu](https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector/web_js)
 - [EfficientDet-Lite0](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0) ve [int8 v1 ağırlıkları](https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite)
 - [Transformers.js 3.7.6](https://github.com/huggingface/transformers.js/tree/3.7.6) ve ONNX Runtime Web

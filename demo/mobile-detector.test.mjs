@@ -1,0 +1,139 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {loadMobileDetector} from './mobile-detector.mjs'
+
+const frame={width:640,height:480}
+const boxes=[{label:'traffic cone',score:.83,box:[.2,.3,.1,.2]}]
+
+function fixture(t){
+  const draws=[],rgba=new Uint8ClampedArray(256*256*4),cuts=[.6,.7,.8,.9]
+  const ctx={
+    drawImage:(...args)=>draws.push(args),
+    getImageData(){
+      rgba.set([5,20,255,122,12,34,56,78])
+      rgba.set([10,11,12,13],rgba.length-4)
+      return {data:rgba}
+    },
+    clearRect:t.mock.fn()
+  }
+  const canvas={getContext:()=>ctx}
+  const previous=globalThis.document
+  globalThis.document={createElement:()=>canvas}
+  t.after(()=>{
+    if(previous===undefined)delete globalThis.document
+    else globalThis.document=previous
+  })
+  class Tensor{
+    constructor(type,data,dims){Object.assign(this,{type,data,dims,dispose:t.mock.fn()})}
+  }
+  const raw=new Tensor('float32',new Float32Array(20480),[1,32,32,4,5])
+  const session={
+    inputNames:['rgb'],outputNames:['raw'],
+    run:t.mock.fn(async()=>({raw})),release:t.mock.fn()
+  }
+  const create=t.mock.fn(async()=>session)
+  const ort={env:{wasm:{}},Tensor,InferenceSession:{create}}
+  const decodeMobile=t.mock.fn(()=>boxes)
+  const runtime=async()=>({ort,decodeMobile,mobileWeights:'AAD/',mobileCuts:cuts})
+  const open=()=>loadMobileDetector(undefined,runtime)
+  return {draws,rgba,cuts,ctx,canvas,raw,session,create,ort,decodeMobile,open}
+}
+
+test('mobile loads embedded bytes in WASM and snapshots a full XR or photo canvas once',async t=>{
+  const {draws,rgba,cuts,ctx,raw,session,create,ort,decodeMobile,open}=fixture(t)
+  assert.equal(create.mock.callCount(),0)
+  const detector=await open()
+  assert.equal(detector.name,'AtlasSense Mobil')
+  assert.equal(ort.env.wasm.numThreads,1)
+  assert.equal(ort.env.wasm.wasmPaths,'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.2/dist/')
+  const [bytes,options]=create.mock.calls[0].arguments
+  assert.deepEqual(bytes,new Uint8Array([0,0,255]))
+  assert.deepEqual(options.executionProviders,['wasm'])
+  for(const options of [undefined,{photo:true,focus:true}]){
+    const result=detector.detect(frame,options)
+    assert.deepEqual(draws.at(-1),[frame,0,0,640,480,0,0,256,256])
+    assert.deepEqual(ctx.clearRect.mock.calls.at(-1).arguments,[0,0,256,256])
+    assert.ok(rgba.every(x=>x===0))
+    const [{rgb}]=session.run.mock.calls.at(-1).arguments
+    assert.equal(rgb.type,'uint8')
+    assert.deepEqual(rgb.dims,[1,256,256,3])
+    assert.equal(rgb.data.length,256*256*3)
+    assert.deepEqual([...rgb.data.slice(0,6)],[5,20,255,12,34,56])
+    assert.deepEqual([...rgb.data.slice(-3)],[10,11,12])
+    await assert.rejects(detector.detect(frame),/hazır değil/)
+    assert.deepEqual(await result,boxes)
+    assert.deepEqual(decodeMobile.mock.calls.at(-1).arguments,[raw.data,cuts])
+    assert.ok(rgb.data.every(x=>x===0))
+    assert.equal(rgb.dispose.mock.callCount(),1)
+  }
+  assert.equal(draws.length,2)
+  assert.equal(session.run.mock.callCount(),2)
+  assert.equal(raw.dispose.mock.callCount(),2)
+  await detector.dispose()
+})
+
+test('unavailable canvas or incompatible session fails at load and releases acquired resources',async t=>{
+  const {canvas,session,create,open}=fixture(t)
+  session.outputNames=['wrong']
+  await assert.rejects(open(),/yüklenemedi/)
+  assert.equal(session.release.mock.callCount(),1)
+  canvas.getContext=()=>null
+  await assert.rejects(open(),/işlenemedi/)
+  assert.equal(create.mock.callCount(),1)
+})
+
+test('bad frames and failed inference leave no local pixels',async t=>{
+  const {ctx,draws,session,open}=fixture(t)
+  const detector=await open()
+  for(const bad of [null,{width:0,height:1},{width:1,height:3.5},{width:Infinity,height:1}])
+    await assert.rejects(detector.detect(bad),/hazır değil/)
+  assert.equal(draws.length,0)
+  session.run.mock.mockImplementation(async()=>{throw Error('inference failed')})
+  await assert.rejects(detector.detect(frame),/işleyemedi/)
+  const [{rgb}]=session.run.mock.calls[0].arguments
+  assert.ok(rgb.data.every(x=>x===0))
+  assert.equal(rgb.dispose.mock.callCount(),1)
+  ctx.getImageData=()=>{throw Error('tainted canvas')}
+  await assert.rejects(detector.detect(frame),/işleyemedi/)
+  assert.equal(ctx.clearRect.mock.callCount(),2)
+  await detector.dispose()
+})
+
+test('invalid mobile tensors never reach the decoder',async t=>{
+  const {raw,open,session,decodeMobile}=fixture(t)
+  const detector=await open()
+  const corrupt=new Float32Array(20480)
+  corrupt[20479]=NaN
+  const bad=[{type:'float16'},{dims:[1,4,32,32,5]},{data:new Uint32Array(20480)},
+    {data:new Float32Array(20479)},{data:corrupt}]
+  for(const change of bad){
+    session.run.mock.mockImplementation(async()=>({raw:{...raw,...change}}))
+    await assert.rejects(detector.detect(frame),/işleyemedi/)
+  }
+  assert.equal(decodeMobile.mock.callCount(),0)
+  assert.equal(raw.dispose.mock.callCount(),bad.length)
+  await detector.dispose()
+})
+
+test('cancel discards late output, tolerates transferred pixels and releases the stopped session once',async t=>{
+  const {session,raw,decodeMobile,open}=fixture(t)
+  const gate=Promise.withResolvers()
+  session.run.mock.mockImplementation(async({rgb})=>{
+    structuredClone(rgb.data,{transfer:[rgb.data.buffer]})
+    await gate.promise
+    return {raw}
+  })
+  const detector=await open()
+  const pending=detector.detect(frame)
+  detector.cancel()
+  const closed=detector.dispose()
+  await assert.rejects(detector.detect(frame),/hazır değil/)
+  assert.equal(session.release.mock.callCount(),0)
+  gate.resolve()
+  assert.deepEqual(await pending,[])
+  await closed
+  await detector.dispose()
+  assert.equal(decodeMobile.mock.callCount(),0)
+  assert.equal(raw.dispose.mock.callCount(),1)
+  assert.equal(session.release.mock.callCount(),1)
+})

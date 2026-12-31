@@ -10,7 +10,7 @@ Depo kökünde `dotnet run --project tests/CoreTests.csproj -c Release` ve `node
 
 **Kamera ve fotoğraf** bölümünde **Türkçe tabelalı örneği aç** düğmesiyle iki mavi koninin ve kasap ile terzi tabelalarının olduğu görüntüyü yükleyin. Henüz tahmin görünmemeli. Deneysel sokak modelini açıp analiz başlatın. İşaretlerle görüntüyü karşılaştırın. Tahmin edilen her mağaza bölgesinin ayrı bir mağaza olduğu varsayılmamalı. Görüntüyü kaldırdığınızda açıklama, görüntü ve işaretler kaybolmalı.
 
-0.7 için yakın tarama ve mağaza doğrulamasını ayrıca sınayın.
+v0.7 Ayrıntılı seçildiğinde yakın tarama ve mağaza doğrulamasını ayrıca sınayın.
 
 1. Yakın tarama bir alan seçtiğinde **Yakın tarama bölgeleri** bölümünü açın. Çizgiler ve merkezlerin yüzdelik konumları eşleşmeli. Paneli kapatınca çizgiler, görüntüyü kaldırınca panel de kaybolmalı.
 2. Normal kamerada ilk işlenen karede koni ve giriş görünebilir. Mağaza ikinci tutarlı kareyi beklemeli. Bağlantı kesilince veya çözünürlük değişince önceki adayla eşleşme yapılmamalı.
@@ -38,6 +38,32 @@ python tests/street_camera_smoke.py
 Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda temel modelle devam edilmesini, dört sınıfın doğru katmana gidişini, AR onayını ve kaynakların kapatılmasını sınar. Cihaz ve algılayıcı sonuçları yapaydır. Gerçek verilerdeki performans [model kartında](../ml/README.md) yer alır.
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
+
+### 0.8 Mobil model
+
+1. **Canlı tanıma** sekmesinde sokak seçeneği kapalıyken **Mobil modeli bu cihazda ölç** ile başlayın. İzin penceresi açılmamalı. Bir ısınma ve on denemeden sonra ortanca ile en uzun süre görünmeli. Sayfadan ayrılmak devam eden ölçümü iptal etmeli. Model indirmeyi engellediğinizde tekrar deneyebilmelisiniz.
+2. Sokak seçeneğini açın. Mobil modda DINOv2 indirilmemeli. Canlı görüntüyü durdurup fotoğrafa geçtiğinizde Mobil seçili kalmalı. Mobil fotoğraf analizinde yakın tarama bölgeleri olmamalı. **v0.7 Ayrıntılı** seçeneğine geçin ve yeniden analiz edin.
+3. Hız karşılaştırmasında aynı fiziksel cihaz, tarayıcı ve görüntüleri kullanın. Model yükleme, ısınma, yalnızca sokak tahmini, tam kamera analizi ve kaçırılan kareleri ayrı kaydedin. Düşük pil, ısınma, zayıf ışık ve kamera hareketini ayrıca deneyin. Masaüstü sonuçlarını fiziksel telefon ölçümü olarak kullanmayın.
+
+Aşağıdaki ek testler gerçek modelleri yerel dosyalardan açar. Playwright istekleri yerelden karşılar. İlk iki komut yalnızca sabitlenmiş ONNX Runtime Web paketinin `dist` dizinini gerektirir. Üçüncü komut dört veri manifestini de kullanır. Son komut için Transformers.js 3.7.6 paketinin `dist` dizini ve [DINOv2 sürümünün](https://huggingface.co/Xenova/dinov2-small/tree/c2bb04a51fab207c420665f1946016107bffc701) `config.json` ile `onnx/model_quantized.onnx` dosyaları gerekir.
+
+```sh
+npm install --prefix ml/work/js onnxruntime-web@1.23.2 @huggingface/transformers@3.7.6 esbuild
+ORT=ml/work/js/node_modules/onnxruntime-web/dist
+HF=ml/work/js/node_modules/@huggingface/transformers/dist
+ESBUILD=ml/work/js/node_modules/.bin/esbuild python scripts/build_demo.py dist/AtlasSense.html
+python tests/mobile_device_smoke.py --ort "$ORT"
+python tests/mobile_device_smoke.py --ort "$ORT" --html dist/AtlasSense.html
+python tests/mobile_browser_eval.py --ort "$ORT" \
+  --objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl \
+  --turkiye ml/data/turkiye/data.jsonl --cones ml/data/cones/data.jsonl \
+  --output ml/work/mobile-browser.json
+python tests/mobile_benchmark.py --objects ml/data/objects/data.jsonl \
+  --transformers "$HF" --dino ml/data/dinov2-small --ort "$ORT" \
+  --output ml/work/mobile-speed.json
+```
+
+Süre ölçümü iki ayrı tarayıcı bağlamını ve 10 LVIS karesini kullanır. Her karede ilk çalışan model değişir. Doğruluk ölçümü mobil modelin tarayıcıda en uzun kenarı 640 pikselle sınırlanmış karelerden ürettiği kutuları sayar. Bu iki deneyde de kamera, temel algılayıcı ve AR kapalıdır.
 
 ## Canlı model ve cihaz kontrolü
 

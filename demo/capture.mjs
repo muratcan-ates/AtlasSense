@@ -31,8 +31,11 @@ export function captureUI(onPoints, onFrameChange){
     streetModels?.close()
     streetModels=null
   }
-  by('streetPhoto').onchange=()=>{
-    if(!by('streetPhoto').checked)releaseStreet()
+  by('streetPhoto').onchange=by('streetPhotoMode').onchange=()=>{
+    releaseStreet()
+    showAreas()
+    controls()
+    overlay()
     by('streetPhotoStatus').textContent=items.some(p=>!p.manual)?'Seçimin bir sonraki analizde uygulanacak.':''
   }
   let selected, visible=new Set([0,1,2])
@@ -90,6 +93,7 @@ export function captureUI(onPoints, onFrameChange){
   function controls(){
     by('detect').disabled=!ready||working
     by('streetPhoto').disabled=working
+    by('streetPhotoMode').disabled=working||!by('streetPhoto').checked
     by('sampleStreet').disabled=working
     by('mark').disabled=!ready
     by('undoMark').disabled=!items.some(p=>p.manual)
@@ -197,7 +201,7 @@ export function captureUI(onPoints, onFrameChange){
       if(token!==generation)return
       status('Bu karede nesneler ve derinlik inceleniyor…')
       if(by('streetPhoto').checked){
-        streetModels??=localModels({street:true,photoEngine:engine,
+        streetModels??=localModels({street:true,streetMode:by('streetPhotoMode').value,photoEngine:engine,
           streetStatus:value=>{if(token===generation)by('streetPhotoStatus').textContent=value}})
         await streetModels.open()
         if(token!==generation)return
@@ -273,12 +277,13 @@ export function captureUI(onPoints, onFrameChange){
     if(event)by('annotation').hidden=true
     overlay()
   }
-  function fromScan(canvas,street){
+  function fromScan(canvas,street,streetMode){
     clear()
     by('streetPhoto').checked=street
+    if(street)by('streetPhotoMode').value=streetMode
     take(canvas,canvas.width,canvas.height)
     status('Kamera kapatıldı. Son işlenen kare hazır. '+(street?
-      'Yakın tarama için analizi başlat.':'İstersen deneysel sokak modelini seçip analizi başlat.'))
+      'Seçtiğin sokak modeliyle incelemek için analizi başlat.':'İstersen deneysel sokak modelini seçip analizi başlat.'))
     by('detect').focus()
   }
   return {clear,overlay,current,inspect,fromScan}

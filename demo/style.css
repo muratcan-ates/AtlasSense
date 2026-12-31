@@ -215,6 +215,8 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 .streetOption{border-left:3px solid var(--mint);padding-left:12px;margin:14px 0}
 .streetOption .check{margin-top:0;flex-wrap:nowrap;cursor:pointer;font-weight:600;min-height:44px}
 .streetOption input{flex:none}
+.streetOption select{max-width:26rem;min-height:46px;margin-bottom:10px}
+.streetOption select:disabled{opacity:.75}
 .streetOption p,.streetStatus{font-size:.94rem}
 .streetStatus:not(:empty){color:var(--gold);margin:5px 0}
 

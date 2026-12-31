@@ -1,3 +1,4 @@
+import {mobileTiming} from './mobile-timing.mjs'
 import {localModels} from './live-models.mjs'
 import {StreetTemporal} from './street-temporal.mjs'
 import {imageResults} from './live-pipeline.mjs'
@@ -12,6 +13,7 @@ const noCamera='Kamera açılamadı. HTTPS veya localhost üzerinden açıp izni
 
 export function recognitionUI(startXR,inspectFrame){
   const video=by('liveFeed')
+  const cancelTiming=mobileTiming(by('timeMobile'),by('timeStatus'))
   const display=by('scanImage'),original=document.createElement('canvas')
   const visible=new Set([0,1,2])
   let active=false,current,frame
@@ -44,6 +46,9 @@ export function recognitionUI(startXR,inspectFrame){
     frame={objects:[]}
     paint()
   }
+  by('streetLive').onchange=()=>{
+    by('streetLiveMode').disabled=!by('streetLive').checked
+  }
   function controls(state){
     hide('autoStart',state)
     hide('autoXR',state)
@@ -54,9 +59,12 @@ export function recognitionUI(startXR,inspectFrame){
     hide('scanStream',!state)
     hide('autoConsent',state)
     hide('streetLiveOption',state)
+    by('streetLive').disabled=state
+    by('streetLiveMode').disabled=state||!by('streetLive').checked
     text('streetLiveStatus','')
   }
   function stop(message='Kamera kapatıldı. Geçici sonuçlar temizlendi.'){
+    cancelTiming()
     const session=current
     current=null
     if(session){
@@ -135,9 +143,10 @@ export function recognitionUI(startXR,inspectFrame){
   }
   async function begin(){
     if(current||!active)return
+    cancelTiming()
     if(!navigator.mediaDevices?.getUserMedia){text('autoStatus',noCamera);return}
     const session={canvas:document.createElement('canvas'),count:0,street:by('streetLive').checked,
-      temporal:new StreetTemporal()}
+      streetMode:by('streetLiveMode').value,temporal:new StreetTemporal()}
     current=session
     controls(true)
     blank()
@@ -159,7 +168,8 @@ export function recognitionUI(startXR,inspectFrame){
     if(current!==session)return
     text('scanTiming','Model hazırlanıyor.')
     const progress=v=>{if(current===session)text('autoStatus',v)}
-    session.models=localModels({relative:true,focus:true,progress,street:session.street,
+    session.models=localModels({relative:true,focus:true,progress,
+      street:session.street,streetMode:session.streetMode,
       streetStatus:value=>{if(current===session)text('streetLiveStatus',value)}})
     try{await session.models.open()}
     catch{failure(session,'Model yüklenemedi. Kamera kapatıldı. Bağlantıyı kontrol et.');return}
@@ -195,12 +205,12 @@ export function recognitionUI(startXR,inspectFrame){
     still.height=original.height
     try{
       still.getContext('2d').drawImage(original,0,0)
-      inspectFrame(still,session.street)
+      inspectFrame(still,session.street,session.streetMode)
     }finally{wipe(still)}
   }
   by('autoStart').onclick=begin
   by('autoStop').onclick=()=>{stop();by('autoStart').focus({preventScroll:true})}
-  by('autoXR').onclick=()=>{if(active&&!current)startXR()}
+  by('autoXR').onclick=()=>{if(active&&!current){cancelTiming();startXR()}}
   by('scanPosition').oninput=()=>{if(active&&!current)demo()}
   for(const button of by('scanFilters').children)button.onclick=()=>{
     const layer=Number(button.dataset.layer)
@@ -209,8 +219,8 @@ export function recognitionUI(startXR,inspectFrame){
     button.setAttribute('aria-pressed',String(visible.has(layer)))
     paint()
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&current)stop()})
-  window.addEventListener('pagehide',()=>{if(current)stop()})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelTiming();if(current)stop()}})
+  window.addEventListener('pagehide',()=>{cancelTiming();if(current)stop()})
   return {show(value){
     if(value===active)return
     active=value

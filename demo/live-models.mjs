@@ -2,7 +2,12 @@ import {loadDetector} from './live-detector.mjs'
 import {loadRelativeDepth,loadVision} from './vision.js'
 
 // Keep the optional code and its weights off the default camera path.
-async function loadStreet(progress){
+async function loadStreet(progress,mode){
+  if(mode==='mobile'){
+    const {loadMobileDetector}=await import('./mobile-detector.mjs')
+    return loadMobileDetector(progress)
+  }
+  if(mode!=='detail')throw Error('Geçersiz sokak modeli.')
   const {loadStreetDetector}=await import('./street-detector.mjs')
   return loadStreetDetector(progress)
 }
@@ -25,7 +30,7 @@ function mergeLive(base,extra){
 // prediction must never update the next session or dispose a model mid-read.
 // A photo session borrows the existing YOLOS/depth engine from captureUI.
 export function localModels({relative=false,progress=()=>{},load=loadDetector,
-    backup=loadVision,depthLoader=loadRelativeDepth,street=false,streetLoader=loadStreet,focus=false,
+    backup=loadVision,depthLoader=loadRelativeDepth,street=false,streetMode='detail',streetLoader=loadStreet,focus=false,
     streetStatus=progress,photoEngine}={}){
   let detector,depth,extension,opening,depthOpening,active,closing,ready=false,closed=false
   const report=value=>{if(!closed)progress(value)}
@@ -40,7 +45,7 @@ export function localModels({relative=false,progress=()=>{},load=loadDetector,
     if(!closed && street){
       try{
         streetReport('Deneysel sokak modeli yükleniyor…')
-        extension=await streetLoader(streetReport)
+        extension=await streetLoader(streetReport,streetMode)
         streetReport('Deneysel sokak modeli açık. Tahminler hatalı olabilir.')
       }catch{streetReport('Deneysel sokak modeli yüklenemedi. Temel modelle devam ediliyor.')}
     }
@@ -55,7 +60,7 @@ export function localModels({relative=false,progress=()=>{},load=loadDetector,
   async function infer(canvas){
     // Both detectors snapshot the same XR canvas before the first yield. Even
     // if the primary fails, don't dispose its partner mid-prediction.
-    const options={photo:Boolean(photoEngine),focus:focus&&relative,started:performance.now()}
+    const options={photo:Boolean(photoEngine),focus:focus&&relative&&streetMode==='detail',started:performance.now()}
     const [base,extra]=await Promise.allSettled([
       predict(detector,canvas),extension?predict(extension,canvas,options):[]
     ])

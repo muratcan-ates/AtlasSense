@@ -44,14 +44,14 @@ export async function loadVision(){
 
 STREET = """
 probe.imports++
-export async function loadStreetDetector(progress){
-  probe.opened++
+async function open(mode){
+  probe.opened.push(mode)
   return {
-    name:'AtlasSense',
+    name:mode==='mobile'?'AtlasSense Mobil':'AtlasSense',
     dispose(){probe.closed++},
     async detect(canvas,options){
       if(probe.hold && probe.frames.length)await new Promise(resolve=>{probe.next=resolve})
-      this.lastFocus={areas:[[.2,.4,.2]],scanned:1,reason:'scanned'}
+      if(mode==='detail')this.lastFocus={areas:[[.2,.4,.2]],scanned:1,reason:'scanned'}
       probe.mode=options
       if(probe.fail)throw Error('Synthetic detector failure')
       if(canvas!==probe.frame)throw Error('Expected the same input as the primary model')
@@ -86,7 +86,10 @@ def no_saved_stops(page):
 def camera(page):
     page.click('#auto')
     option = page.locator('#streetLive')
+    mode = page.get_by_label('Canlı kamera ve AR için sokak modeli')
     expect(option).not_to_be_checked()
+    expect(mode).to_have_value('detail')
+    expect(mode).to_be_disabled()
     page.evaluate('cam.deny=false')
     page.click('#autoStart')
     rows = page.locator('#scanList li')
@@ -94,8 +97,23 @@ def camera(page):
     assert page.evaluate('probe.imports') == 0
     page.click('#autoStop')
 
+    # Explicit Mobile selection loads only Mobile. Freezing must not silently
+    # switch to the larger model in the still-photo workflow.
     option.check()
-    page.evaluate('probe.hold=true')
+    expect(mode).to_be_enabled()
+    mode.select_option('mobile')
+    page.click('#autoStart')
+    expect(page.locator('#scanTiming')).to_contain_text('AtlasSense Mobil')
+    expect(mode).to_be_disabled()
+    expect(option).to_be_disabled()
+    assert page.evaluate('probe.imports === 1 && !probe.mode.focus && !probe.mode.photo')
+    page.click('#scanFreeze')
+    expect(page.locator('#streetPhoto')).to_be_checked()
+    expect(page.locator('#streetPhotoMode')).to_have_value('mobile')
+    page.wait_for_function('probe.closed === 1')
+    page.click('#auto')
+    mode.select_option('detail')
+    page.evaluate('probe.frames=[];probe.hold=true')
     page.click('#autoStart')
     expect(page.locator('#scanTiming')).to_contain_text('AtlasSense')
     expect(page.locator('#autoStatus')).to_contain_text('1 mağaza adayı ikinci kareyi bekliyor')
@@ -121,14 +139,16 @@ def camera(page):
     expect(page.locator('#list button')).to_have_count(0)
     page.uncheck('#streetPhoto')
     page.click('#discard')
-    assert page.evaluate('probe.closed===1 && cam.tracks.every(t=>t.readyState==="ended")')
+    assert page.evaluate('probe.closed===2 && cam.tracks.every(t=>t.readyState==="ended")')
     page.evaluate('probe.fail=false')
 
 
 def photo(page):
     page.click('#capture')
     option = page.locator('#streetPhoto')
+    mode = page.get_by_label('Fotoğraf için sokak modeli')
     expect(option).not_to_be_checked()
+    expect(mode).to_be_disabled()
     page.click('#sampleStreet')
     expect(page.locator('#sampleInfo')).to_be_visible()
     expect(page.locator('#image')).to_have_attribute('width', '672')
@@ -138,6 +158,7 @@ def photo(page):
     expect(page.locator('#sampleInfo')).not_to_be_visible()
     make_image(page, 0)
     option.check()
+    mode.select_option('detail')
     page.click('#detect')
     rows = page.locator('#list button')
     expect(rows).to_have_count(5)
@@ -152,17 +173,38 @@ def photo(page):
         rows.filter(has_text=label).click()
         expect(page.locator('#confirm')).to_be_visible(visible=layer == 2)
     no_saved_stops(page)
+
+    # Switching engines must drop both the old model and its zoom regions.
+    mode.select_option('mobile')
+    page.wait_for_function('probe.closed === 3')
+    expect(page.locator('#focusAreas')).to_be_hidden()
+    expect(page.locator('#image')).not_to_have_attribute('aria-label', re.compile('Kesik çizgiler'))
+    expect(page.locator('#streetPhotoStatus')).to_contain_text('bir sonraki analizde')
+    page.evaluate('probe.next=null;probe.hold=true')
+    page.click('#detect')
+    page.wait_for_function('Boolean(probe.next)')
+    expect(mode).to_be_disabled()
+    expect(option).to_be_disabled()
+    page.evaluate('probe.hold=false;probe.next()')
+    expect(mode).to_be_enabled()
+    expect(rows).to_have_count(5)
+    expect(page.locator('#focusAreas')).to_be_hidden()
+    assert page.evaluate('probe.mode.photo && !probe.mode.focus')
     option.uncheck()
+    expect(mode).to_be_disabled()
     page.click('#detect')
     expect(rows).to_have_text([re.compile('Yaya')])
-    assert page.evaluate('probe.closed') == 2
+    assert page.evaluate('probe.closed') == 4
     expect(page.locator('#focusAreas')).to_be_hidden()
 
 
-def xr(page):
+def xr(page, model):
     page.click('#auto')
     page.check('#streetLive')
+    mode = page.locator('#streetLiveMode')
+    mode.select_option(model)
     page.click('#autoXR')
+    expect(mode).to_be_disabled()
     expect(page.locator('#xrAutoStatus')).to_contain_text('AtlasSense')
     status = page.locator('#xrAutoStatus')
     rows = page.locator('#xrList li')
@@ -194,7 +236,8 @@ def xr(page):
     rows.filter(has_text='Giriş').locator('button').click()
     expect(page.locator('#xrNotice')).to_contain_text('doğrulandı')
     page.click('#xrExit')
-    page.wait_for_function('testXR.ended && testXR.released && probe.closed===3')
+    page.wait_for_function('testXR.ended && testXR.released && probe.closed === probe.opened.length')
+    expect(mode).to_be_enabled()
     expect(page.locator('#route strong')).to_have_text([re.compile('Giriş')])
     assert page.evaluate('localStorage.length + sessionStorage.length') == 0
 
@@ -207,16 +250,21 @@ def check(page):
     page.set_default_timeout(7500)
     page.route('**/*', serve)
     for path, module in [('live-detector.mjs', BASE), ('vision.js', VISION),
-                         ('street-detector.mjs', STREET)]:
+                         ('street-detector.mjs', STREET+"export const loadStreetDetector=()=>open('detail')"),
+                         ('mobile-detector.mjs', STREET+"export const loadMobileDetector=()=>open('mobile')")]:
         page.route('http://localhost/' + path, javascript(module))
     page.add_init_script(CAMERA)
     page.add_init_script(XR_DEVICE)
-    page.add_init_script('window.probe={imports:0,opened:0,closed:0,frames:[]}')
+    page.add_init_script('window.probe={imports:0,opened:[],closed:0,frames:[]}')
     page.goto('http://localhost/')
+    expect(page.locator('#streetPhotoMode')).to_have_value('detail')
     camera(page)
     photo(page)
-    xr(page)
-    assert page.evaluate('probe.opened===3 && probe.opened===probe.closed')
+    xr(page, 'detail')
+    assert page.evaluate('probe.opened') == ['mobile', 'detail', 'detail', 'mobile', 'detail']
+    page.reload()
+    xr(page, 'mobile')
+    assert page.evaluate('probe.opened') == ['mobile']
 
 
 if __name__ == '__main__':

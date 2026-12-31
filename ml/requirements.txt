@@ -1,6 +1,9 @@
-# CPython 3.12. For CPU-only training install torch from the official CPU index first.
+# CPython 3.12. For CPU-only training install torch and torchvision from the official CPU index first.
 torch==2.7.1
 onnxruntime==1.23.2
 numpy==2.3.5
 Pillow==13.0.0
 ijson==3.6.0
+torchvision==0.22.1
+onnx==1.17.0
+protobuf==5.29.5

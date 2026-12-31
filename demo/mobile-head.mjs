@@ -1,0 +1,39 @@
+import {overlap,streetLabels,suppress} from './street-head.mjs'
+
+// Parity with ml/mobile_metrics.py. A cell covers 8 × 8 input pixels.
+// The four independent labels permit e.g. a doorway inside a storefront.
+export function decodeMobile(raw,cuts){
+  if(raw?.length!==32*32*4*5 || cuts?.length!==4 ||
+      !Array.from(cuts).every(n=>Number.isFinite(n)&&n>=.6&&n<=1)){
+    throw Error('Geçersiz mobil model çıktısı veya eşiği.')
+  }
+  const candidates=[]
+  const radius=n=>Math.exp(Math.min(2.8,Math.max(-3,n)))/32
+  for(let i=0;i<raw.length;i+=5){
+    const z=raw[i]
+    if(!Number.isFinite(z)||z<Math.log(.6/.4))continue
+    const cell=Math.floor(i/20),label=streetLabels[(i/5)%4]
+    const u=(cell%32+.5+raw[i+1])/32,v=((cell>>5)+.5+raw[i+2])/32
+    if(![u,v,raw[i+3],raw[i+4]].every(Number.isFinite))continue
+    const w=radius(raw[i+3]),h=radius(raw[i+4])
+    const x=Math.max(0,u-w),y=Math.max(0,v-h)
+    const box=[x,y,Math.min(1,u+w)-x,Math.min(1,v+h)-y]
+    if(Math.min(box[2],box[3])>=.007)candidates.push({label,box,score:1/(1+Math.exp(-z))})
+  }
+  const result=[]
+  for(const p of suppress([...candidates])){
+    if(p.score<cuts[streetLabels.indexOf(p.label)])continue
+    if(p.label==='traffic cone'){result.push(p);continue}
+    // Nearby lower scoring cells can refine the extent but cannot create a hit.
+    const box=[0,0,0,0]
+    let total=0
+    for(const q of candidates){
+      if(q.label!==p.label||overlap(q.box,p.box)<.35)continue
+      const weight=q.score**3
+      total+=weight
+      for(let j=0;j<4;j++)box[j]+=weight*q.box[j]
+    }
+    result.push({...p,box:box.map(n=>n/total)})
+  }
+  return suppress(result)
+}

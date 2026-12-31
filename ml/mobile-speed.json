@@ -1,0 +1,71 @@
+{
+  "scope": "Desktop headless Chromium, two isolated contexts with local assets. No physical phone.",
+  "timing": "performance.now around one detect(canvas) per frame. No crop, primary detector, depth or AR.",
+  "protocol": "Alternating order. Module/session load, warmup and image decode excluded. Nearest-rank p90.",
+  "chromium": "158.0.8127.0",
+  "host": "Linux x86_64",
+  "backend": "WASM, 1 thread per model, Worker proxy",
+  "v07_encoder_sha256": "3afdc8bc63b50558d6e5770f5b799bb82455c2311183a2de43803f343a29d917",
+  "v08_onnx_sha256": "f9ee0b339b36b05915e6ce665322da304e70d9b570de4e9144a7339aa6da558a",
+  "v08_thresholds": [
+    0.7,
+    0.74,
+    0.64,
+    0.7
+  ],
+  "selection": "First ten LVIS test images by ID with a cone smaller than 8% on either axis.",
+  "warmup_id": "000000000761",
+  "test_ids": [
+    "000000000913",
+    "000000003035",
+    "000000004968",
+    "000000028595",
+    "000000041458",
+    "000000064086",
+    "000000066014",
+    "000000082835",
+    "000000092098",
+    "000000092205"
+  ],
+  "v07": {
+    "local_load_ms": 17755,
+    "warmup_ms": 923.2,
+    "frames_ms": [
+      444.2,
+      448.1,
+      501.3,
+      427.3,
+      443.5,
+      647.4,
+      427.4,
+      426.5,
+      467.4,
+      420.1
+    ],
+    "median_ms": 443.85,
+    "p90_ms": 501.3,
+    "at_most_700_ms": 10,
+    "at_most_1200_ms": 10
+  },
+  "v08": {
+    "local_load_ms": 2056.4,
+    "warmup_ms": 79.6,
+    "frames_ms": [
+      75.9,
+      43.4,
+      35.3,
+      39.3,
+      56.3,
+      22.9,
+      19.7,
+      19.6,
+      20.8,
+      22.2
+    ],
+    "median_ms": 29.1,
+    "p90_ms": 56.3,
+    "at_most_700_ms": 10,
+    "at_most_1200_ms": 10
+  },
+  "median_speedup": 15.25
+}

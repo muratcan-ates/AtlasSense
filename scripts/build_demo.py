@@ -16,8 +16,13 @@ def bundle():
     )
     css = (ROOT / "demo/style.css").read_text(encoding="utf-8")
     license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    # The mobile module embeds a transformed prefix of TorchVision MobileNetV3.
+    license_text += "\nTorchVision MobileNetV3 Small\n" + (ROOT / "ml/torchvision-LICENSE").read_text(encoding="utf-8")
+    license_text += ("\nAtlasSense detection heads by Muratcan Ateş, CC BY-SA 4.0\n"
+                     "https://creativecommons.org/licenses/by-sa/4.0/\n"
+                     "https://github.com/muratcan-ates/AtlasSense/tree/main/ml\n")
     html = (ROOT / "demo/index.html").read_text(encoding="utf-8")
-    if "</script" in js.lower() or "</style" in css.lower():
+    if "-->" in license_text or "</script" in js.lower() or "</style" in css.lower():
         raise ValueError("Unsafe inline content")
     for tag, inline in [
         ('<html lang="tr">', '<html lang="tr">\n<!--\n' + license_text + '-->'),
