@@ -1,0 +1,32 @@
+{
+  "name": "com.muratcanates.atlassense",
+  "displayName": "AtlasSense",
+  "version": "0.1.0",
+  "unity": "6000.0",
+  "license": "MIT",
+  "description": "Three-layer object memory, camera projection and ordered recall. Experimental research prototype.",
+  "author": {
+    "name": "muratcan-ates"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/muratcan-ates/AtlasSense.git",
+    "directory": "unity"
+  },
+  "dependencies": {
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Palace Lab",
+      "description": "Capture three simulated landmarks and rehearse a route. Add PalaceLab to an empty GameObject.",
+      "path": "Samples~/PalaceLab"
+    },
+    {
+      "displayName": "Depth Probe",
+      "description": "Optional. Import only after installing AR Foundation 6 and the device provider. Probe the sensor centre with a manual label.",
+      "path": "Samples~/DepthProbe"
+    }
+  ]
+}

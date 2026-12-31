@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081716">
+<title>AtlasSense · Çevre haritası</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<a href="#list" class="skip">Nesne listesine geç</a>
+<header>
+  <a class="brand" href="#map" aria-label="AtlasSense, haritaya geç">
+    <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 30 20 7 31 30 20 24Z" fill="currentColor"/><circle cx="20" cy="20" r="2.7" fill="#081716"/></svg>
+    AtlasSense
+  </a>
+  <nav><a href="#map">Radar</a><a href="#palace">Hafıza sarayı</a></nav>
+</header>
+<main>
+  <div class="intro">
+    <div><h1>Çevre haritası</h1><p>Yönü keşfet, sabit durakları seç ve sırayla hatırla.</p></div>
+    <div class="modes" role="group" aria-label="Veri kaynağı">
+      <button id="sample" aria-pressed="true">Örnek sokak</button>
+      <button id="capture" aria-pressed="false">Kamera ve fotoğraf</button>
+    </div>
+  </div>
+  <div class="notice"><strong>Deneysel sürüm</strong> · Yürürken kullanma. Boş görünen alanlarda engel olabilir.</div>
+  <section id="input" hidden aria-labelledby="sourceTitle">
+    <h2 id="sourceTitle">Tek kare incelemesi</h2>
+    <p>Fotoğrafı seç veya arka kameradan bir kare al. İlk analizde model dosyaları indirilir. Hesaplama cihazda yapılır. Görüntü kaydedilmez.</p>
+    <div class="row">
+      <label class="upload">Fotoğraf seç<input id="photo" type="file" accept="image/*"></label>
+      <button id="camera">Kamerayı aç</button><button id="freeze" hidden>Kareyi al</button>
+      <button id="discard" hidden>Görüntüyü kaldır</button>
+    </div>
+    <div id="cameraView" hidden><video playsinline muted autoplay></video><canvas id="image" hidden></canvas></div>
+    <div class="row"><button class="primary" id="detect" disabled>Modeli yükle ve analiz et</button><button id="mark" disabled>Elle işaretle</button></div>
+    <p id="visionStatus" role="status"></p>
+    <form id="annotation" hidden>
+      <label>Nesne<select id="kind"><option value="door">Kapı</option><option value="stairs">Merdiven</option><option value="corner">Bina köşesi</option><option value="entrance">Giriş</option><option value="traffic cone">Koni</option><option value="trash can">Çöp kutusu</option><option value="person">Yaya</option></select></label>
+      <p>Görüntüye dokun veya konumu aşağıdan seç. Derinlik ölçülmeden bu işaret radara yerleştirilmez.</p>
+      <label>Soldan konum <output id="horizontal">50%</output><input type="range" min="2" max="98" value="50" id="u"></label>
+      <label>Üstten konum <output id="vertical">50%</output><input type="range" min="2" max="98" value="50" id="v"></label>
+      <button>İşaret ekle</button>
+    </form>
+  </section>
+  <div class="columns">
+    <section id="map" aria-labelledby="mapTitle">
+      <div class="between"><h2 id="mapTitle">Yön radarı</h2><span class="flag" id="source">Simülasyon</span></div>
+      <div class="view-mode" role="group" aria-label="Harita açısı">
+        <button id="top" aria-pressed="true">Üstten</button>
+        <button id="tilt" aria-pressed="false">3B görünüm</button>
+      </div>
+      <div id="plot">
+        <svg viewBox="-190 -190 380 380" id="dial" role="img" aria-label="Yukarı yön saat 12, sağ 3, arka 6 ve sol 9. Aynı nesneler listede de var.">
+          <defs><radialGradient id="field"><stop stop-color="#153f35"/><stop offset="1" stop-color="#0b211f"/></radialGradient></defs>
+          <g id="plane"><circle r="164" fill="url(#field)"/><path d="M0 0 L-82 -142 A164 164 0 0 1 82 -142 Z" fill="#6ee7b8" opacity=".08"/>
+          <g fill="none" stroke="#37605b" stroke-width="1">
+            <circle r="164"/><circle r="109.33"/><circle r="54.67"/>
+            <path d="M0 -164V164 M-164 0H164 M-116 -116L116 116 M-116 116L116 -116" stroke-dasharray="3 5"/>
+          </g>
+          <g id="ticks" stroke="#608e87"/>
+          <g id="rings"></g>
+          <g id="sequence"></g><g id="spots"></g></g>
+          <g fill="#d6e8e3" text-anchor="middle" font-size="15" font-weight="600">
+            <text id="north" y="-172">12</text><text x="180" y="5">3</text><text id="south" y="185">6</text><text x="-180" y="5">9</text>
+          </g>
+          <g id="stems"></g>
+          <circle r="12" fill="#0b211f" stroke="#b5ffdc" stroke-width="1.5"/>
+          <path fill="#b5ffdc" d="M0 -8 6 6 0 3 -6 6Z"/>
+        </svg>
+        <div id="targets"></div>
+      </div>
+      <p class="legend" id="elevation" hidden>Dikey çizgiler kamera hizasından yüksekliği gösterir.</p>
+      <p class="legend" id="scale">Merkez sensin · Halkalar 2, 4 ve 6 m</p>
+      <div id="linkGroup" hidden>
+        <label class="check"><input type="checkbox" id="linkStops" checked>Durak sırasını göster</label>
+        <p id="linkText" class="sub"></p>
+      </div>
+      <div class="row controls">
+        <button class="primary" id="wave">Dalga yay</button>
+        <button id="step">Sonraki an</button>
+        <button id="reset">Başa dön</button>
+      </div>
+      <div id="simulation">
+        <label>Telefon yönü <output id="angle">0°</output><input id="yaw" type="range" min="-180" max="180" value="0" step="5"></label>
+        <label>Koninin öndeki konumu <output id="distance">2,0 m</output><input id="depth" type="range" min=".5" max="5" value="2" step=".1"></label>
+      </div>
+      <p id="change" role="status">İlk gözlem · Nokta nesnenin konumunu, numara listedeki yerini gösterir.</p>
+    </section>
+    <section id="objects" aria-labelledby="objectTitle">
+      <div class="between"><h2 id="objectTitle">Nesneler</h2><span class="flag" id="count"></span></div>
+      <div class="filters" role="group" aria-label="Görünür katmanlar">
+        <button data-layer="0" aria-pressed="true"><i></i>Anlık</button>
+        <button data-layer="1" aria-pressed="true"><i></i>Değişken</button>
+        <button data-layer="2" aria-pressed="true"><i></i>Sabit</button>
+      </div>
+      <p class="helper">Katmanları açıp kapatabilirsin.</p>
+      <ol id="list" aria-label="Yakından uzağa nesneler"></ol>
+      <div id="detail">
+        <div id="summary" aria-live="polite"></div>
+        <button id="confirm" hidden>Sabit referans olarak doğrula</button>
+        <form id="save" hidden>
+          <label>Durak adı<input id="title" type="text" maxlength="64" required></label>
+          <label>Hatırlama ipucu<input id="memo" type="text" maxlength="160" placeholder="Örneğin kemer altındaki yankı"></label>
+          <button class="primary" id="add">Hafıza sarayına ekle</button>
+        </form>
+      </div>
+    </section>
+  </div>
+  <section id="palace" aria-labelledby="palaceTitle">
+    <div class="between"><h2 id="palaceTitle">Hafıza sarayı</h2><span class="flag" id="total"></span></div>
+    <p>Tanıdığın sabit noktalara birer ipucu ekle. İki yönde de çalışabilirsin. Prova yalnızca isim ve ipucu sırasını kullanır. Farklı kareler fiziksel bir rota oluşturmaz.</p>
+    <ol id="route"></ol>
+    <div class="row" id="practice">
+      <button id="forward" class="primary">Sırayla çalış</button>
+      <button id="reverse">Tersten çalış</button>
+    </div>
+    <div id="recall" hidden>
+      <p id="question" aria-live="polite"></p><button id="answer">Yanıtı göster</button> <button id="close">Bitir</button>
+    </div>
+    <label class="check"><input type="checkbox" id="persist">Bu cihazda durakları ve ipuçlarını sakla</label>
+    <p id="privacy">Kayıt kapalı. Sayfa kapanınca duraklar silinir.</p>
+    <p id="feedback" role="status"></p>
+  </section>
+</main>
+<footer>AtlasSense · 0.1.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · MIT</footer>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

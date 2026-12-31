@@ -1,0 +1,25 @@
+# Unity and .NET build outputs
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]in/
+[Bb]uilds/
+[Ll]ogs/
+UserSettings/
+MemoryCaptures/
+Recordings/
+*.csproj.user
+*.sln
+*.apk
+*.aab
+
+# Local tools and environment
+.DS_Store
+.vs/
+.idea/
+.vscode/
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
