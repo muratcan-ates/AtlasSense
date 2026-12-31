@@ -15,6 +15,11 @@ const noCamera='Kamera açılamadı. HTTPS veya localhost üzerinden açıp izni
 export function recognitionUI(startXR,inspectFrame){
   const video=by('liveFeed')
   const cancelTiming=mobileTiming(by('timeMobile'),by('timeStatus'),{
+    mode:()=>by('timeMode').value,
+    measured(mode,name,ms){
+      text(mode+'Time',name+' · '+ms+' ms')
+      hide('timeHistory',!(by('compactTime').textContent && by('mobileTime').textContent))
+    },
     reset(){
       hide('sampleResults',true)
       by('sampleReview').replaceChildren()
@@ -24,6 +29,12 @@ export function recognitionUI(startXR,inspectFrame){
       hide('sampleResults',false)
     }
   })
+  by('timeMode').onchange=()=>{
+    cancelTiming()
+    text('timeStatus','')
+    hide('sampleResults',true)
+    by('sampleReview').replaceChildren()
+  }
   const display=by('scanImage'),original=document.createElement('canvas')
   const visible=new Set([0,1,2])
   let active=false,current,frame

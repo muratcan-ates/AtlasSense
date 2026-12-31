@@ -18,17 +18,26 @@ function valid(p){
 }
 
 export function compareSample(predictions){
+  return compareReviewed(predictions,{
+    reviewed:streetLabels,
+    boxes:targets.flatMap((group,i)=>group.map(box=>({label:streetLabels[i],box})))
+  })
+}
+
+// Only selected classes are scored. In particular an unreviewed class cannot
+// create false positives when the user drew boxes for a different class.
+export function compareReviewed(predictions,{reviewed,boxes}){
   const marks=[]
   const ordered=predictions.filter(valid).sort((a,b)=>b.score-a.score)
-  const rows=streetLabels.map((label,i)=>{
-    const remaining=targets[i].slice()
+  const rows=streetLabels.filter(label=>reviewed.includes(label)).map(label=>{
+    const remaining=boxes.filter(b=>b.label===label).map(b=>b.box)
     let tp=0,fp=0
     for(const p of ordered){
       if(p.label!==label)continue
       let match=-1,best=0
       for(const [j,target] of remaining.entries()){
         const iou=overlap(p.box,target)
-        if(iou>best){best=iou;match=j}
+        if(iou>=best){best=iou;match=j}
       }
       // Exact half-width boxes may round just below 0.5 after normalization.
       const hit=best>=.5-8*Number.EPSILON
@@ -37,7 +46,7 @@ export function compareSample(predictions){
       marks.push({label,box:p.box.slice(),kind:hit?'hit':'false'})
     }
     for(const box of remaining)marks.push({label,box:box.slice(),kind:'missed'})
-    return {label,name:names[i],tp,fp,fn:remaining.length}
+    return {label,name:names[streetLabels.indexOf(label)],tp,fp,fn:remaining.length}
   })
   const sum=k=>rows.reduce((n,row)=>n+row[k],0)
   return {rows,tp:sum('tp'),fp:sum('fp'),fn:sum('fn'),marks}

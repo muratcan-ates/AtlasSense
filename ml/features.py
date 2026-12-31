@@ -41,6 +41,9 @@ def read_rows(paths):
             fold = split(str(row.get("group", key)))
             if row["source"] == "synthetic" and fold != "test":
                 fold = "train"
+            # This independent check has never contributed examples to any training run.
+            if row.get("external_test") is True:
+                fold = "test"
             yield dict(row, fold=fold, digest=digest, key=key)
 
 

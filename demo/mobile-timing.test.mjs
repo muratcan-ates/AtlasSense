@@ -1,3 +1,4 @@
+import {photoComparison} from './photo-compare.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mobileTiming} from './mobile-timing.mjs'
@@ -83,4 +84,47 @@ test('only the last timed predictions are compared, before the source is wiped',
   assert.equal(draws,1)
   assert.equal(canvas.width,1)
   assert.match(status.textContent,/10 denemede/)
+})
+
+test('the selected benchmark model is latched before loading and cancellation cannot publish a comparison',async()=>{
+  const button={},status={},modes=[],results=[]
+  let mode='compact',complete
+  const cancel=mobileTiming(button,status,{mode:()=>mode,source:()=>new Promise(r=>{complete=r}),
+    open:async key=>{modes.push(key);return {detect:()=>[],dispose(){}}},
+    clock:()=>0,pause:()=>Promise.resolve(),measured:(...values)=>results.push(values)})
+  const first=button.onclick()
+  mode='mobile'
+  complete({width:640,height:427})
+  await first
+  assert.deepEqual(modes,['compact'])
+  assert.deepEqual(results,[['compact','Mobil 0.10',0]])
+  const second=button.onclick()
+  cancel()
+  complete({width:640,height:427})
+  await second
+  assert.equal(results.length,1)
+  assert.equal(modes.length,1)
+  assert.match(status.textContent,/durduruldu/)
+})
+
+test('an interrupted timing run must finish disposal before a photo can start loading',async()=>{
+  const gate=Promise.withResolvers(),entered=Promise.withResolvers()
+  const order=[]
+  const {button,cancel}=timer({
+    detect(){entered.resolve();return gate.promise},
+    async dispose(){await Promise.resolve();order.push('timing closed')}
+  })
+  const timing=button.onclick()
+  await entered.promise
+  cancel()
+  const compare=photoComparison({notify(){},report(){order.push('report')},async load(mode){
+    order.push(mode)
+    return {detect:()=>[],dispose(){}}
+  }})
+  const score=compare.run({},{reviewed:['entrance'],boxes:[]})
+  await Promise.resolve()
+  assert.deepEqual(order,[])
+  gate.resolve([])
+  await Promise.all([timing,score])
+  assert.deepEqual(order,['timing closed','compact','mobile','report'])
 })

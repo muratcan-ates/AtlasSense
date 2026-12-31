@@ -1,0 +1,268 @@
+{
+  "input_side": 256,
+  "backbone_sha256": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+  "onnx_sha256": "9aa89c5c1c5c7c77e30dbb4f5ed89ef84346f837bcd63c70447ff8f2c2dd4288",
+  "onnx_bytes": 698681,
+  "mean_export_error": 0.0008744922233745456,
+  "backbone_parameters": 282368,
+  "trained_parameters": 46212,
+  "selection": {
+    "thresholds": [
+      0.68,
+      0.72,
+      0.64,
+      0.68
+    ],
+    "validation": {
+      "traffic cone": {
+        "images": 49,
+        "targets": 194,
+        "predictions": 27,
+        "tp": 16,
+        "precision": 0.5926,
+        "recall": 0.0825,
+        "larger_targets": 2,
+        "larger_tp": 1,
+        "fp": 11,
+        "small_tp": 15,
+        "small_targets": 192
+      },
+      "trash can": {
+        "images": 70,
+        "targets": 87,
+        "predictions": 25,
+        "tp": 10,
+        "precision": 0.4,
+        "recall": 0.1149,
+        "larger_targets": 51,
+        "larger_tp": 10,
+        "fp": 15,
+        "small_tp": 0,
+        "small_targets": 36
+      },
+      "storefront": {
+        "images": 100,
+        "targets": 288,
+        "predictions": 81,
+        "tp": 29,
+        "precision": 0.358,
+        "recall": 0.1007,
+        "larger_targets": 73,
+        "larger_tp": 26,
+        "fp": 52,
+        "small_tp": 3,
+        "small_targets": 215
+      },
+      "entrance": {
+        "images": 100,
+        "targets": 111,
+        "predictions": 34,
+        "tp": 24,
+        "precision": 0.7059,
+        "recall": 0.2162,
+        "larger_targets": 42,
+        "larger_tp": 17,
+        "fp": 10,
+        "small_tp": 7,
+        "small_targets": 69
+      }
+    },
+    "macro_f1": 0.2028959658090663,
+    "epoch": 2,
+    "epochs": 2,
+    "context_sources": {
+      "Türkiye": 62,
+      "CMP Facade Database": 396,
+      "LVIS v1": 494
+    },
+    "initial_sha256": "95969d2f9115582894cc93e08605d47b10e00605fc69beb4a11309171f6e6967",
+    "context_views": 1200,
+    "train_views": 5063,
+    "validation_frames": 217,
+    "seed": 1010,
+    "history": [
+      {
+        "epoch": 1,
+        "loss": 6.148508,
+        "macro_f1": 0.17233359373132714,
+        "tp_fp": [
+          [
+            11,
+            5
+          ],
+          [
+            7,
+            15
+          ],
+          [
+            24,
+            45
+          ],
+          [
+            23,
+            9
+          ]
+        ]
+      },
+      {
+        "epoch": 2,
+        "loss": 5.959297,
+        "macro_f1": 0.2028959658090663,
+        "tp_fp": [
+          [
+            16,
+            11
+          ],
+          [
+            10,
+            15
+          ],
+          [
+            29,
+            52
+          ],
+          [
+            24,
+            10
+          ]
+        ]
+      }
+    ],
+    "schedule_epochs": 8
+  },
+  "validation_sha256": "3c253efe0b531232d331a455a563c815f1d0acbeaeb6629e7b910227c064984b",
+  "labels": [
+    "traffic cone",
+    "trash can",
+    "storefront",
+    "entrance"
+  ],
+  "max_validation_fp": 98,
+  "per_class_fp": {
+    "traffic cone": 11,
+    "trash can": 17,
+    "storefront": 57,
+    "entrance": 13
+  },
+  "calibration": "macro F1",
+  "unconstrained_thresholds": [
+    0.6,
+    0.7,
+    0.62,
+    0.64
+  ],
+  "unconstrained_validation": {
+    "traffic cone": {
+      "images": 49,
+      "targets": 194,
+      "predictions": 49,
+      "tp": 21,
+      "precision": 0.4286,
+      "recall": 0.1082,
+      "larger_targets": 2,
+      "larger_tp": 1,
+      "fp": 28,
+      "small_tp": 20,
+      "small_targets": 192
+    },
+    "trash can": {
+      "images": 70,
+      "targets": 87,
+      "predictions": 30,
+      "tp": 12,
+      "precision": 0.4,
+      "recall": 0.1379,
+      "larger_targets": 51,
+      "larger_tp": 11,
+      "fp": 18,
+      "small_tp": 1,
+      "small_targets": 36
+    },
+    "storefront": {
+      "images": 100,
+      "targets": 288,
+      "predictions": 101,
+      "tp": 33,
+      "precision": 0.3267,
+      "recall": 0.1146,
+      "larger_targets": 73,
+      "larger_tp": 28,
+      "fp": 68,
+      "small_tp": 5,
+      "small_targets": 215
+    },
+    "entrance": {
+      "images": 100,
+      "targets": 111,
+      "predictions": 55,
+      "tp": 31,
+      "precision": 0.5636,
+      "recall": 0.2793,
+      "larger_targets": 42,
+      "larger_tp": 19,
+      "fp": 24,
+      "small_tp": 12,
+      "small_targets": 69
+    }
+  },
+  "thresholds": [
+    0.68,
+    0.72,
+    0.64,
+    0.68
+  ],
+  "validation": {
+    "traffic cone": {
+      "images": 49,
+      "targets": 194,
+      "predictions": 27,
+      "tp": 16,
+      "precision": 0.5926,
+      "recall": 0.0825,
+      "larger_targets": 2,
+      "larger_tp": 1,
+      "fp": 11,
+      "small_tp": 15,
+      "small_targets": 192
+    },
+    "trash can": {
+      "images": 70,
+      "targets": 87,
+      "predictions": 25,
+      "tp": 10,
+      "precision": 0.4,
+      "recall": 0.1149,
+      "larger_targets": 51,
+      "larger_tp": 10,
+      "fp": 15,
+      "small_tp": 0,
+      "small_targets": 36
+    },
+    "storefront": {
+      "images": 100,
+      "targets": 288,
+      "predictions": 82,
+      "tp": 29,
+      "precision": 0.3537,
+      "recall": 0.1007,
+      "larger_targets": 73,
+      "larger_tp": 26,
+      "fp": 53,
+      "small_tp": 3,
+      "small_targets": 215
+    },
+    "entrance": {
+      "images": 100,
+      "targets": 111,
+      "predictions": 34,
+      "tp": 24,
+      "precision": 0.7059,
+      "recall": 0.2162,
+      "larger_targets": 42,
+      "larger_tp": 17,
+      "fp": 10,
+      "small_tp": 7,
+      "small_targets": 69
+    }
+  }
+}

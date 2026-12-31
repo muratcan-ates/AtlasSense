@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadMobileDetector} from './mobile-detector.mjs'
+import {loadCompactDetector,loadMobileDetector} from './mobile-detector.mjs'
 import {decodeMobile as decodeGrid} from './mobile-head.mjs'
 
 const frame={width:640,height:480}
@@ -183,4 +183,84 @@ test('mobile rejects unsupported input sizes and mismatched decoder grids',async
   assert.throws(()=>decodeGrid(raw.data,cuts,40),/Geçersiz/)
   assert.throws(()=>decodeGrid(new Float32Array(36*36*20),cuts,36),/Geçersiz/)
   assert.throws(()=>decodeGrid(raw.data,cuts,'32'),/Geçersiz/)
+})
+
+test('packed and unaligned RGBA paths copy every RGB byte and reuse only cleared storage',async t=>{
+  const side=384
+  const {ctx,open,session}=fixture(t,side)
+  const detector=await open(side)
+  const size=side*side
+  const expected=new Uint8Array(size*3)
+  let first
+  for(const offset of [0,1,4]){
+    const bytes=new Uint8ClampedArray(size*4+offset+1).fill(178)
+    const data=bytes.subarray(offset,offset+size*4)
+    for(let i=0;i<data.length;i++)data[i]=(i*59+(i>>>8)+offset)&255
+    for(let i=0,j=0;i<data.length;i++)if(i%4!==3)expected[j++]=data[i]
+    ctx.getImageData=()=>({data})
+    const pending=detector.detect(frame)
+    const [{rgb}]=session.run.mock.calls.at(-1).arguments
+    assert.deepEqual(rgb.data,expected)
+    if(first)assert.equal(rgb.data,first)
+    first=rgb.data
+    assert.ok(data.every(n=>n===0))
+    assert.equal(bytes.at(-1),178)
+    if(offset)assert.equal(bytes[0],178)
+    await pending
+    assert.ok(rgb.data.every(n=>n===0))
+    assert.equal(rgb.dispose.mock.callCount(),1)
+  }
+  await detector.dispose()
+})
+
+test('another capture replaces worker-transferred buffers, even after a failed run',async t=>{
+  const {session,raw,open}=fixture(t)
+  const detector=await open()
+  let transferred
+  session.run.mock.mockImplementation(async({rgb})=>{
+    assert.equal(rgb.data.length,256*256*3)
+    assert.deepEqual([...rgb.data.slice(-3)],[10,11,12])
+    if(!transferred){
+      transferred=rgb.data
+      structuredClone(rgb.data,{transfer:[rgb.data.buffer]})
+      throw Error('worker failed')
+    }
+    assert.notEqual(rgb.data,transferred)
+    return {raw}
+  })
+  await assert.rejects(detector.detect(frame),/işleyemedi/)
+  assert.equal(transferred.byteLength,0)
+  assert.deepEqual(await detector.detect(frame),boxes)
+  await detector.dispose()
+})
+
+test('if canvas cleanup throws after conversion, pooled pixels are wiped before retry',async t=>{
+  const {session,ctx,open}=fixture(t)
+  const detector=await open()
+  await detector.detect(frame)
+  const [{rgb}]=session.run.mock.calls[0].arguments
+  ctx.clearRect.mock.mockImplementationOnce(()=>{throw Error('context invalidated')})
+  await assert.rejects(detector.detect(frame),/işleyemedi/)
+  assert.equal(session.run.mock.callCount(),1)
+  assert.ok(rgb.data.every(n=>n===0))
+  assert.deepEqual(await detector.detect(frame),boxes)
+  await detector.dispose()
+})
+
+test('compact mode uses its own weights, status and thresholds with the common detector',async t=>{
+  const {ort,raw,create,session,decodeMobile}=fixture(t)
+  const cuts=[.7,.8,.72,.76]
+  const notices=[]
+  const detector=await loadCompactDetector(s=>notices.push(s),async()=>({
+    ort,mobileWeights:'AQID',mobileCuts:cuts,mobileSide:256,decodeMobile
+  }))
+  assert.equal(detector.name,'AtlasSense Mobil 0.10')
+  assert.deepEqual(notices,['AtlasSense Mobil 0.10 yükleniyor…'])
+  assert.deepEqual(create.mock.calls[0].arguments[0],new Uint8Array([1,2,3]))
+  assert.deepEqual(await detector.detect(frame),boxes)
+  assert.deepEqual(decodeMobile.mock.calls[0].arguments,[raw.data,cuts,32])
+  await detector.dispose()
+  assert.equal(session.release.mock.callCount(),1)
+  await assert.rejects(loadCompactDetector(undefined,async()=>{throw Error('offline')}),
+    /AtlasSense Mobil 0.10 yüklenemedi/)
 })

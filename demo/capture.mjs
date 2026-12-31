@@ -1,3 +1,4 @@
+import {photoReview} from './photo-review.mjs'
 import {numberLayout} from './annotation-layout.mjs'
 import {fromDetection} from './space.mjs'
 import {loadVision} from './vision.js'
@@ -10,6 +11,7 @@ export function captureUI(onPoints, onFrameChange){
   const video=document.querySelector('#cameraView video'), view=by('image')
   const defaultLabel=view.getAttribute('aria-label')
   const raw=document.createElement('canvas')
+  const review=photoReview(by('photoReviewBody'))
   const context=view.getContext('2d')
   let stream=null, engine, items=[], generation=0, working=false, ready=false, frameId, nextId=0
   let highlight,streetModels,areas=[]
@@ -113,6 +115,7 @@ export function captureUI(onPoints, onFrameChange){
   }
   function clear(keepReference=false){
     generation++; stop();engine?.clearFrame()
+    review.clear()
     releaseStreet()
     showAreas()
     by('streetPhotoStatus').textContent=''
@@ -163,7 +166,10 @@ export function captureUI(onPoints, onFrameChange){
     try{
       const image=new Image()
       image.src=url;await image.decode()
-      if(token===generation)take(image,image.naturalWidth,image.naturalHeight)
+      if(token===generation){
+        take(image,image.naturalWidth,image.naturalHeight)
+        if(ready)review.load(raw)
+      }
     }catch{if(token===generation)status('Görüntü açılamadı. Başka bir fotoğraf seç.')}
     finally{URL.revokeObjectURL(url)}
   }
@@ -208,6 +214,7 @@ export function captureUI(onPoints, onFrameChange){
       }
       const results=await (streetModels||engine).detect(raw)
       if(token!==generation)return
+      review.suggest(results)
       if(streetModels && !streetModels.streetActive)releaseStreet()
       if(streetModels?.focus){
         const focus=streetModels.focus

@@ -253,14 +253,14 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 #xrList button{display:block;font-size:.9rem;color:var(--mint);margin-top:5px}
 #streetResults{margin-top:16px}
 #streetResults p{margin:10px 0}
-:is(#streetResults,#sampleReview) table{border-collapse:collapse;width:100%;max-width:42rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-:is(#streetResults,#sampleReview) caption{text-align:left;color:var(--mint);font-weight:600;padding-block:8px}
-:is(#streetResults,#sampleReview) td,:is(#streetResults,#sampleReview) th{text-align:right;padding:8px 5px;border-bottom:1px solid var(--line)}
-:is(#streetResults,#sampleReview) th:first-child{text-align:left}
+:is(#streetResults,#sampleReview,#reviewComparison) table{border-collapse:collapse;width:100%;max-width:42rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:is(#streetResults,#sampleReview,#reviewComparison) caption{text-align:left;color:var(--mint);font-weight:600;padding-block:8px}
+:is(#streetResults,#sampleReview,#reviewComparison) td,:is(#streetResults,#sampleReview,#reviewComparison) th{text-align:right;padding:8px 5px;border-bottom:1px solid var(--line)}
+:is(#streetResults,#sampleReview,#reviewComparison) th:first-child{text-align:left}
 @media(max-width:440px){
-  :is(#streetResults,#sampleReview) table{font-size:.9rem;table-layout:fixed}
-  :is(#streetResults,#sampleReview) th:first-child{width:30%}
-  :is(#streetResults,#sampleReview) th,:is(#streetResults,#sampleReview) td{padding-inline:2px}
+  :is(#streetResults,#sampleReview,#reviewComparison) table{font-size:.9rem;table-layout:fixed}
+  :is(#streetResults,#sampleReview,#reviewComparison) th:first-child{width:30%}
+  :is(#streetResults,#sampleReview,#reviewComparison) th,:is(#streetResults,#sampleReview,#reviewComparison) td{padding-inline:2px}
 }
 
 #sampleResults{max-width:42rem;margin-top:12px;border-top:1px solid var(--line)}
@@ -271,3 +271,29 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 #sampleReview .hit{color:var(--mint)}
 #sampleReview .false{color:#ffb5ae}
 #sampleReview .missed{color:var(--gold)}
+.deviceChoice{padding-top:4px;margin-top:14px;border-top:1px solid var(--line)}
+#timeHistory{border-radius:10px;padding:10px 14px;background:var(--bg);font-variant-numeric:tabular-nums}
+#timeHistory p{margin:4px 0;color:var(--mint)}
+#photoReview{margin:16px 0;padding:6px 14px 12px;border:1px solid #446762;border-radius:14px}
+#photoReview summary{min-height:46px;padding-block:11px}
+#photoReview p{margin:8px 0 14px}
+#photoReviewBody canvas{display:block;width:100%;height:auto;cursor:crosshair;border-radius:9px;margin-bottom:12px;touch-action:manipulation}
+#photoReviewBody fieldset{min-width:0;margin:18px 0;border:1px solid #55716e;border-radius:10px;padding:8px 12px}
+#photoReviewBody legend{color:var(--mint);max-width:100%;padding-inline:4px}
+#photoReviewBody .check{margin:4px 0;flex-wrap:nowrap;cursor:pointer;min-height:44px}
+#photoReviewBody .check input{flex:none}
+#photoReviewBody .check span{overflow-wrap:anywhere}
+.reviewCoords{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.reviewCoords input{display:block;margin-top:4px;padding:8px 10px;background:var(--bg);width:100%;min-width:0;min-height:46px;border:1px solid #76908a;border-radius:10px;color:var(--ink);font:inherit}
+.reviewTable{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left;overflow-wrap:anywhere}
+.reviewTable caption{text-align:left;font-weight:600;color:var(--mint);padding:10px 0}
+.reviewTable :is(th,td){border-top:1px solid var(--line);padding:10px 4px;vertical-align:middle}
+.reviewTable th{width:46%}
+.reviewTable small{font-weight:400;font-size:.9rem;color:var(--mute)}
+.reviewTable .row{gap:6px;justify-content:flex-end}
+.reviewTable button{max-width:100%;min-height:44px;padding:6px 10px}
+@media(max-width:430px){#photoReview{padding-inline:8px}.reviewTable button{flex:1 1 96px;padding-inline:4px}}
+#photoReview section{padding-top:14px;margin-top:18px;border-top:1px solid var(--line)}
+.photoScores tbody tr:nth-child(even){background:var(--bg)}
+.photoScores th{font-weight:550}
+#photoReview button{max-width:100%}

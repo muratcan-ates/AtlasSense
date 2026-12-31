@@ -1,0 +1,765 @@
+{
+  "scope": "Desktop headless Chromium. Separate contexts. No physical phone. Deltas = v0.10 minus v0.9.",
+  "chromium": "158.0.8127.0",
+  "host": "Linux x86_64",
+  "ort": "1.23.2",
+  "backend": "WASM, 1 thread per model, worker proxy",
+  "v09_side": 384,
+  "v09_onnx_sha256": "d03ff29032cb4985b383604fe56704cf6cee05eb997ddfba9b22e55ece042a57",
+  "v09_onnx_bytes": 698681,
+  "v09_thresholds": [
+    0.7,
+    0.68,
+    0.62,
+    0.66
+  ],
+  "v010_side": 256,
+  "v010_onnx_sha256": "9aa89c5c1c5c7c77e30dbb4f5ed89ef84346f837bcd63c70447ff8f2c2dd4288",
+  "v010_onnx_bytes": 698681,
+  "v010_thresholds": [
+    0.68,
+    0.72,
+    0.64,
+    0.68
+  ],
+  "input": "Still to canvas, longest side capped at 640px, then model resize.",
+  "inference": "Single WASM pass. No zoom, tracking, map filters, depth or primary detector.",
+  "labels": [
+    "traffic cone",
+    "trash can",
+    "storefront",
+    "entrance"
+  ],
+  "test_sha256": {
+    "LVIS v1": "59949ded8d662fb22ca36fec2f5a17fc9a306b7446ec8ca371c4f91e90bb2d8b",
+    "CMP Facade Database": "af1fea261b079a21776867fffe41ee087d9524590556be929acb4b243767c27f",
+    "Türkiye": "20ff319f6ab3217d6b3be069051407519e2d3c0e77a7a552c232162d87b7f4fb",
+    "ROD v4": "7b38cee4b6bf4ceae42f4d33b8f99b5e86af394706bef63f14b41c2b35a8dfd1"
+  },
+  "iou": 0.5,
+  "small": "min(normalized width, normalized height) < 0.08",
+  "test": {
+    "frames": 242,
+    "paired": {
+      "traffic cone": {
+        "kept": 11,
+        "small_kept": 8,
+        "gained": 11,
+        "small_gained": 10,
+        "lost": 9,
+        "small_lost": 9,
+        "missed_both": 194,
+        "small_missed_both": 186
+      },
+      "trash can": {
+        "kept": 5,
+        "small_kept": 2,
+        "gained": 4,
+        "small_gained": 0,
+        "lost": 3,
+        "small_lost": 1,
+        "missed_both": 76,
+        "small_missed_both": 44
+      },
+      "storefront": {
+        "kept": 26,
+        "small_kept": 7,
+        "gained": 13,
+        "small_gained": 4,
+        "lost": 24,
+        "small_lost": 15,
+        "missed_both": 255,
+        "small_missed_both": 212
+      },
+      "entrance": {
+        "kept": 20,
+        "small_kept": 8,
+        "gained": 8,
+        "small_gained": 3,
+        "lost": 14,
+        "small_lost": 9,
+        "missed_both": 85,
+        "small_missed_both": 65
+      }
+    },
+    "micro": {
+      "delta": {
+        "tp": -14,
+        "fp": 16,
+        "fn": 14,
+        "precision": -0.0693,
+        "recall": -0.0185,
+        "small_tp": -17,
+        "small_fn": 17,
+        "small_recall": -0.0292
+      },
+      "paired": {
+        "kept": 62,
+        "small_kept": 25,
+        "gained": 36,
+        "small_gained": 17,
+        "lost": 50,
+        "small_lost": 34,
+        "missed_both": 610,
+        "small_missed_both": 507
+      },
+      "v010": {
+        "targets": 758,
+        "predictions": 217,
+        "tp": 98,
+        "larger_targets": 175,
+        "larger_tp": 56,
+        "fp": 119,
+        "fn": 660,
+        "precision": 0.4516,
+        "recall": 0.1293,
+        "small_targets": 583,
+        "small_tp": 42,
+        "small_fn": 541,
+        "small_recall": 0.072
+      },
+      "v09": {
+        "targets": 758,
+        "predictions": 215,
+        "tp": 112,
+        "larger_targets": 175,
+        "larger_tp": 53,
+        "fp": 103,
+        "fn": 646,
+        "precision": 0.5209,
+        "recall": 0.1478,
+        "small_targets": 583,
+        "small_tp": 59,
+        "small_fn": 524,
+        "small_recall": 0.1012
+      }
+    },
+    "delta": {
+      "traffic cone": {
+        "tp": 2,
+        "fp": 5,
+        "fn": -2,
+        "precision": -0.0561,
+        "recall": 0.0089,
+        "small_tp": 1,
+        "small_fn": -1,
+        "small_recall": 0.0047
+      },
+      "trash can": {
+        "tp": 1,
+        "fp": 3,
+        "fn": -1,
+        "precision": -0.0596,
+        "recall": 0.0114,
+        "small_tp": -1,
+        "small_fn": 1,
+        "small_recall": -0.0212
+      },
+      "storefront": {
+        "tp": -11,
+        "fp": -1,
+        "fn": 11,
+        "precision": -0.056,
+        "recall": -0.0346,
+        "small_tp": -11,
+        "small_fn": 11,
+        "small_recall": -0.0462
+      },
+      "entrance": {
+        "tp": -6,
+        "fp": 9,
+        "fn": 6,
+        "precision": -0.1517,
+        "recall": -0.0472,
+        "small_tp": -6,
+        "small_fn": 6,
+        "small_recall": -0.0706
+      }
+    },
+    "v010": {
+      "traffic cone": {
+        "images": 63,
+        "targets": 225,
+        "predictions": 40,
+        "tp": 22,
+        "precision": 0.55,
+        "recall": 0.0978,
+        "larger_targets": 12,
+        "larger_tp": 4,
+        "fp": 18,
+        "fn": 203,
+        "small_targets": 213,
+        "small_tp": 18,
+        "small_fn": 195,
+        "small_recall": 0.0845
+      },
+      "trash can": {
+        "images": 71,
+        "targets": 88,
+        "predictions": 19,
+        "tp": 9,
+        "precision": 0.4737,
+        "recall": 0.1023,
+        "larger_targets": 41,
+        "larger_tp": 7,
+        "fp": 10,
+        "fn": 79,
+        "small_targets": 47,
+        "small_tp": 2,
+        "small_fn": 45,
+        "small_recall": 0.0426
+      },
+      "storefront": {
+        "images": 110,
+        "targets": 318,
+        "predictions": 105,
+        "tp": 39,
+        "precision": 0.3714,
+        "recall": 0.1226,
+        "larger_targets": 80,
+        "larger_tp": 28,
+        "fp": 66,
+        "fn": 279,
+        "small_targets": 238,
+        "small_tp": 11,
+        "small_fn": 227,
+        "small_recall": 0.0462
+      },
+      "entrance": {
+        "images": 110,
+        "targets": 127,
+        "predictions": 53,
+        "tp": 28,
+        "precision": 0.5283,
+        "recall": 0.2205,
+        "larger_targets": 42,
+        "larger_tp": 17,
+        "fp": 25,
+        "fn": 99,
+        "small_targets": 85,
+        "small_tp": 11,
+        "small_fn": 74,
+        "small_recall": 0.1294
+      }
+    },
+    "v09": {
+      "traffic cone": {
+        "images": 63,
+        "targets": 225,
+        "predictions": 33,
+        "tp": 20,
+        "precision": 0.6061,
+        "recall": 0.0889,
+        "larger_targets": 12,
+        "larger_tp": 3,
+        "fp": 13,
+        "fn": 205,
+        "small_targets": 213,
+        "small_tp": 17,
+        "small_fn": 196,
+        "small_recall": 0.0798
+      },
+      "trash can": {
+        "images": 71,
+        "targets": 88,
+        "predictions": 15,
+        "tp": 8,
+        "precision": 0.5333,
+        "recall": 0.0909,
+        "larger_targets": 41,
+        "larger_tp": 5,
+        "fp": 7,
+        "fn": 80,
+        "small_targets": 47,
+        "small_tp": 3,
+        "small_fn": 44,
+        "small_recall": 0.0638
+      },
+      "storefront": {
+        "images": 110,
+        "targets": 318,
+        "predictions": 117,
+        "tp": 50,
+        "precision": 0.4274,
+        "recall": 0.1572,
+        "larger_targets": 80,
+        "larger_tp": 28,
+        "fp": 67,
+        "fn": 268,
+        "small_targets": 238,
+        "small_tp": 22,
+        "small_fn": 216,
+        "small_recall": 0.0924
+      },
+      "entrance": {
+        "images": 110,
+        "targets": 127,
+        "predictions": 50,
+        "tp": 34,
+        "precision": 0.68,
+        "recall": 0.2677,
+        "larger_targets": 42,
+        "larger_tp": 17,
+        "fp": 16,
+        "fn": 93,
+        "small_targets": 85,
+        "small_tp": 17,
+        "small_fn": 68,
+        "small_recall": 0.2
+      }
+    }
+  },
+  "additional_test": {
+    "Türkiye": {
+      "frames": 11,
+      "paired": {
+        "storefront": {
+          "kept": 0,
+          "small_kept": 0,
+          "gained": 9,
+          "small_gained": 0,
+          "lost": 1,
+          "small_lost": 0,
+          "missed_both": 28,
+          "small_missed_both": 3
+        },
+        "entrance": {
+          "kept": 0,
+          "small_kept": 0,
+          "gained": 2,
+          "small_gained": 0,
+          "lost": 0,
+          "small_lost": 0,
+          "missed_both": 5,
+          "small_missed_both": 0
+        }
+      },
+      "micro": {
+        "delta": {
+          "tp": 10,
+          "fp": 8,
+          "fn": -10,
+          "precision": 0.2981,
+          "recall": 0.2222,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": 0.0
+        },
+        "paired": {
+          "kept": 0,
+          "small_kept": 0,
+          "gained": 11,
+          "small_gained": 0,
+          "lost": 1,
+          "small_lost": 0,
+          "missed_both": 33,
+          "small_missed_both": 3
+        },
+        "v010": {
+          "targets": 45,
+          "predictions": 26,
+          "tp": 11,
+          "larger_targets": 42,
+          "larger_tp": 11,
+          "fp": 15,
+          "fn": 34,
+          "precision": 0.4231,
+          "recall": 0.2444,
+          "small_targets": 3,
+          "small_tp": 0,
+          "small_fn": 3,
+          "small_recall": 0.0
+        },
+        "v09": {
+          "targets": 45,
+          "predictions": 8,
+          "tp": 1,
+          "larger_targets": 42,
+          "larger_tp": 1,
+          "fp": 7,
+          "fn": 44,
+          "precision": 0.125,
+          "recall": 0.0222,
+          "small_targets": 3,
+          "small_tp": 0,
+          "small_fn": 3,
+          "small_recall": 0.0
+        }
+      },
+      "delta": {
+        "storefront": {
+          "tp": 8,
+          "fp": 8,
+          "fn": -8,
+          "precision": 0.25,
+          "recall": 0.2105,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": 0.0
+        },
+        "entrance": {
+          "tp": 2,
+          "fp": 0,
+          "fn": -2,
+          "precision": 1.0,
+          "recall": 0.2857,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": null
+        }
+      },
+      "v010": {
+        "storefront": {
+          "images": 11,
+          "targets": 38,
+          "predictions": 24,
+          "tp": 9,
+          "precision": 0.375,
+          "recall": 0.2368,
+          "larger_targets": 35,
+          "larger_tp": 9,
+          "fp": 15,
+          "fn": 29,
+          "small_targets": 3,
+          "small_tp": 0,
+          "small_fn": 3,
+          "small_recall": 0.0
+        },
+        "entrance": {
+          "images": 6,
+          "targets": 7,
+          "predictions": 2,
+          "tp": 2,
+          "precision": 1.0,
+          "recall": 0.2857,
+          "larger_targets": 7,
+          "larger_tp": 2,
+          "fp": 0,
+          "fn": 5,
+          "small_targets": 0,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": null
+        }
+      },
+      "v09": {
+        "storefront": {
+          "images": 11,
+          "targets": 38,
+          "predictions": 8,
+          "tp": 1,
+          "precision": 0.125,
+          "recall": 0.0263,
+          "larger_targets": 35,
+          "larger_tp": 1,
+          "fp": 7,
+          "fn": 37,
+          "small_targets": 3,
+          "small_tp": 0,
+          "small_fn": 3,
+          "small_recall": 0.0
+        },
+        "entrance": {
+          "images": 6,
+          "targets": 7,
+          "predictions": 0,
+          "tp": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "larger_targets": 7,
+          "larger_tp": 0,
+          "fp": 0,
+          "fn": 7,
+          "small_targets": 0,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": null
+        }
+      }
+    },
+    "ROD v4": {
+      "frames": 7,
+      "paired": {
+        "traffic cone": {
+          "kept": 4,
+          "small_kept": 0,
+          "gained": 1,
+          "small_gained": 0,
+          "lost": 0,
+          "small_lost": 0,
+          "missed_both": 2,
+          "small_missed_both": 0
+        }
+      },
+      "micro": {
+        "delta": {
+          "tp": 1,
+          "fp": -2,
+          "fn": -1,
+          "precision": 0.2619,
+          "recall": 0.1429,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": null
+        },
+        "paired": {
+          "kept": 4,
+          "small_kept": 0,
+          "gained": 1,
+          "small_gained": 0,
+          "lost": 0,
+          "small_lost": 0,
+          "missed_both": 2,
+          "small_missed_both": 0
+        },
+        "v010": {
+          "targets": 7,
+          "predictions": 6,
+          "tp": 5,
+          "larger_targets": 7,
+          "larger_tp": 5,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.8333,
+          "recall": 0.7143,
+          "small_targets": 0,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": null
+        },
+        "v09": {
+          "targets": 7,
+          "predictions": 7,
+          "tp": 4,
+          "larger_targets": 7,
+          "larger_tp": 4,
+          "fp": 3,
+          "fn": 3,
+          "precision": 0.5714,
+          "recall": 0.5714,
+          "small_targets": 0,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": null
+        }
+      },
+      "delta": {
+        "traffic cone": {
+          "tp": 1,
+          "fp": -2,
+          "fn": -1,
+          "precision": 0.2619,
+          "recall": 0.1429,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": null
+        }
+      },
+      "v010": {
+        "traffic cone": {
+          "images": 7,
+          "targets": 7,
+          "predictions": 6,
+          "tp": 5,
+          "precision": 0.8333,
+          "recall": 0.7143,
+          "larger_targets": 7,
+          "larger_tp": 5,
+          "fp": 1,
+          "fn": 2,
+          "small_targets": 0,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": null
+        }
+      },
+      "v09": {
+        "traffic cone": {
+          "images": 7,
+          "targets": 7,
+          "predictions": 7,
+          "tp": 4,
+          "precision": 0.5714,
+          "recall": 0.5714,
+          "larger_targets": 7,
+          "larger_tp": 4,
+          "fp": 3,
+          "fn": 3,
+          "small_targets": 0,
+          "small_tp": 0,
+          "small_fn": 0,
+          "small_recall": null
+        }
+      }
+    }
+  },
+  "reproduced_v09_archive": true,
+  "external_test": {
+    "frames": 8,
+    "paired": {
+      "storefront": {
+        "kept": 0,
+        "small_kept": 0,
+        "gained": 1,
+        "small_gained": 0,
+        "lost": 0,
+        "small_lost": 0,
+        "missed_both": 59,
+        "small_missed_both": 28
+      },
+      "entrance": {
+        "kept": 0,
+        "small_kept": 0,
+        "gained": 1,
+        "small_gained": 0,
+        "lost": 0,
+        "small_lost": 0,
+        "missed_both": 7,
+        "small_missed_both": 4
+      }
+    },
+    "micro": {
+      "delta": {
+        "tp": 2,
+        "fp": 4,
+        "fn": -2,
+        "precision": 0.25,
+        "recall": 0.0294,
+        "small_tp": 0,
+        "small_fn": 0,
+        "small_recall": 0.0
+      },
+      "paired": {
+        "kept": 0,
+        "small_kept": 0,
+        "gained": 2,
+        "small_gained": 0,
+        "lost": 0,
+        "small_lost": 0,
+        "missed_both": 66,
+        "small_missed_both": 32
+      },
+      "v010": {
+        "targets": 68,
+        "predictions": 8,
+        "tp": 2,
+        "larger_targets": 36,
+        "larger_tp": 2,
+        "fp": 6,
+        "fn": 66,
+        "precision": 0.25,
+        "recall": 0.0294,
+        "small_targets": 32,
+        "small_tp": 0,
+        "small_fn": 32,
+        "small_recall": 0.0
+      },
+      "v09": {
+        "targets": 68,
+        "predictions": 2,
+        "tp": 0,
+        "larger_targets": 36,
+        "larger_tp": 0,
+        "fp": 2,
+        "fn": 68,
+        "precision": 0.0,
+        "recall": 0.0,
+        "small_targets": 32,
+        "small_tp": 0,
+        "small_fn": 32,
+        "small_recall": 0.0
+      }
+    },
+    "delta": {
+      "storefront": {
+        "tp": 1,
+        "fp": 3,
+        "fn": -1,
+        "precision": 0.1667,
+        "recall": 0.0167,
+        "small_tp": 0,
+        "small_fn": 0,
+        "small_recall": 0.0
+      },
+      "entrance": {
+        "tp": 1,
+        "fp": 1,
+        "fn": -1,
+        "precision": 0.5,
+        "recall": 0.125,
+        "small_tp": 0,
+        "small_fn": 0,
+        "small_recall": 0.0
+      }
+    },
+    "v010": {
+      "storefront": {
+        "images": 7,
+        "targets": 60,
+        "predictions": 6,
+        "tp": 1,
+        "precision": 0.1667,
+        "recall": 0.0167,
+        "larger_targets": 32,
+        "larger_tp": 1,
+        "fp": 5,
+        "fn": 59,
+        "small_targets": 28,
+        "small_tp": 0,
+        "small_fn": 28,
+        "small_recall": 0.0
+      },
+      "entrance": {
+        "images": 6,
+        "targets": 8,
+        "predictions": 2,
+        "tp": 1,
+        "precision": 0.5,
+        "recall": 0.125,
+        "larger_targets": 4,
+        "larger_tp": 1,
+        "fp": 1,
+        "fn": 7,
+        "small_targets": 4,
+        "small_tp": 0,
+        "small_fn": 4,
+        "small_recall": 0.0
+      }
+    },
+    "v09": {
+      "storefront": {
+        "images": 7,
+        "targets": 60,
+        "predictions": 2,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "larger_targets": 32,
+        "larger_tp": 0,
+        "fp": 2,
+        "fn": 60,
+        "small_targets": 28,
+        "small_tp": 0,
+        "small_fn": 28,
+        "small_recall": 0.0
+      },
+      "entrance": {
+        "images": 6,
+        "targets": 8,
+        "predictions": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "larger_targets": 4,
+        "larger_tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "small_targets": 4,
+        "small_tp": 0,
+        "small_fn": 4,
+        "small_recall": 0.0
+      }
+    }
+  },
+  "external_sha256": "b561b5cf87e3e4923f0910272c40c2d88da60eea43af4418992d313641ca68f4"
+}

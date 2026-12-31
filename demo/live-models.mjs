@@ -3,9 +3,9 @@ import {loadRelativeDepth,loadVision} from './vision.js'
 
 // Keep the optional code and its weights off the default camera path.
 async function loadStreet(progress,mode){
-  if(mode==='mobile'){
-    const {loadMobileDetector}=await import('./mobile-detector.mjs')
-    return loadMobileDetector(progress)
+  if(mode==='mobile'||mode==='compact'){
+    const api=await import('./mobile-detector.mjs')
+    return mode==='compact'?api.loadCompactDetector(progress):api.loadMobileDetector(progress)
   }
   if(mode!=='detail')throw Error('Geçersiz sokak modeli.')
   const {loadStreetDetector}=await import('./street-detector.mjs')

@@ -43,6 +43,31 @@ Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests 
 
 `recognition_xr_smoke.py` görüntü genişliğinin %4’ünü kaplayan bir giriş kutusunu üç kez gönderir. İlkinde yalnızca görüntüde görünür. Sonraki karede yeterli derinlikle konum alır. Üçüncü karede ikinci geçerli ölçüm gelince onay düğmesi açılır. Model tahminleri ve sensörler bu testte simüle edilir. `demo/live-pipeline.test.mjs` değişen poz, kayıp görüntü, yetersiz derinlik ve örnek sayısı sınırını da denetler.
 
+### Mobil 0.10 ve kullanıcı etiketleri
+
+1. **Kamera ve fotoğraf** bölümüne yerel bir fotoğraf seçin. Örnek ve canlı çekim akışlarında **Fotoğrafı etiketle** bölümü görünmemelidir.
+2. Modeli çalıştırmadan iki köşeye dokunarak bir kutu oluşturun. Alternatif olarak **Nesne ekle** ile yüzdeleri girin. Ters veya eksik sınırlar kaydedilmemelidir. Bir öneriyi düzeltmek veya silmek, tür onayını kaldırmalıdır. Sadece kontrol edilen türler için etiket indirilebilmelidir.
+3. **İki mobil modeli karşılaştır** yalnız kontrol edilmiş türleri değerlendirmelidir. Tahminleri farklı fotoğrafla karşılaştırmamak için fotoğraf veya etiket değişikliğinde sonuçların silindiğini kontrol edin. Fotoğrafı kaldırınca panel kapanmalı, cihaz belleğindeki düzenlemeler temizlenmelidir.
+4. **Canlı tanıma** bölümünde aynı yapay sahneyi kamerayı açmadan iki modelle ayrı ayrı ölçün. Sonuçlar birlikte görünmelidir. Mobil 0.10 modelini seçip canlı kamerayı başlatın ve durdurulan karenin fotoğraf incelemesinde aynı seçimi koruduğunu kontrol edin. Bu testler görme engelli kullanıcılarla yürüyüşte doğrulama yerine geçmez.
+
+[Model kartındaki](../ml/README.md#yeniden-üretim) ortamı, verileri ve aşağıdaki 0.9 bölümündeki yerel ONNX Runtime dosyalarını hazırlayın. İlk iki komutun ağ ve model indirme gereksinimi yoktur. Kaynak testinde tahminler taklit edilir. Tek HTML testinde elle etiketleme sınanır.
+
+```sh
+python tests/photo_review_smoke.py
+python tests/photo_review_smoke.py --html dist/AtlasSense.html
+python tests/mobile_device_smoke.py --ort "$ORT" --html dist/AtlasSense.html
+python tests/paired_speed.py --ort "$ORT" \
+  --objects ml/data/objects/data.jsonl --output ml/work/compact-paired-speed.json
+python tests/compact_browser.py --ort "$ORT" --speed \
+  --objects ml/data/objects/data.jsonl --output ml/work/compact-speed.json
+python tests/compact_browser.py --ort "$ORT" \
+  --objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl \
+  --turkiye ml/data/turkiye/data.jsonl --cones ml/data/cones/data.jsonl \
+  --external ml/data/turkiye/external.jsonl --output ml/work/compact-browser.json
+```
+
+Cihaz süresi yalnız sokak modeliyle ilgilidir. Karşılaştırmada aynı fiziksel cihaz, tarayıcı ve görüntüler kullanılmalıdır. Yüklemeyi, ısınmayı, sürekli kullanımda termal yavaşlamayı, tam kare gecikmesini ve kaçan nesneleri ayrı ayrı değerlendirin.
+
 ### 0.9 Mobil model
 
 1. **Canlı tanıma** sekmesinde sokak seçeneği kapalıyken **Mobil modeli bu cihazda ölç** ile başlayın. İzin penceresi açılmamalı. Bir ısınma ve on denemeden sonra ortanca ile en uzun süre görünmeli. Sayfadan ayrılmak devam eden ölçümü iptal etmeli. Model indirmeyi engellediğinizde tekrar deneyebilmelisiniz.

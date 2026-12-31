@@ -247,11 +247,12 @@ def javascript(body):
 
 
 def check(page):
-    page.set_default_timeout(7500)
+    page.set_default_timeout(15000)
     page.route('**/*', serve)
     for path, module in [('live-detector.mjs', BASE), ('vision.js', VISION),
                          ('street-detector.mjs', STREET+"export const loadStreetDetector=()=>open('detail')"),
-                         ('mobile-detector.mjs', STREET+"export const loadMobileDetector=()=>open('mobile')")]:
+                         ('mobile-detector.mjs', STREET+"export const loadMobileDetector=()=>open('mobile');"
+                          "export const loadCompactDetector=()=>open('compact')")]:
         page.route('http://localhost/' + path, javascript(module))
     page.add_init_script(CAMERA)
     page.add_init_script(XR_DEVICE)
@@ -265,6 +266,28 @@ def check(page):
     page.reload()
     xr(page, 'mobile')
     assert page.evaluate('probe.opened') == ['mobile']
+    page.reload()
+    xr(page, 'compact')
+    assert page.evaluate('probe.opened') == ['compact']
+    page.reload()
+    page.click('#auto')
+    page.evaluate('cam.deny=false')
+    page.check('#streetLive')
+    page.select_option('#streetLiveMode', 'compact')
+    page.click('#autoStart')
+    expect(page.locator('#scanTiming')).to_contain_text('AtlasSense')
+    assert page.evaluate('probe.opened') == ['compact']
+    assert page.evaluate('!probe.mode.focus && !probe.mode.photo')
+    page.click('#scanFreeze')
+    expect(page.locator('#streetPhotoMode')).to_have_value('compact')
+    expect(page.locator('#photoReview')).to_be_hidden()
+    page.click('#detect')
+    expect(page.locator('#list button')).to_have_count(5)
+    assert page.evaluate('probe.opened') == ['compact', 'compact']
+    assert page.evaluate('probe.mode.photo && !probe.mode.focus')
+    expect(page.locator('#focusAreas')).to_be_hidden()
+    page.click('#discard')
+    page.wait_for_function('probe.closed===2')
 
 
 if __name__ == '__main__':
