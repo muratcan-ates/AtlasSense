@@ -22,9 +22,53 @@
     <div class="modes" role="group" aria-label="Veri kaynağı">
       <button id="sample" aria-pressed="true">Örnek sokak</button>
       <button id="capture" aria-pressed="false">Kamera ve fotoğraf</button>
+      <button id="motion" aria-pressed="false">Canlı 3B</button>
     </div>
   </div>
   <div class="notice"><strong>Deneysel sürüm</strong> · Yürürken kullanma. Boş görünen alanlarda engel olabilir.</div>
+  <section id="motionPanel" hidden aria-labelledby="motionTitle">
+    <div class="between">
+      <h2 id="motionTitle">Hareketli telefon · 3B harita</h2>
+      <button id="xrStart" class="primary">Canlı AR başlat</button>
+    </div>
+    <p id="xrStatus" role="status">Canlı mod için uyumlu telefon, HTTPS ve WebXR gerekir. Aşağıdaki deneme kamera açmaz.</p>
+    <div class="motionGrid">
+      <div>
+        <div class="sceneFrame">
+          <canvas id="streetView" role="img" aria-label="Simülasyondaki telefonun bakış açısı. İşaretlerin konumu nesne listesinde."></canvas>
+          <span class="sceneTag">Simülasyon</span>
+          <span class="sceneTag" id="inView"></span>
+        </div>
+        <div class="row motionActions">
+          <button id="motionPlay" class="primary">Hareketi oynat</button>
+          <button id="motionHome">İlk konuma dön</button>
+        </div>
+        <p id="motionHint">Telefonun konumunu değiştir. İşaretler kadrajdan çıksa da haritadaki yerleri korunur. Başlangıçta X sağa, Y yukarı, eksi Z ileri uzanır.</p>
+        <div class="motionSliders">
+          <label>Yatay konum <output id="xValue"></output><input id="mx" type="range" min="-1.5" max="1.5" step=".05" value="0"></label>
+          <label>İleri ve geri <output id="fValue"></output><input id="mf" type="range" min="-1" max="1.5" step=".05" value="0"></label>
+          <label>Telefon yönü <output id="yawValue"></output><input id="myaw" type="range" min="-180" max="180" step="1" value="0"></label>
+          <label>Dikey eğim <output id="pitchValue"></output><input id="mpitch" type="range" min="-30" max="30" step="1" value="0"></label>
+        </div>
+      </div>
+      <div>
+        <div class="between"><h3>Telefona göre yön</h3><span class="flag" id="motionRadius"></span></div>
+        <canvas id="motionRadar" role="img" aria-label="Merkez telefon, üst taraf telefonun önü. Yön ve uzaklıklar listede."></canvas>
+        <div class="motionReadout">
+          <strong id="pinTitle"></strong>
+          <p id="pinLocation"></p>
+          <p id="pinOffset"></p>
+        </div>
+        <ol id="motionList" tabindex="-1" aria-label="Sabit dünya koordinatındaki örnek nesneler"></ol>
+      </div>
+    </div>
+    <details id="motionHelp">
+      <summary>Gerçek telefonda noktayı nasıl sabitlerim?</summary>
+      <p>Olduğun yerde durarak <strong>Canlı AR başlat</strong> düğmesine bas. Bir yüzeyi yavaşça tara. Yeşil noktalar ölçülen yüzeylerden kısa süreli örneklerdir. Nişangâhı nesnenin zemine değdiği yere yönelt. Yüzey ölçümü kararlı olunca etiketi seçip işaretle.</p>
+      <p>Bir sabit noktayı işaretle. Telefonu yana kaydır, sonra aynı fiziksel ayrıntıyı yeniden hedefle. <strong>Son sabit noktayı karşılaştır</strong> iki ölçüm arasındaki mesafeyi gösterir. Hedefi aynı seçtiğini uygulama doğrulayamaz.</p>
+      <p>İşaret bir yüzey konumunu tutar. Nesne sonradan hareket ederse onu takip etmez. Görüntüde başka bir nesnenin arkasında kalan işaretler de görünebilir. Takip kaybında ve oturum bitince harita silinir. Sadece seçtiğin sabit durakların adlarını hafıza sarayına aktarabilirsin.</p>
+    </details>
+  </section>
   <section id="input" hidden aria-labelledby="sourceTitle">
     <h2 id="sourceTitle">Görüntü incelemesi</h2>
     <p>Fotoğrafı seç veya arka kameradan bir kare al. İlk analizde model dosyaları indirilir. Hesaplama cihazda yapılır. Uygulama fotoğrafları kaydetmez.</p>
@@ -151,7 +195,29 @@
     <p id="feedback" role="status"></p>
   </section>
 </main>
-<footer>AtlasSense · 0.2.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · MIT</footer>
+<div id="xrOverlay" role="dialog" aria-modal="true" aria-label="Canlı 3B haritalama" hidden>
+  <canvas id="xrView" aria-hidden="true"></canvas>
+  <div id="xrUpper">
+    <div class="between"><strong>AtlasSense · Canlı 3B</strong><button id="xrExit">AR’yi kapat</button></div>
+    <p id="xrNotice" role="status">Konum bekleniyor…</p>
+    <div class="xrStrip">
+      <canvas id="xrRadar" aria-hidden="true"></canvas>
+      <div><p id="xrCount"></p><ol id="xrList" aria-label="Haritadaki işaretler"></ol></div>
+    </div>
+  </div>
+  <div id="xrLower">
+    <p id="xrAim">Sabit dur. Bir yüzeyi yavaşça tara.</p>
+    <div class="row">
+      <select id="xrLabel" aria-label="İşaret türü"></select>
+      <button id="xrPin" class="primary" disabled>İşaretle</button>
+      <button id="xrUndo" disabled>Geri al</button>
+    </div>
+    <button id="xrCheck" disabled hidden>Son sabit noktayı karşılaştır</button>
+    <label class="check" id="xrLocus"><input type="checkbox" id="xrKeep">Sonraki sabit durağın adını hafıza sarayına ekle</label>
+    <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
+  </div>
+</div>
+<footer>AtlasSense · 0.3.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · MIT</footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

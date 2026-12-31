@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
+using Point = System.Numerics.Vector3;
+using Rotation = System.Numerics.Quaternion;
 
 namespace AtlasSense
 {
@@ -18,12 +20,15 @@ namespace AtlasSense
         private const double MaxSkewSeconds = 0.020;
         private const double MaxAgeSeconds = 0.5;
         private readonly Frame[] frames = new Frame[8];
+        [SerializeField] private ARSession session = null;
         private ARCameraManager cameraManager;
         private AROcclusionManager occlusion;
         private SpatialScene scene;
         private int next;
         private long newestNs, lastObservedNs;
         private double newestDepthTime;
+        private const int GridColumns = 20, GridRows = 15;
+        private List<Point> surfaceSamples;
 
         /// <summary>
         /// Timestamp of the paired camera frame, in provider nanoseconds. Use this
@@ -38,14 +43,32 @@ namespace AtlasSense
             internal double CapturedAt;
             internal CameraProjection Projection;
             internal Vector2Int Resolution;
+            internal Vector2 OpticalAxis;
             internal Pose SensorPose;
             internal DepthPlane Depth;
             internal byte[] DepthBytes, ConfidenceBytes;
             internal readonly HashSet<string> Observed = new HashSet<string>();
+
+            // Expiry removes the image and pose while retaining the buffers for
+            // the next turn of the ring. A zero timestamp marks an empty slot.
+            internal void Invalidate()
+            {
+                TimestampNs = 0;
+                CapturedAt = 0;
+                Projection = default;
+                Resolution = default;
+                OpticalAxis = default;
+                SensorPose = default;
+                Depth = default;
+                Observed.Clear();
+                if (DepthBytes != null) Array.Clear(DepthBytes, 0, DepthBytes.Length);
+                if (ConfidenceBytes != null) Array.Clear(ConfidenceBytes, 0, ConfidenceBytes.Length);
+            }
         }
 
         private void OnEnable()
         {
+            if (session == null) session = UnityEngine.Object.FindFirstObjectByType<ARSession>();
             cameraManager = GetComponent<ARCameraManager>();
             occlusion = GetComponent<AROcclusionManager>();
             scene = GetComponent<SpatialScene>();
@@ -68,10 +91,13 @@ namespace AtlasSense
 
         private void ClearFrames()
         {
+            foreach (var frame in frames)
+                if (frame != null && frame.TimestampNs != 0) frame.Invalidate();
             Array.Clear(frames, 0, frames.Length);
             next = 0;
             newestNs = lastObservedNs = 0;
             newestDepthTime = 0;
+            surfaceSamples = null;
         }
 
         private void OnStateChanged(ARSessionStateChangedEventArgs args)
@@ -80,6 +106,8 @@ namespace AtlasSense
         }
 
         private bool Tracking => ARSession.state == ARSessionState.SessionTracking &&
+            session != null && session.isActiveAndEnabled &&
+            session.currentTrackingMode == UnityEngine.XR.ARFoundation.TrackingMode.PositionAndRotation &&
             cameraManager.isActiveAndEnabled && cameraManager.currentFacingDirection == CameraFacingDirection.World &&
             (transform.lossyScale - Vector3.one).sqrMagnitude < 1e-6f;
 
@@ -89,16 +117,29 @@ namespace AtlasSense
         private void Update()
         {
             if (newestNs != 0 && !Tracking) scene.ResetFrame();
-            // Drop old camera buffers even if a provider stops producing images.
+            // Wipe each expired slot once, even when the provider stalls.
             double cutoff = Time.unscaledTimeAsDouble - MaxAgeSeconds;
-            for (int i = 0; i < frames.Length; i++)
-                if (frames[i] != null && frames[i].CapturedAt < cutoff) frames[i] = null;
+            foreach (var frame in frames)
+                if (frame != null && frame.TimestampNs != 0 && frame.CapturedAt < cutoff)
+                    frame.Invalidate();
         }
 
         private void Capture(ARCameraFrameEventArgs args)
         {
+            if (!Tracking)
+            {
+                if (newestNs != 0) scene.ResetFrame();
+                return;
+            }
             long ns = args.timestampNs ?? 0;
-            if (!Tracking || !DepthEnabled || !scene.isActiveAndEnabled || ns <= newestNs ||
+            // A provider clock restart must not leave the previous coordinate frame alive.
+            // Ignore small reordering, and discard the discontinuous frame itself.
+            if (ns > 0 && newestNs - ns > 500_000_000L)
+            {
+                scene.ResetFrame();
+                return;
+            }
+            if (!DepthEnabled || !scene.isActiveAndEnabled || ns <= newestNs ||
                 !args.displayMatrix.HasValue || !TrySensorPose(args.displayMatrix.Value, out Pose pose) ||
                 !cameraManager.TryGetIntrinsics(out var intrinsics) ||
                 !occlusion.TryAcquireEnvironmentDepthCpuImage(out var depth)) return;
@@ -109,21 +150,28 @@ namespace AtlasSense
                     !(Math.Abs(depth.timestamp - ns * 1e-9) <= MaxSkewSeconds) ||
                     !ValidCalibration(intrinsics, depth)) return;
 
-                var frame = frames[next] ?? new Frame();
-                frame.TimestampNs = 0; // Invalidate the slot before overwriting its buffers.
-                if (!CopyDepth(depth, frame)) return;
-                var size = intrinsics.resolution;
-                var focal = intrinsics.focalLength;
-                var principal = intrinsics.principalPoint;
-                frame.Projection = new CameraProjection(size.x, size.y, focal.x, focal.y, principal.x, principal.y);
-                frame.SensorPose = pose;
-                frame.Resolution = size;
-                frame.CapturedAt = Time.unscaledTimeAsDouble;
-                frame.TimestampNs = newestNs = ns;
-                frame.Observed.Clear();
-                newestDepthTime = depth.timestamp;
-                frames[next] = frame;
-                next = (next + 1) % frames.Length;
+                var frame = frames[next] ??= new Frame();
+                if (frame.TimestampNs != 0) frame.Invalidate();
+                try
+                {
+                    if (!CopyDepth(depth, frame)) return;
+                    var size = intrinsics.resolution;
+                    var focal = intrinsics.focalLength;
+                    var principal = intrinsics.principalPoint;
+                    frame.Projection = new CameraProjection(size.x, size.y, focal.x, focal.y, principal.x, principal.y);
+                    frame.SensorPose = pose;
+                    frame.Resolution = size;
+                    frame.OpticalAxis = new Vector2(principal.x / size.x, principal.y / size.y);
+                    frame.CapturedAt = Time.unscaledTimeAsDouble;
+                    frame.TimestampNs = newestNs = ns;
+                    newestDepthTime = depth.timestamp;
+                    next = (next + 1) % frames.Length;
+                }
+                finally
+                {
+                    // The confidence copy can fail after depth has already been written.
+                    if (frame.TimestampNs == 0) frame.Invalidate();
+                }
             }
             FrameReady?.Invoke(ns);
         }
@@ -196,30 +244,77 @@ namespace AtlasSense
             return true;
         }
 
+        private Frame FindFrame(long timestampNs)
+        {
+            if (!isActiveAndEnabled || !Tracking || !DepthEnabled || !scene.isActiveAndEnabled ||
+                timestampNs <= 0) return null;
+            foreach (var frame in frames)
+            {
+                if (frame == null || frame.TimestampNs != timestampNs) continue;
+                double age = Time.unscaledTimeAsDouble - frame.CapturedAt;
+                return age >= 0 && age <= MaxAgeSeconds ? frame : null;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Call once per selected FrameReady timestamp, before later CopyVisible
+        /// reads advance the map clock. Integrate a depth grid with the stored pose even if
+        /// the phone has already moved. The caller owns and clears the surface map
+        /// when SpatialScene.FrameReset fires. No work unless explicitly requested.
+        /// </summary>
+        public bool IntegrateSurface(SurfaceMap map, long timestampNs)
+        {
+            Frame frame = FindFrame(timestampNs);
+            if (map == null || frame == null) return false;
+            surfaceSamples ??= new List<Point>(GridColumns * GridRows);
+            surfaceSamples.Clear();
+            for (int row = 1; row <= GridRows; row++)
+            for (int col = 1; col <= GridColumns; col++)
+            {
+                float u = (float)col / (GridColumns + 1);
+                float v = (float)row / (GridRows + 1);
+                // TrySample checks the central 3x3 patch and its confidence.
+                if (frame.Depth.TrySample(u - 0.03f, v - 0.03f, 0.06f, 0.06f, out float z) &&
+                    frame.Projection.TryUnproject(u * frame.Resolution.x, v * frame.Resolution.y, z, out Point point))
+                    surfaceSamples.Add(point);
+            }
+            if (surfaceSamples.Count == 0) return false;
+            var p = frame.SensorPose.position;
+            var q = frame.SensorPose.rotation;
+            return map.Integrate(scene.FrameId, frame.CapturedAt, new Point(p.x, p.y, p.z),
+                new Rotation(q.x, q.y, q.z, q.w), surfaceSamples);
+        }
+
+        /// <summary>
+        /// Manually label the point on the optical axis of the tracked world camera.
+        /// The matching reticle projects camera.forward, not a fixed screen centre.
+        /// </summary>
+        public MemoryChange? ObserveOpticalAxis(string id, MemoryLayer layer, long timestampNs)
+        {
+            Frame frame = FindFrame(timestampNs);
+            if (frame == null) return null;
+            var uv = frame.OpticalAxis;
+            return Observe(id, layer, new Rect(uv.x - 0.03f, uv.y - 0.03f, 0.06f, 0.06f), frame);
+        }
+
         /// <summary>
         /// Main thread only. Pass the original raw RGB image box (top-left, +x right,
         /// +y down, normalized to 0..1). Undo model padding, rotation and mirroring first.
         /// Submit one track ID per frame in capture order. Null means unavailable.
         /// </summary>
-        public MemoryChange? ObserveBox(string id, MemoryLayer layer, Rect normalizedBox, long timestampNs)
-        {
-            if (!isActiveAndEnabled || !Tracking || !DepthEnabled || !scene.isActiveAndEnabled ||
-                timestampNs <= 0 || timestampNs < lastObservedNs || string.IsNullOrWhiteSpace(id) ||
-                (layer != MemoryLayer.Instant && layer != MemoryLayer.Temporary && layer != MemoryLayer.Persistent))
-                return null;
+        public MemoryChange? ObserveBox(string id, MemoryLayer layer, Rect normalizedBox, long timestampNs) =>
+            Observe(id, layer, normalizedBox, FindFrame(timestampNs));
 
-            foreach (var frame in frames)
-            {
-                if (frame == null || frame.TimestampNs != timestampNs) continue;
-                Rect box = normalizedBox;
-                if (Time.unscaledTimeAsDouble - frame.CapturedAt > MaxAgeSeconds ||
-                    !frame.Depth.TrySample(box.x, box.y, box.width, box.height, out float z) ||
-                    !frame.Observed.Add(id)) return null;
-                Vector2 pixel = new Vector2(box.center.x * frame.Resolution.x, box.center.y * frame.Resolution.y);
-                lastObservedNs = timestampNs;
-                return scene.ObservePixel(id, layer, frame.Projection, pixel, z, frame.SensorPose, frame.CapturedAt, true);
-            }
-            return null;
+        private MemoryChange? Observe(string id, MemoryLayer layer, Rect box, Frame frame)
+        {
+            if (frame == null || frame.TimestampNs < lastObservedNs || string.IsNullOrWhiteSpace(id) ||
+                (layer != MemoryLayer.Instant && layer != MemoryLayer.Temporary && layer != MemoryLayer.Persistent) ||
+                !frame.Depth.TrySample(box.x, box.y, box.width, box.height, out float z) ||
+                !frame.Observed.Add(id)) return null;
+            Vector2 pixel = new Vector2(box.center.x * frame.Resolution.x, box.center.y * frame.Resolution.y);
+            lastObservedNs = frame.TimestampNs;
+            return scene.ObservePixel(id, layer, frame.Projection, pixel, z, frame.SensorPose, frame.CapturedAt, true);
         }
     }
 }

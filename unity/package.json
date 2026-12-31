@@ -1,10 +1,10 @@
 {
   "name": "com.muratcanates.atlassense",
   "displayName": "AtlasSense",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "unity": "6000.0",
   "license": "MIT",
-  "description": "Three-layer object memory, camera projection, landmark change review and ordered recall. Experimental research prototype.",
+  "description": "Live sparse surface mapping, three-layer object memory, landmark change review and ordered recall. Experimental research prototype.",
   "author": {
     "name": "muratcan-ates"
   },
@@ -27,6 +27,11 @@
       "displayName": "Depth Probe",
       "description": "Optional. Import only after installing AR Foundation 6 and the device provider. Probe the sensor centre with a manual label.",
       "path": "Samples~/DepthProbe"
+    },
+    {
+      "displayName": "Motion Map",
+      "description": "Optional. Install AR Foundation 6 and the device provider first. Attach MotionMap to a tracked camera with raw environment depth to map surfaces and manually pin objects.",
+      "path": "Samples~/MotionMap"
     }
   ]
 }

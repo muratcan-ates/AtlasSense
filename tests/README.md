@@ -6,13 +6,23 @@ Depo kökünde `dotnet run --project tests/CoreTests.csproj -c Release` ve `node
 
 ### Uçtan uca tarayıcı kontrolü
 
-Python 3.9 veya üzeri bir sanal ortamda Playwright ve Chromium kuruluysa `python tests/browser_smoke.py` çalıştırın. Özel Chromium yolu için `CHROMIUM` ortam değişkeni kullanılabilir. Test yerel dosyaları ve üretilen iki görüntüyü kullanır. Kamera izni ve model ağırlıkları gerekmez.
+Python 3.9 veya üzeri bir sanal ortamda Playwright ve Chromium kurduktan sonra aşağıdaki iki testi çalıştırın. Özel Chromium yolu için `CHROMIUM` ortam değişkeni kullanılabilir. Test yerel dosyaları ve üretilen iki görüntüyü kullanır. Kamera izni ve model ağırlıkları gerekmez.
 
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
 python tests/browser_smoke.py
+python tests/motion_xr_smoke.py
 ```
+
+İkinci test desteklenmeyen tarayıcıyı, aynı sayfada yeniden denemeyi, sentetik WebXR konumlarını, derinlik desteği olan ve olmayan kareleri, kesintiyi ve kayıt izinlerini sınar. WebXR cihazının kendisi ve özel WebGL katmanı bu testte taklit edilir. 2B çizim ve arayüz gerçek Chromium üzerinde çalışır.
+
+## Hareket deneyi
+
+1. Simülasyonda ileri konumu 1 m yapın. Çarşı girişinin sabit dünya koordinatı korunmalı, göreli mesafe 5 m’den 4 m’ye düşmeli. Yönü 180° yapın. Giriş kadrajdan çıkmalı ve saat 6 yönünde kalmalı. İlk konuma dönün.
+2. Kontrollü ve sabit bir düzende gerçek cihazla aynı fiziksel noktaya yönelin. Başlangıç uzaklığını kaydedin. Ayaklarınız sabitken telefonu sağa ve sola kaydırıp hedefi kadrajdan çıkarın. Geri geldiğinizde aynı fiziksel ayrıntıya yeniden yönelin. WebXR modunda **Son sabit noktayı karşılaştır** ile farkı okuyun. En az beş tekrarda farkları, cihazı, ışığı, konum kaybını ve yanlış hedeflemeyi ayrı kaydedin.
+3. Takip kesilince, uygulama arka plana gidince ve oturum sıfırlanınca eski işaretler geri gelmemeli. Cihazda konum desteği yokken dönüş bilgisinden derinlik veya öteleme türetilmemeli. Derinlik gelmeyen tarayıcıda yalnızca kararlı düzlem kesişimi varsa işaretleme mümkün olmalı.
+4. Unity **Motion Map** örneğinde hem yatay hem dikey ekranı sınayın. Güven düzlemi ve görüntü zamanları eşleşmediğinde kare reddedilmeli. Oturum izlemeyi kaybettiğinde eski konumlara yeni ölçümler eklenmemeli.
 
 ## Tarayıcıda tekrarlanabilir senaryolar
 

@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Araştırma sürümü 0.2.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Araştırma sürümü 0.3.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -19,6 +19,32 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 3. **2. gözlem** ile çöp kutusunun önceki ve yeni konumunu, **3. gözlem** ile girişe eklenen bariyeri inceleyin. **Radarda göster** ilgili işareti seçer. Kesik daire önceki konumu gösterir. Bu değişiklikler örnek veridir.
 4. **Çarşı girişi**, **Bina köşesi** ve **Merdiven** duraklarını seçip her birine hatırlama ipucu ekleyin. Örneğin bir kemeri yankıyla eşleştirin. Oklar, aynı sahnede seçtiğiniz durakların sırasını gösterir. Yürünebilir güzergâh hesaplanmaz.
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
+
+## Telefon hareket ederken konum takibi
+
+**Canlı 3B → Hareketi oynat** ile kamerasız başlayın. Telefon yana ve öne hareket eder, döner, sonra ilk konumuna geri gelir. Çarşı girişini seçip haritadaki XYZ konumuyla telefona göre yönünü karşılaştırın. Giriş başlangıçta 5 m öndedir. Telefon 1 m ileri gittiğinde mesafe 4 m olur. 180° dönünce giriş kadrajdan çıkar ve radarın arkasında kalır. Bu senaryo yapay ölçüm kullanır.
+
+### Telefonla deneyin
+
+1. Sabit durarak deneyin. [WebXR oturumu](https://developer.mozilla.org/en-US/docs/Web/API/XRSystem/requestSession) için güvenli bir bağlamda çalışan, tek ekranlı AR, [yüzey kesişimi](https://immersive-web.github.io/hit-test/) ve [ekran katmanı](https://immersive-web.github.io/dom-overlays/) destekleyen bir cihaz ve tarayıcı gerekir. Bir HTML dosyasını doğrudan açmak simülasyon için yeterlidir. Canlı modda HTTPS veya cihaz üzerinde localhost kullanın.
+2. **Canlı 3B → Canlı AR başlat** seçeneğini açın ve cihazın izin ekranını kontrol edin. Telefonu yavaşça hareket ettirerek bir yüzeyi tarayın. Sabit bir kapının eşiği gibi tekrar hedefleyebileceğiniz bir ayrıntıyı seçin.
+3. Etiketi seçin. Nişangâh yeşile döndüğünde **İşaretle** düğmesine basın. Etiketi kullanıcı seçer. Ölçüm, kameranın baktığı doğrultuda algılanan düzlem üzerindedir. Kutunun veya koninin kendisi yerine arkasındaki düzlem ölçülebilir.
+4. Ayaklarınızı hareket ettirmeden telefonu 20–30 cm yana kaydırın. Sonra kamerayı başka yöne çevirip ilk noktaya geri dönün. İşaret listede kalır. Yeniden hedefleyip **Son sabit noktayı karşılaştır** düğmesine basın. İlk işaret korunur ve iki ölçüm arasındaki 3B mesafe görünür. Bu sayı hedefleme farkı ve sensör hatası da içerir. Uygulama iki hedefin fiziksel olarak aynı olduğunu doğrulayamaz.
+5. **Geri al** en son harita işaretini siler. **AR’yi kapat** geçici işaretleri ve yüzey örneklerini temizler. Sabit bir noktayı işaretlemeden önce ilgili kutuyu seçerseniz adı ayrıca hafıza sarayına aktarılır. Geri alma, hafıza sarayındaki ad kaydını silmez.
+
+Android geliştirme cihazında yerel deney için bilgisayarda yukarıdaki Python sunucusunu çalışır tutun. Güvendiğiniz bir bilgisayara bağladığınız, ADB erişimi tanımlanmış cihazda [USB üzerinden bağlantı noktası yönlendirmesi](https://developer.android.com/develop/ui/views/layout/webapps/access-local-server) kullanabilirsiniz. İkinci terminalde `adb reverse tcp:8000 tcp:8000` çalıştırın, telefonun tarayıcısında `http://localhost:8000/` açın. Deney bitince `adb reverse --remove tcp:8000` ile yönlendirmeyi kaldırın. Bağlantı yöntemi cihazın AR yeteneklerini değiştirmez.
+
+### Haritada ne tutulur?
+
+| Veri | Nasıl elde edilir? | Ne kadar kalır? |
+| --- | --- | --- |
+| Etiketli konum | Düzlemde en az 120 ms boyunca tutarlı dört veya daha fazla kesişim. Aynı anda en fazla 24 işaret | Anlık 2 sn, değişken 5 dk, sabit kesintisiz oturum boyunca |
+| Yüzey izi | Görüş ışınının kesiştiği bölgelerden en az iki örnek | En fazla 640 hücre, son ölçümden sonra 15 sn |
+| İsteğe bağlı derinlik | Tarayıcı [CPU derinliği](https://immersive-web.github.io/depth-sensing/) sağlarsa 0,3–5 m aralığında her geçişte en fazla 20 × 15 ölçüm, en çok 10 Hz | 12,5 cm kenarlı 4096 hücre. İki ayrı ölçümle doğrulanan en fazla 384 nokta gösterilir. Güncellenmeyen hücreler 2 sn sonra silinir |
+
+Her görüntüde aynı yerel koordinat sistemi kullanılır. Tarayıcıda kameranın sağ yönü +X, üst yönü +Y, ileri yönü −Z'dir. Görüntüdeki işaretler kameranın güncel pozunun tersi ve projeksiyon matrisi ile yeniden çizilir. Radarın üstü telefonun yatay bakış yönüdür. Saat yönü yatay, listelenen mesafe üç boyutludur. Unity kamera ekseninde ileri yön +Z'dir. Bu iki çalışma ortamı harita paylaşmaz.
+
+Derinlik desteği yoksa tarayıcı yalnızca ışının kesişim izlerini ve elle etiketlenen noktaları kullanır. İki yöntem de yüzeyler arasındaki boşlukları doldurmaz. Kamera takibi kaybolursa, konum sistemi sıfırlanırsa veya ölçümler uzun süre kesilirse harita temizlenir. Konum kayması mümkündür. İşaretler, nesne hareket etse veya önüne başka bir nesne geçse bile ilk ölçülen konumu gösterir. Canlı modda otomatik nesne sınıflandırması, kişiler için kimlik takibi ve farklı oturumlar arasında yeniden konumlandırma yoktur.
 
 ## Kendi görüntünüz
 
@@ -51,16 +77,18 @@ Küçük kamera kaymaları, en az yedi tutarlı görüntü bölgesiyle tahmin ed
 
 Bu eşikler deney parametreleridir. Sabit referansın kayması için en fazla beş saniye arayla, farklı zamanlarda, birbirine 37,5 cm veya daha yakın iki örnek gerekir. Bir nesnenin görünmemesi, kaldırıldığının kanıtı sayılmaz. Takip kaybında yerel harita sıfırlanır.
 
-Tarayıcı, her kareyi ayrı analiz eder ve istek üzerine iki görüntüdeki işaretleri karşılaştırır. Süreye dayalı takip ve konum değişikliği kuralları C# motorunda çalışır. Tarayıcı ve Unity veri biçimleri birbirinden bağımsızdır.
+Fotoğraf modu tek tek kareleri analiz eder, istek üzerine iki görüntüdeki işaretleri karşılaştırır. Canlı AR modunda süreye dayalı silme açıktır. İki ölçümle kalıcı konum güncelleme kuralı C# motorunda çalışır. Tarayıcı ve Unity veri biçimleri birbirinden bağımsızdır.
 
 ## Unity 6 paketi
 
 1. Unity Package Manager içinde **Install package from disk** seçeneğiyle [unity/package.json](unity/package.json) dosyasını seçin.
 2. **Samples → Palace Lab → Import** ile öğretici örneği alın. Boş bir sahnedeki GameObject'e `PalaceLab` ekleyip Play'e basın.
 3. **Üç durağı onayla ve çalış** seçeneğinden sonra **İkinci gözlemi karşılaştır** düğmesine basın. `PalaceReview` aynı 3B haritada bina girişindeki koninin konum değişikliğini ve metro girişinde yeni gözlenen bariyeri ilgili durakla eşleştirir. Örnekte varsayılan durak yarıçapı 2 metredir.
-4. Sensör ölçümü için [AR kurulumunu](unity/README.md) izleyin. **Depth Probe** için AR Foundation 6 ve cihaz sağlayıcısı gerekir. Bu örnekte nesne etiketini kişi seçer.
+4. Hareket sırasında ölçüm için [AR kurulumunu](unity/README.md) izleyip **Motion Map** örneğini alın. **Depth Probe** tek seferlik ölçüm yapar. Bu iki örnek AR Foundation 6, uygun cihaz sağlayıcısı, konum ve dönüş takibi ile uyumlu ortam derinliği gerektirir. Nesne etiketini kullanıcı seçer.
 
 ## Veri ve gizlilik
+
+Canlı AR modunda uygulama ham kamera görüntülerini kaydetmez. Pozlar, 3B işaretler ve yüzey örnekleri geçicidir. Hareketli nesneler yüzey örneklerinde kısa süreli iz bırakabilir. Hafıza sarayına aktarım isteğe bağlıdır ve 3B koordinatları içermez.
 
 Güncel görüntü ve derinlik verisi kare değiştirilene veya kapatılana kadar bellekte tutulur. Karşılaştırma için seçtiğiniz ilk karenin küçük gri kopyası (uzun kenarı en fazla 192 piksel) ve anlık olmayan nesne işaretleri bellekte kalır. Görüntüde kişiler bulunabilir. Referansı silmek, görüntüyü kaldırmak, örnek sokağa dönmek veya sayfadan ayrılmak bu geçici kaydı temizler. Uygulama pikselleri bir analiz servisine yüklemez. İndirilen üçüncü taraf kod ve modeller için jsDelivr, Hugging Face ve dosya dağıtım sunucularıyla bağlantı kurulur. Model dosyaları tarayıcı önbelleğinde kalabilir.
 

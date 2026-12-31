@@ -11,6 +11,7 @@
     <Compile Include="PalaceReviewTests.cs" />
     <Compile Include="ClassifierTests.cs" />
     <Compile Include="DepthTests.cs" />
+    <Compile Include="SurfaceMapTests.cs" />
     <Compile Include="../unity/Runtime/AR/DepthPlane.cs" />
     <Compile Include="../unity/Runtime/Core/*.cs" />
   </ItemGroup>

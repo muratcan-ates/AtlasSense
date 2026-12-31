@@ -1,4 +1,5 @@
 import {tiers, location as relative, sample, remember, restore, placeLabel} from './space.mjs'
+import {motionUI} from './motion-ui.mjs'
 import {captureUI} from './capture.mjs'
 import {visitControls} from './visits.mjs'
 import {compareObjects} from './differences.mjs'
@@ -293,23 +294,38 @@ const visits=visitControls(capture,result=>{
   capture.inspect(null)
   draw()
 })
-function source(useSample){
-  if(simulated===useSample)return
-  simulated=useSample; rotation=0; show('input',!simulated)
-  by('sample').setAttribute('aria-pressed',String(simulated))
-  by('capture').setAttribute('aria-pressed',String(!simulated))
+const motion=motionUI((stop,name)=>{
+  if(!remember(loci,stop,name,''))return false
+  route();sync()
+  return true
+})
+let mode='sample'
+function source(next){
+  if(mode===next)return
+  if(mode==='capture')capture.clear()
+  mode=next
+  simulated=next!=='capture'
+  const moving=next==='motion'
+  rotation=0
+  for(const id of ['sample','capture','motion'])by(id).setAttribute('aria-pressed',String(id===next))
+  show('input',!simulated)
+  show('motionPanel',moving)
+  document.querySelector('.columns').hidden=moving
+  for(const a of document.querySelectorAll('header a:not([href="#palace"])'))a.href=moving?'#motionPanel':'#map'
+  document.querySelector('.skip').href=moving?'#motionList':'#list'
+  motion.show(moving)
+  if(moving){points=[];route();return}
   for(const id of ['simulation','step','reset','visits'])show(id,simulated)
   text('source',simulated?'Simülasyon':'Tek kare')
   text('scale',simulated?'Merkez sensin · Halkalar 2, 4 ve 6 m':'Merkez kamera · Görüş alanı yalnızca ön taraf. Halkalar göreli uzaklığı gösterir.')
-  if(simulated){capture.clear();restart()}
+  if(simulated)restart()
   else {
     for(const b of document.querySelectorAll('.filters button')){filters.add(+b.dataset.layer);b.setAttribute('aria-pressed','true')}
-    points=[];text('change','Tek görüntüde metre ölçülmez. Farklı karelerin konumları birleştirilmez.');draw()
+    points=[];text('change','Tek görüntüde metre ölçülmez. Farklı karelerin konumları birleştirilmez.')
   }
   route();draw()
 }
-by('sample').onclick=()=>source(true)
-by('capture').onclick=()=>source(false)
+for(const id of ['sample','capture','motion'])by(id).onclick=()=>source(id)
 by('confirm').onclick=()=>{
   const p=points.find(o=>o.id===selected)
   if(!p?.candidate || p.layer!==1)return
@@ -339,11 +355,11 @@ function route(){
   ol.replaceChildren()
   text('total',loci.length+' / 40 durak')
   show('practice',loci.length>0);show('recall',false);show('route',true)
-  if(!loci.length)ol.append(make('li','Başlamak için listeden “Çarşı girişi” gibi sabit bir nesne seç.'))
+  if(!loci.length)ol.append(make('li',mode==='motion'?'Canlı AR sırasında bir sabit durağın adını buraya ekleyebilirsin.':'Başlamak için listeden “Çarşı girişi” gibi sabit bir nesne seç.'))
   loci.forEach((p,i)=>{
     const li=make('li'), words=make('div')
     words.append(make('strong',(i+1)+'. '+p.name),make('p',p.memo||'İpucu eklenmedi.'),
-      make('span',p.relative?'Kullanıcı onaylı kare':'Örnek sokak','sub'))
+      make('span',p.id.startsWith('xr-')?'Canlı AR · Ad kaydı':p.relative?'Kullanıcı onaylı kare':'Örnek sokak','sub'))
     const note=make('span','','relation sub')
     note.dataset.locus=p.id
     words.append(note)
