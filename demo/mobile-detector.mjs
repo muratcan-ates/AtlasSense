@@ -185,13 +185,13 @@ async function load(name,progress,getRuntime,refine,prepare,expected=refine?{sid
     }
   }
 
-  async function focused(source,{photo=false,focus=false,started=performance.now()}={}){
+  async function focused(source,{photo=false,focus=false,coneContext=false,started=performance.now()}={}){
     const rgb=coneCells?new Uint8Array(side*side*3):null
     let output
     try{
       const result=await scan(source,undefined,rgb)
       if(closed)return []
-      output=await refine({...(prepare?result:{full:result}),photo,focus,first,started,rgb,
+      output=await refine({...(prepare?result:{full:result}),photo,focus,first,started,rgb,coneContext,
         clock:()=>performance.now(),closed:()=>closed,read:crop=>scan(source,crop)})
     }finally{
       rgb?.fill(0)

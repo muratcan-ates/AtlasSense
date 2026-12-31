@@ -1,165 +1,147 @@
-# AtlasSense Mobil 0.15 · Küçük koni
+# AtlasSense 0.16 · Hareketli görüntüde küçük koniler
 
-Bu sürüm, küçük trafik konilerini bulmak ve yanlış işaretleri azaltmak için görüntünün küçük parçalarını inceleyen bir sinir ağı ekler. [0.13’ün algılayıcısı](v0.13.md) ile [0.14’ün filtresi](v0.14.md) korunur. Yalnızca küçük koni adaylarının seçimi ve kutuları değişir. Sokak modeli başlangıçta kapalıdır.
+AtlasSense 0.16, [Mobil 0.15’in](v0.15.md) bulduğu trafik konilerinden hangilerinin o karede gösterileceğine karar veren isteğe bağlı bir takip filtresi içerir. Telefon kamerasındaki görüntüyü yeniden taramaz. Tek fotoğrafın, çöp kutularının, mağazaların, girişlerin ve AR derinlik ölçümlerinin tanıma kuralları değişmedi.
 
-**Kullanım sınırı** · Gerçek konilerin büyük bölümü gözden kaçıyor. İşaretin görünmemesi yolun açık olduğunu göstermez. Bu araştırma prototipi yürüme, yönlendirme veya geçiş güvenliği için doğrulanmadı. Ekrandaki skorlar güvenlik olasılığı değildir.
+**Kullanım sınırı** · Gerçek koniler gözden kaçabilir, geç görünebilir veya yanlış işaretlenebilir. İşaret bulunmaması yolun açık olduğunu göstermez. Testler yürüyüş, güvenli geçiş veya metrik 3B konum doğruluğunu ölçmez.
 
 ## Uygulamada deneme
 
-1. **Kamera ve fotoğraf → Fotoğrafı etiketle** altında bir fotoğraftaki tüm konileri işaretleyin. Modeli çalıştırmadan önce kutuları belirlemek sonuca göre seçim yapma riskini azaltır.
-2. **Mobil 0.15 ve Mobil 0.14** çiftini seçip **İki mobil modeli karşılaştır** düğmesine basın. İlk çalıştırmada ONNX Runtime Web yüklenir. Kullanıcının fotoğrafı cihazda işlenir.
-3. Küçük koniler için iki sürümün de bulduğu, yalnız birinin bulduğu ve ikisinin de kaçırdığı kutuları inceleyin. Aynı fotoğrafı **Mobil 0.15 ve Mobil 0.13** çiftiyle de deneyebilirsiniz. Karşılaştırma sonucu hafıza sarayına otomatik eklenmez.
+- **Kamera izni vermeden** · **Canlı tanıma → Videoda konileri karşılaştır → Video seç → Karşılaştırmayı başlat**. Cihazın desteklediği, yarım saniyeden uzun bir MP4 veya WebM kullanın. En fazla 64 MiB ve ilk sekiz saniye işlenir. Her 500 ms’de bir, toplam en fazla 16 kare alınır. Mobil 0.15 standart tarama, her karede bir kez çalışır. Her iki takip kuralı aynı çıktıyı alır.
+- **Sonucu okuma** · **0.15 ham** takip öncesi, **0.15 tekrar** eski ikinci kare kontrolü, **0.16 takip** yeni filtre sonucudur. Aynı koni farklı karelerde tekrar sayılabilir. Düz çizgi gösterilen, kesik çizgi o karede elenen adayı belirtir. Metin listesi konumu ve gösterim durumunu da belirtir. Etiketsiz videonun işaret sayısından doğruluk hesaplanmaz.
+- **Normal kamera** · **Deneysel sokak modelini de kullan** seçeneğini açın. **Mobil 0.15 · Küçük koni** veya **Mobil 0.15 · Sıkı koni** seçip **0.16 · Küçük koniler için uyarlamalı takibi dene** kutusunu işaretleyin. Bu işlem genel kareler arası kontrolü de açar. Genel kontrolü kapatmak yeni seçeneği de kapatır. Yeni özellik varsayılan olarak kapalıdır.
+- **Gizlilik** · İlk kullanımda çalışma dosyaları indirilir. Video cihazda çözülür, oynatılmaz ve sunucuya gönderilmez. Kareler ve işaretler yalnızca inceleme sırasında bellekte bulunur. Temizle düğmesi, pencereyi gizleme, inceleme bölümünü kapatma, başka sekmeye geçme ve kamera başlatma incelemeyi sonlandırır. Sonuçlar hafıza sarayına aktarılmaz.
 
-[Çok fotoğraflı yerel ölçüm](field-set.md) için `python ml/field_eval.py ml/work/field/data.jsonl --street15` komutunu kullanın.
+## Nasıl çalışır?
 
-## Koni kararı
+1. [Önceki algılayıcı](../demo/street15.mjs) tam karede ve varsa bir ek bölgede koni arar. Takip istendiğinde koni doğrulama ağının zaten hesapladığı iki ham değer, nesne ve konum uyumu, o kare için saklanır. Kutuların koordinatları ve skorları değişmez.
+2. [Eşleştirme](../demo/cone-track.mjs) yalnızca koniler arasında yapılır. Kutu genişlikleri ve yükseklikleri ayrı ayrı en az 2/3 oranında benzemelidir. Önceki kare en çok 750 ms eski olabilir. Adaylar kesişim / birleşim oranı (IoU) büyükten küçüğe sıralanır. 0,15’in altındaki örtüşme kullanılmaz. Eski ve yeni kutular en fazla bir kez eşleştirilir.
+3. Önceki eşleştirmede kullanılmamış kutular bir kare daha tutulabilir. Aradaki iki adımın her biri en çok 750 ms, toplam süre en çok 1.100 ms olmalı. Bir kare aralıklı eşleşme en az 0,45 IoU gerektirir. Geçmişteki kutu ekrana yeniden çizilmez. Geçerli bir yeni tespit yoksa gösterim de yoktur.
+4. [Kamera belleği](../demo/street-temporal.mjs) yalnızca kutu geometrisi, çerçeve boyutları, sınıf ve zaman tutar. Zamanın geri gitmesi, aynı zamanın tekrarı, boyut değişimi, sürenin aşılması ve oturumun sonlandırılması eşleştirme geçmişini keser. Birbirine yakın koniler karışabilir. Bu işlem sürekli fiziksel kimlik atamaz.
+5. Skoru en az 0,78 olanlar, her iki boyutu da görüntünün en az %8’i olanlar veya bir boyutu en az %16 olanlar beklemez. Alt kenarı görüntünün %90’ına ulaşan veya göreli ters derinlik değeri 0,75–1 arasında olan kutular da beklemez. Bu sınırlar mesafe ölçümü değildir.
+6. Diğer koniler için [öğrenilmiş karar](../demo/cone16-rule.mjs) görüntüdeki skor, ikincil aday bilgisi, alan, piksel en boy oranı ve şekil sapması, kenara yakınlık, alt kenar, önceki kutuyla örtüşme, doğrudan ve bir kare aralıklı eşleşme bilgisi ile iki ham ağ değerini kullanır. Bu 12 özellikten ağırlıklı toplam ve sabit terim hesaplanır. Sonuç olasılık değildir.
 
-- 256 × 256 tam kare ve en fazla bir ek alan önceki sürümle aynıdır. Normal kamerada ilk geçiş 500 ms’yi aşarsa ek alan atlanır. AR’de yalnız tam kare kullanılır. Bu süre bütün işlemin ne kadar süreceğini garanti etmez.
-- [Aday üretimi](street15_candidates.py) tam kare ve varsa yakın tarama hücrelerinde 0,24’ten başlayan koni sinyallerini inceler. Yakın taramadaki yapay kenarlara değen parçalar elenir. Mevcut bir koniyle veya daha yüksek skorlu bir adayla kesişim / birleşim oranı (IoU) 0,35’i aşan kutular atılır. En çok 16 ek aday denenir. Tek başına zayıf sinyal ekranda işaret oluşturmaz.
-- Kutu genişliği veya yüksekliği ilgili görüntü boyutunun %8’inden küçükse aday incelenir. Değerlendirmede aynı kural **gerçek etiket** boyutuna uygulanır. Küçük tahminler bazen daha büyük bir gerçek etikete eşleşebilir.
-- [Yerel doğrulayıcı](../demo/cone15.mjs) orijinal 256 piksellik kareden kutunun iki katı genişlik ve yükseklikte bir alanı 24 × 24 piksele örnekler. Sınırda son piksel tekrarlanır. Görünüm ve yatay yansıması birlikte değerlendirilir. Yansımanın yatay konum düzeltmesi ters çevrilir. Kamera görüntüsü yeniden okunmaz. RGB kopyası 192 KiB, küçük modelin ana çalışma dizileri yaklaşık 17 KiB tutar. Bu diziler işlem sonunda temizlenir.
-- [Tarayıcı](../demo/street15.mjs) ve [Python](street15_policy.py) için birleşik değer, ilk koni skorunun logit değeri ile ağın iki sınıflandırma çıktısının ortalamasının toplamıdır. 0.14’ün tuttuğu küçük konilerde alt sınır −2,5’tir. 0.14’ün elediği veya yeni önerilen küçük koniler için birleşik değer en az 2,0 olmalıdır.
-- Ağ ayrıca dört konum düzeltmesi üretir. Her değer −0,45 ile 0,45 arasına sıkıştırılır. Merkez farkı kutu boyutuna göre, genişlik ve yükseklik farkı logaritmik ölçekte uygulanır. Mevcut konilerde düzeltmenin yarısı, diğerlerinde dörtte biri kullanılır. Mevcut bir kutudaki düzeltme başka bir koniyle 0,35’in üzerinde örtüşürse özgün kutu korunur. İkincil konilerde bu sınır aşılırsa yeni aday elenir. Geri kazanılan işaretler 0,60–0,65 aralığında ikincil skor alır. Mevcut işaretler önceliklidir. En fazla 20 sonuç döner.
-- Çöp kutusu, mağaza ve girişler 0.14 ile aynı kurallardan geçer. Görüntüde bir koni bulmak, derinliğin veya 3B konumun doğru olduğunu kanıtlamaz.
+| Geçmişten destek | 0,72 ve üstü | 0,72 altı |
+| --- | ---: | ---: |
+| Yok | −2,5 | 2 |
+| Önceki karede 0,15 ≤ IoU < 0,30 | −2,5 | 0 |
+| Önceki karede IoU ≥ 0,30 veya geçerli bir kare aralıklı eşleşme | −2,5 | −2 |
 
-## Eğitim ve seçim
+Tablo yalnızca doğrudan gösterilmeyen, iki ağ çıktısı da bulunan kutular için geçerlidir. Ağırlıklı toplam en az belirtilen değer olmalıdır. Ağ değerleri bulunmazsa skor en az 0,72 veya geçmişten gelen geçerli örtüşme en az 0,30 olmalıdır. Eski kontrol, zayıf küçük konilerde yalnız bir önceki karede 0,30 örtüşme arıyordu. Yeni kontrol güçlü kanıtla tek karede zayıf bir adayı gösterebilir, tekrarlanan şüpheli kutuyu da gizleyebilir.
 
-[Öğrenme betiği](cone15_train.py) 220 LVIS ve 1 Türkiye eğitim görüntüsü kullandı. Bunlar daha önce eğitim için ayrılmış ve koniler yönünden incelenmiş görüntülerdir. [Temel model](../demo/street13-weights.mjs) değişmedi. Yeni [katsayı dosyası](../demo/cone15-weights.mjs) 31.496 bayttır.
+## Eğitim ve karar seçimi
 
-| Eğitim | Görünüm | 24 × 24 parça | Tur | Üç doğrulama grubunda koşulları sağlayan ayar |
-| --- | ---: | ---: | ---: | ---: |
-| Standart | 663 | 13.493 | 20 | 62 / 720 |
-| Genişletilmiş | 1.326 | 25.112 | 25 | 0 / 720 |
+[Veri ve lisanslar](video16.md) altı ayrı gerçek videodan **104 kare** içerir. Geliştirme ve test kayıtları sahne ve eser sahibi bakımından ayrıldı. Seçimler ve kutular ilgili grubun tahminleri görülmeden yapay zekâ ile hazırlandı. Bağımsız insan incelemesi yapılmadı. Küçük, örtülü ve kadrajın sınırındaki nesnelerde etiket hatası olabilir.
 
-[Standart eğitimde](cone15-training.json) her orijinal kareye iki yakınlaştırma ve pozlama çeşidi eklendi. Hedef çevresinde kaydırılmış ve boyutu değiştirilmiş kutular ile gerçek ağ önerileri birlikte kullanıldı. Genişletilmiş eğitimde fotoğraf başına üç görünüm daha üretildi. Üç evrişim katmanından sonra iki tam bağlı katman çalışır. İki sınıflandırma hedefi en iyi IoU eşleşmesine göre belirlenir. Konum hatası nesne sinyaliyle ağırlıklandırılır. Ağırlıklar çıktı kanalı başına ölçekle işaretli 8 bit tam sayıya dönüştürülür. Hesaplama sırasında kayan noktalı değerler kullanılır.
+[Eğitim betiği](../tests/cone16_fit.py) 221 eğitim fotoğrafından beşer yapay kaydırma ve yakınlaştırma karesi ile üç gerçek videonun 58 karesini kullandı. Geliştirme kliplerinde gece çekimi, yol çalışması ve Berlin’deki bir yarış var. Algılayıcı ve koni ağı sabit tutuldu. Koni adayları skor sırasına göre aynı karedeki etiketlerle bire bir eşleştirildi. Koni ağı çıktısı bulunan 1.436 aday eğitime alındı. En az 0,50 IoU ile eşleşen 1.022 aday olumlu örnek sayıldı. 46 aday gerçek video karelerinden, diğerleri yapay hareketten geldi. Öğrenilen bileşen, L2 katsayısı 12 olan lojistik regresyondur.
 
-[Ayar seçimi](street15-selection.json) için aynı 49 doğrulama fotoğrafının üç görünümü kullanıldı. Bunlar bağımsız üç veri kümesi sayılmaz. Test grubuna geçmeden önce eşikler ve katsayılar sabitlendi. Aday ayar her grupta 0.14’ün bulduğu bütün etiketleri korumalı ve daha az yanlış işaret üretmeliydi. Uygun ayarlar arasından orijinal gruba üç ağırlık, değiştirilen gruba bir ağırlık vererek doğru sayısı eksi yanlış sayısının 1,5 katı en yüksek olan seçildi. Tarayıcı boyutlandırması ayrı bir önkoşuldu.
+[Karar seçimi](cone16-selection.json) için 49 farklı doğrulama fotoğrafında beşer kare kullanıldı. Aynı fotoğraflar parlaklık 0,8 ile çarpılarak ve daha hızlı kaydırılarak yeniden işlendi. Bu iki koşul birbirinden bağımsız değildir. İlk denemelerde yalnız kutu geometrisi ve skoru kullanan kurallar da incelendi. Zayıf ışıkta doğru nesneler kaybolduğundan koni ağının iki çıkışı da eklendi.
 
-| Doğrulama grubu | 0.14 doğru / yanlış | 0.15 doğru / yanlış | 0.14’ten kayıp |
-| --- | ---: | ---: | ---: |
-| 49 fotoğraf, Pillow | 19 / 8 | 27 / 7 | 0 |
-| Aynı grubun 196 ışık ve kadraj çeşidi | 43 / 63 | 76 / 57 | 0 |
-| 49 fotoğraf, Chromium boyutlandırması ve Python çıkarımı | 18 / 8 | 25 / 7 | 0 |
+Son 540 ayar arasından 40 tanesi, her iki koşulda da eski kontrolün bulduğu tüm konileri korudu, en az aynı sayıda doğru kare eşleşmesi sağladı ve yanlış sayısını artırmadı. Uygun adaylar arasında iki koşulun toplamında **4 × farklı koni + doğru kutu − 2 × yanlış kutu − ilk görünümü geciken koni** en yüksek olan seçildi. Eşitlikte arama alanı sırasına göre büyük eşikler tercih edildi. Ağırlıklar ve eşikler test sonuçları açılmadan sabitlendi.
 
-Bu tabloda sadece koniler değerlendirildi. [Tüm doğrulama sınıfları](street15-validation.json) için ana grupta 68 doğru ve 46 yanlış işaret, 76 doğru ve 45 yanlış işarete dönüştü. Doğrulama sonuçları geliştirme sırasında kullanıldı.
+| Doğrulama | 0.15 tekrar · koni / doğru / yanlış | 0.16 takip · koni / doğru / yanlış |
+| --- | ---: | ---: |
+| [Normal kaydırma](cone16-validation.json) | 31 / 97 / 49 | 32 / 102 / 46 |
+| Karartma ve hızlı kaydırma | 21 / 44 / 50 | 22 / 52 / 48 |
 
-## İki farklı kabul kuralı
+[Geliştirme videoları](cone16-development.json) eğitime katıldığı için bağımsız ölçüm sayılmaz.
 
-**Mobil 0.15 · Küçük koni** yukarıdaki seçimle sabitlenen ayardır. Tarayıcıda ana testin ilk sonuçlarında yanlış işaretler 87’den 89’a çıktı. Bunun ardından **Mobil 0.15 · Sıkı koni** seçeneğini ekledik. Sıkı seçeneğin aynı gruptaki sonuçları keşif amaçlıdır. Sonradan seçilmiş bir ayarın başarısını bağımsız olarak kanıtlamaz.
+## Gerçek videoların test kareleri
 
-Sıkı seçenekte ek koni adayları için özgün parçanın ve yatay yansımasının her birinde nesne çıktısı en az ln(19), konum uyumu çıktısı en az sıfır olmalıdır. Bunlar ağın ham çıktılarıdır. Yansıma ikinci bir gözlem sayılmaz. Önceden kabul edilen kutulara uygulanan eleme ve düzeltme kuralları iki seçenekte de aynı kalır. Ek kontrol, örtüşen kutular elenmeden önce uygulandığı için iki sürüm her zaman iç içe sonuç kümeleri üretmeyebilir. [Sıkı doğrulama](strict15-validation.json) ana grupta 74 doğru, 45 yanlış işaret ve 0 kayıp verdi.
+Test grubu birbirinden ayrı üç kayıttan 500 ms aralıklarla alınan 46 karedir. Altı koni Boston’da araç içinden, 13 koni bisiklet yarışı sırasında görülüyor. Brugge’deki yol çalışmasında koni etiketi yok. 19 farklı koni için toplam 105 görünür kutu etiketlendi. Etiketin genişliği veya yüksekliği görüntünün ilgili boyutunun %8’inden küçükse küçük sayılır. 104 kutu bu gruptadır.
 
-Canlı kamera, temel algılayıcı ve sokak modelinden gelen adayları birleştirir. [Birleştirme sırasında](../demo/live-models.mjs) 20 işaretlik liste sınırı aşılırsa ikincil koniler yalnızca diğer sonuçlardan kalan yerleri doldurur. Bu, yeni adayların mevcut bir mağazayı veya temel modelden gelen bir işareti sırf liste doluluğu yüzünden elemesini önler. Önceki aşamadaki koni elemesi, konum düzeltmesi ve zamana bağlı kontroller hâlâ kayba yol açabilir.
+**Farklı koni** aynı kayıt içinde en az bir kez eşleşen bir etikettir. **Doğru** eşleşme ve **yanlış** işaret ise tüm kareler boyunca sayılır. Tahminler her karede skora göre sıralanır. Bir etikete en fazla bir tahmin atanır. Eşleşme için IoU en az 0,50 olmalıdır. İşaretin kaybolup tekrar görünmesi, koninin fiziksel olarak yer değiştirdiğini kanıtlamaz.
 
-## Fotoğraf sonuçları
-
-Ana grupta 132 LVIS ve 110 CMP fotoğrafında 758 etiket var. Trafik konisi için incelenmiş 63 fotoğrafta 225 koni bulunuyor. 213 tanesi küçük. Her fotoğrafta yalnız incelenmiş türler değerlendirilir. Tahminler skora göre sıralanır. Aynı türde, IoU en az 0,50 olan bir etiket en çok bir kez eşleştirilir. Yanlış işaretler, incelenen türlerde eşleşmeyen tahminlerdir. Her sürüm için aynı fotoğraftaki **aynı etiketleri** takip ediyoruz. [Eşleşme raporları](street15_metrics.py) bulunan ve kaybedilen nesnelerin satır ve kutu sıralarını da saklar.
-
-### Masaüstü Chromium
-
-| Sürüm | Küçük koni / 213 | Bulma oranı | Tüm koniler / 225 | Yanlış koni | Tüm doğru / 758 | Tüm yanlış |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.13 | 27 | %12,7 | 31 | 33 | 95 | 110 |
-| 0.14 | 20 | %9,4 | 24 | 23 | 79 | 87 |
-| [0.15](street15-browser.json) | 35 | %16,4 | 40 | 25 | 95 | 89 |
-| [0.15 Sıkı](strict15-browser.json) | 28 | %13,1 | 33 | 22 | 88 | 86 |
-
-**0.14’ün bulduğu 79 etiketin tamamı her iki seçenekte de korundu.** Standart seçenek 15’i küçük 16 koni, sıkı seçenek 8’i küçük 9 koni ekledi. Küçük konilerdeki artış sırasıyla 7,0 ve 3,8 yüzde puan. Ana testte hâlâ 178 ve 185 küçük koni kaçtı. Çöp kutusu, mağaza ve giriş işaretleri aynı kaldı.
-
-**0.13 ile karşılaştırma** farklı bir soruyu yanıtlar. Standart seçenek 0.13’ün bulduğu 95 etiketin 82’sini korudu, 13’ünü kaybetti ve 13 başka etiket buldu. Önceki 27 küçük koninin 23’ü korundu, 4’ü kayboldu ve 12 yeni küçük koni bulundu. Sıkı seçenek 95 etiketten 80’ini ve 27 küçük koniden 21’ini korudu.
+[Test programı](../tests/temporal16_eval.py) eski ve yeni takibe aynı kutuları verir. Yalnızca tahminler, görüntü boyutu ve zaman yazılıma iletilir. Etiketler daha sonra değerlendirilir. Aynı karede çıktı kümesinin girişten seçildiği, kutuların değiştirilmediği ve diğer sınıfların sonuçlarının aynı kaldığı denetlenir.
 
 ### Python ve ONNX Runtime
 
-| Sürüm | Küçük koni / 213 | Tüm koniler / 225 | Yanlış koni | Tüm doğru / 758 | Tüm yanlış |
+| Algılayıcı ve takip | Farklı koni / 19 | Doğru / 105 | Küçük doğru / 104 | Yanlış |
+| --- | ---: | ---: | ---: | ---: |
+| [Standart](cone16-video.json) · Takipsiz | 15 | 58 | 57 | 28 |
+| Standart · 0.15 tekrar | 12 | 42 | 41 | 23 |
+| Standart · 0.16 takip | 14 | 50 | 49 | 21 |
+| [Sıkı](strict16-video.json) · Takipsiz | 14 | 53 | 52 | 26 |
+| Sıkı · 0.15 tekrar | 12 | 42 | 41 | 22 |
+| Sıkı · 0.16 takip | 14 | 50 | 49 | 20 |
+
+Her iki algılayıcıda da eski kontrolün bulduğu 12 koni ve 42 doğru kare eşleşmesi korundu. İki ek koni bisiklet yarışından geldi. Sekiz ek doğru kare eşleşmesinin tamamı küçük kutulardı. Eski kontrole göre iki koni ilk kez daha erken görüldü. Daha geç bulunan ortak koni yoktu.
+
+Standart takipsiz çıktıya göre yeni takip bir koniyi tamamen kaybetti. Bir diğerini ilk kez 1 saniye sonra gördü. İşaret kaybolduktan sonra hedef görünür kalırken geri geldiği durumları da saydık. Standart ayarda bu kesinti sayısı eski tekrarda 5, yeni takipte 6 oldu. Bir veya daha fazla yanlış kutunun bulunduğu kare sayısı ikisinde de 12 kaldı. Toplam yanlışın azalması her karede doğru sonuç alınacağını göstermez.
+
+### Masaüstü Chromium ve ONNX Runtime Web
+
+[Tarayıcı ölçümü](cone16-browser.json) videodan önceden çıkarılmış aynı RGB karelerini tam taramayla işledi. [Test kodu](../tests/temporal16_browser.py) en çok 12 karelik gruplarda algılayıcıyı çalıştırır ve takipten önce kareleri özgün sırasıyla yeniden birleştirir. Aynı karede iki tarama seçeneğinin seçtiği yakın bölge ve Chromium ile Node.js’in takip kararları denetlenir. Tarayıcı tuvalindeki piksel örneklemesi Python’dan farklı sonuç verebilir. Bu ölçümde canlı kamera süre sınırı, video çözme süresi, derinlik ve AR yoktur.
+
+| Algılayıcı ve takip | Farklı koni / 19 | Doğru / 105 | Küçük doğru / 104 | Yanlış |
+| --- | ---: | ---: | ---: | ---: |
+| Standart · Takipsiz | 15 | 60 | 59 | 28 |
+| Standart · 0.15 tekrar | 12 | 44 | 43 | 22 |
+| Standart · 0.16 takip | 14 | 53 | 52 | 21 |
+| Sıkı · Takipsiz | 14 | 55 | 54 | 26 |
+| Sıkı · 0.15 tekrar | 12 | 44 | 43 | 20 |
+| Sıkı · 0.16 takip | 14 | 52 | 51 | 19 |
+
+**Standart** · Yeni takip, eski kontrolün bulduğu 12 koniyi ve 44 doğru eşleşmenin tamamını korudu. İki farklı koni daha buldu. Eklenen dokuz doğru eşleşmenin hepsi küçük konilerdi. Önceden bulunan hiçbir koni daha geç görünmedi. İşaret kesintisi sayısı altıda kaldı. Takipsiz sonuçla karşılaştırıldığında bir koni tamamen kaçtı ve bir diğeri bir saniye geç göründü.
+
+**Sıkı** · Eski kontrolün bulduğu 12 koni ve 44 doğru eşleşme korundu. İki koni ve sekiz doğru eşleşme eklendi. Önceden bulunan hiçbir koni daha geç görünmedi. Kesinti sayısı altıdan yediye çıktı. Takipsiz sıkı modelin bulduğu 14 farklı koni korundu, bunlardan biri bir saniye geç göründü.
+
+Standart ayarda aşağıdaki her üçlü sırasıyla farklı koniyi, karelerin toplam doğru eşleşmelerini ve yanlış işaretleri verir.
+
+| Kayıt | Kare | Farklı etiket | Takipsiz | 0.15 tekrar | 0.16 takip |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 0.13 | 21 | 26 | 38 | 88 | 114 |
-| 0.14 | 17 | 22 | 28 | 75 | 93 |
-| [0.15](street15-test.json) | 31 | 37 | 26 | 90 | 91 |
-| [0.15 Sıkı](strict15-test.json) | 26 | 32 | 23 | 85 | 88 |
+| boston | 12 | 6 | 3 / 14 / 10 | 3 / 13 / 6 | 3 / 14 / 6 |
+| rutas | 10 | 13 | 12 / 46 / 18 | 9 / 31 / 16 | 11 / 39 / 15 |
+| bruges | 24 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 
-İki seçenek de 0.14’ün bulduğu 75 etiketi korudu. Python özgün fotoğrafı Pillow ile yeniden boyutlandırır. Tarayıcı önce uzun kenarı en çok 640 piksel olan bir tuval oluşturur, ardından modele uygun boyuta geçer. Küçük bir kutudaki birkaç piksel farkı eşleşmeyi değiştirebilir. İki ortamın sonuçlarını ayrı tutuyoruz.
-
-### Değişimin belirsizliği ve süre
-
-Her kaynaktaki fotoğraf çiftleri 5.000 kez yeniden örneklendi. Tabloda **yeni sayı eksi 0.14 sayısı** ve parantez içinde yaklaşık %95 aralık yer alır. Yanlışlar için eksi değer azalma gösterir. Sıkı sonuçların aralığı, ana testten sonra karar verilmesinin yaratabileceği yanlılığı hesaba katmaz.
-
-| Ortam | Doğru farkı | Yanlış farkı | Yanlışın azaldığı / arttığı fotoğraf |
-| --- | ---: | ---: | ---: |
-| Tarayıcı · Standart | +16 (+7 … +27) | +2 (−3 … +8) | 3 / 5 |
-| Tarayıcı · Sıkı | +9 (+3 … +17) | −1 (−5 … +3) | 3 / 2 |
-| Python · Standart | +15 (+7 … +25) | −2 (−8 … +3) | 5 / 3 |
-| Python · Sıkı | +10 (+4 … +18) | −5 (−10 … 0) | 6 / 1 |
-
-Küçük koniler daha çok bulundu. **Yanlış işaretlerde tutarlı bir düşüş gösterilemedi.** Her iki tarayıcı koşusunda da 242 fotoğrafın 39’unda yakın tarama yapıldı. 0.13 ve 0.14 sonuçlarının arşivdeki sayılarla ve tarama bölgeleriyle eşleşmesi zorunlu tutuldu.
-
-| Masaüstünde ayrı koşular | 0.14 ortanca | Yeni ortanca | 0.14 yüzde 90 | Yeni yüzde 90 | Yeni daha hızlı |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Standart | 31,1 ms | 41,6 ms | 65,9 ms | 88,5 ms | 45 / 221 |
-| Sıkı | 46,0 ms | 64,4 ms | 101,6 ms | 135,4 ms | 56 / 221 |
-
-[Çevrimdışı tarayıcı testi](../tests/street15_browser.py) aynı karede tarama sırasını değiştirir. Her partinin ilk çifti, model yükleme, fotoğraf çözme ve 0.13 kontrolü zamanlamaya girmez. Yüzde 90 sütunu ölçümlerin %90’ının altında kaldığı süreyi verir. Sistem yükü koşular arasında değişti. Her satırı kendi 0.14 ölçümüyle karşılaştırın. Telefonda hız, enerji tüketimi veya canlı kamera kare hızı ölçülmedi.
-
-## Ayrı fotoğraflar
-
-İki kabul kuralı belirlendikten sonra [14 yeni Commons fotoğrafı](traffic15.md) hazırlandı. Etiketler modelin tahminlerine bakılmadan yapay zekâ ile oluşturuldu. Bağımsız insan kontrolü yapılmadı. İki karede koni yok. Diğer 12 karede 25’i küçük 34 koni var. Bu küçük ve amaçlı örneklemle ülke veya sokak geneline ilişkin çıkarım yapılamaz. [Rapor](street15-fresh.json) yalnız konileri değerlendirir.
-
-| Ortam | Sürüm | Küçük koni / 25 | Tüm koniler / 34 | Yanlış | 0.14’ten kayıp |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Tarayıcı | 0.14 | 11 | 17 | 8 | — |
-| Tarayıcı | 0.15 | 16 | 22 | 9 | 0 |
-| Tarayıcı | 0.15 Sıkı | 13 | 19 | 9 | 0 |
-| Python | 0.14 | 13 | 17 | 10 | — |
-| Python | 0.15 | 16 | 22 | 9 | 0 |
-| Python | 0.15 Sıkı | 15 | 21 | 8 | 0 |
-
-Önceki sürümlerdeki 11, 8 ve [13 fotoğraflık](turkiye14.md) Türkiye grupları yalnız mağaza ve girişler için karşılaştırıldı. Tarayıcıda 0.14 ve iki 0.15 seçeneği 168 etiketten 20’sini buldu ve 19 yanlış işaret üretti. ROD v4 grubunda 7 büyük koninin 5’i bulundu, 1 yanlış işaret çıktı. Bu gruplar ana test ve hız sayılarının dışında kalır.
+Bu deneyde yalnızca iki kayıt koni içeriyor. Ardışık kareler birbirinden bağımsız örnekler sayılmaz. Farklı yol, ışık, kamera ve yürüme koşullarında benzer sonuçlar alınacağı henüz gösterilmedi. Turuncu levha ya da bariyer için yeni bir nesne sınıfı eğitilmedi.
 
 ## Hareket deneyi
 
-[Hareket deneyi](../tests/street15_sequences.py) her fotoğraftan kaydırma ve yakınlaştırma ile 500 ms arayla gösterilen beş görünüm üretir. Python tahminleri tarayıcıdaki gerçek takip kodundan geçirilir. Zayıf küçük engelleri bir sonraki karede doğrulama seçeneği bu deneyde açıktır. Uygulamada başlangıçta kapalıdır.
+[Standart](cone16-test.json) ve [sıkı](strict16-test.json) ayarla ayrıca 63 LVIS, 7 ROD ve [14 Commons fotoğrafından](traffic15.md) beşer görüntü üretildi. Kamera hareketini taklit eden bu denemede de adım 500 ms. Bunlar farklı karelere dönüştürülmüş sabit fotoğraflardır. Önceki sürümün LVIS ve ROD kayıtları yeniden üretilmeden ölçüm geçerli sayılmaz.
 
-Aşağıda koni yönünden incelenmiş 63 LVIS sahnesinin sonuçları var. Farklı koni sayısı en az bir karede bulunan özgün etiketleri sayar. Son sütun aynı nesnenin farklı karelerdeki eşleşmelerini ayrı ayrı sayar.
+| Girdi ve ayar | Takipsiz · farklı / doğru / yanlış | 0.15 tekrar | 0.16 takip |
+| --- | ---: | ---: | ---: |
+| LVIS · Standart | 68 / 194 / 129 | 61 / 170 / 99 | 65 / 178 / 94 |
+| LVIS · Sıkı | 65 / 172 / 112 | 59 / 154 / 90 | 63 / 164 / 84 |
+| ROD · İki ayar da | 5 / 19 / 11 | 5 / 19 / 11 | 5 / 19 / 11 |
+| Commons · Konili 12 fotoğraf, standart | 28 / 110 / 32 | 27 / 100 / 26 | 28 / 104 / 21 |
+| Commons · Konili 12 fotoğraf, sıkı | 27 / 106 / 28 | 26 / 99 / 25 | 27 / 102 / 20 |
+| Commons · Konisiz iki fotoğraf, iki ayar da | 0 / 0 / 7 | 0 / 0 / 6 | 0 / 0 / 5 |
 
-| Sürüm | Takip öncesi farklı koni | Takip sonrası farklı koni | Takip sonrası korunan / kayıp / eklenen | 315 karede takip sonrası doğru / yanlış |
-| --- | ---: | ---: | ---: | ---: |
-| 0.14 | 48 | 47 | — | 124 / 108 |
-| [0.15](street15-sequences.json) | 68 | 61 | 46 / 1 / 15 | 170 / 99 |
-| [0.15 Sıkı](strict15-sequences.json) | 65 | 59 | 46 / 1 / 13 | 154 / 90 |
-
-Her iki ayar da takipten önce ve sonra 0.14’e göre bir koniyi kaybetti. Sabit fotoğraflardaki kayıpsız sonuç hareket deneyine tam olarak taşınmadı. Aynı işlem ROD grubunda 5 etiketi korudu. Bunlar gerçek telefon videosunu, yürüme sırasında oluşan hareket bulanıklığını, derinliği veya 3B harita konumlarını sınamaz.
+LVIS’te iki seçenek de eski tekrar kontrolünün bulduğu bütün etiketleri korudu ve dört farklı koni ekledi. Takipsiz sonuçla karşılaştırıldığında standart ayarda üç, sıkı ayarda iki koni kaybedildi. Konisiz iki şantiye fotoğrafının on görünümünde beş yanlış işaret kaldı. Aynı yanıltıcı nesne birkaç karede tekrar görülebilir.
 
 ## Yeniden üretim
 
-[Önceki sürümün veri ve ortam hazırlığını](v0.14.md#yeniden-üretim) tamamlayın. [Tarayıcı deneyi](../tests/README.md) için Chromium, Playwright ve yerel ONNX Runtime Web 1.23.2 dosyaları, hareket deneyi için Node.js gereklidir. Aşağıdaki komutlar depo kökünde Bash ile çalışır. Yeni görseller yalnız ilk indirmede ağ kullanır. Dosya özeti değişirse hazırlık durur.
+[0.15 ortamı ve fotoğraf listeleri](v0.15.md#yeniden-üretim), [video hazırlığı](video16.md#yerel-hazırlık) ve [tarayıcı testleri](../tests/README.md) için belirtilen bağımlılıkları hazırlayın. Aşağıdaki komutlar depo kökünde Bash içindir. FFmpeg ile doğrulanmış kareler ve ONNX Runtime Web dosyaları yereldeyken çıkarım çevrimdışı çalışır. Yeniden eğitim isteğe bağlıdır. Betik PyTorch dahil önceki eğitim bağımlılıklarını kullanır.
 
 ```bash
 export PYTHONPATH="$PWD/ml${PYTHONPATH:+:$PYTHONPATH}"
 ORT=ml/work/js/node_modules/onnxruntime-web/dist
 main=(--objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl --turkiye ml/data/turkiye/data.jsonl)
-extra=(--cones ml/data/cones/data.jsonl --external ml/data/turkiye/external.jsonl --extra ml/data/turkiye14/external14.jsonl)
+extra=(--cones ml/data/cones/data.jsonl --external ml/data/turkiye/external.jsonl --extra ml/data/turkiye14/external14.jsonl --traffic ml/data/traffic15/traffic15.jsonl)
 mkdir -p ml/work
-for profile in street15 strict15; do
-  flags=()
-  if [[ "$profile" == strict15 ]]; then flags=(--strict); fi
-  python ml/street15_eval.py "${flags[@]}" --validation "${main[@]}" --output "ml/work/$profile-validation.json"
-  python ml/street15_eval.py "${flags[@]}" "${main[@]}" "${extra[@]}" --output "ml/work/$profile-test.json"
-  python tests/street15_browser.py "${flags[@]}" "${main[@]}" "${extra[@]}" --ort "$ORT" --output "ml/work/$profile-browser.json"
-  python tests/street15_sequences.py "${flags[@]}" "${main[@]}" "${extra[@]}" --output "ml/work/$profile-sequences.json"
-done
-python ml/traffic15.py ml/data/traffic15 --download
-python tests/street15_fresh.py --manifest ml/data/traffic15/traffic15.jsonl --ort "$ORT" --output ml/work/street15-fresh.json
+python ml/video16.py ml/data/video16 --fold train --download
+dev=ml/data/video16/train.jsonl
+python tests/cone16_fit.py "${main[@]}" --development-video "$dev" --module ml/work/cone16-rule.mjs --output ml/work/cone16-selection.json
+cmp ml/work/cone16-rule.mjs demo/cone16-rule.mjs
+python tests/temporal16_eval.py --validation "${main[@]}" --output ml/work/cone16-validation.json
+python tests/temporal16_eval.py --development-video "$dev" --output ml/work/cone16-development.json
 ```
 
-Paketle gelen katsayılarla ölçüm yapmak için eğitim gerekmez. Eğitimi ve standart ayar seçimini de tekrarlamak için aynı terminalde aşağıdaki komutları kullanın. Bu çalışmada standart ağın tekrar eğitiminden aynı baytlar elde edildi. İşlemci ve kütüphane sürümleri sonucu etkileyebilir.
+Bu çalışmada yeniden eğitimle 242 baytlık aynı katsayı dosyası elde edildi. Donanım ve kütüphane sürümleri sayısal sonuçları etkileyebilir. Değerlendirme betikleri depodaki katsayıları okur.
 
 ```bash
-python ml/cone15_train.py "${main[@]}" --module ml/work/cone15-weights.mjs --output ml/work/cone15-training.json
-cmp demo/cone15-weights.mjs ml/work/cone15-weights.mjs
-python ml/cone15_train.py --extended "${main[@]}" --module ml/work/extended.mjs --output ml/work/extended.json
-python tests/cone15_calibrate.py --standard ml/work/cone15-weights.mjs --extended ml/work/extended.mjs "${main[@]}" --ort "$ORT" --output ml/work/street15-selection.json
-cmp ml/street15-selection.json ml/work/street15-selection.json
+python ml/video16.py ml/data/video16 --fold test --download
+video=ml/data/video16/data.jsonl
+for profile in cone16 strict16; do
+  flags=()
+  if [[ "$profile" == strict16 ]]; then flags=(--strict); fi
+  python tests/temporal16_eval.py "${flags[@]}" --video "$video" --output "ml/work/$profile-video.json"
+  python tests/temporal16_eval.py "${flags[@]}" --test "${main[@]}" "${extra[@]}" --output "ml/work/$profile-test.json"
+done
+python tests/temporal16_browser.py --video "$video" --ort "$ORT" --output ml/work/cone16-browser.json
 ```
 
 ## Lisans ve atıf
 
-Kaynak kodu [MIT](../LICENSE) lisanslıdır. AtlasSense’in [koni ağı](../demo/cone15-weights.mjs), [0.14 filtresi](../demo/street14-filter.mjs) ve [0.13 algılama katmanı](../demo/street13-weights.mjs) [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Atıfta AtlasSense, Muratcan Ateş, [proje](https://github.com/muratcan-ates/AtlasSense), bu kart, [önceki atıflar](v0.14.md#lisans-ve-atıf) ve [TorchVision lisansı](torchvision-LICENSE) korunmalıdır. [Ek koni fotoğraflarının kaynak ve lisansları](traffic15.md) ayrı tutulur. Fotoğraf dosyaları uygulamaya veya depoya eklenmez.
+Kod [MIT](../LICENSE) lisanslıdır. [Takip katsayıları](../demo/cone16-rule.mjs) ve AtlasSense tarafından eğitilen önceki algılama katmanları [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda AtlasSense, Muratcan Ateş, [proje](https://github.com/muratcan-ates/AtlasSense), bu kart, [önceki kaynak ve atıflar](v0.15.md#lisans-ve-atıf) ve [video atıfları](video16.md#kaynaklar-ve-lisanslar) korunmalıdır. Video ve kare dosyaları projeye dahil edilmez.

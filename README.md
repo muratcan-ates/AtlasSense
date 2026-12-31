@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.15.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.16.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,36 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.16 · Küçük konileri videoda karşılaştırın
+
+Yeni takip filtresi, **aynı karedeki koni adaylarını** görünüm ve yakın zamandaki konumlarına göre değerlendirir. Sokak modelini bir kez çalıştırır. Önceki iki kareye ait kutular eşleşme için kullanılabilir. Koni o karede bulunmadıysa eski kutu ekrana geri çizilmez.
+
+### Kendi videonuzla deneyin
+
+1. **Canlı tanıma → Videoda konileri karşılaştır → Video seç** yolunu izleyin. Tarayıcının desteklediği, yarım saniyeden uzun bir MP4 veya WebM seçin. Sınır 64 MiB.
+2. **Karşılaştırmayı başlat** ile ilk sekiz saniyeyi yarım saniyede bir inceleyin. En çok 16 kare alınır. İlk kullanımda çalışma dosyaları indirilir. Kamera açılmaz, ses çalınmaz ve video sunucuya gönderilmez.
+3. **Önceki kare** ve **Sonraki kare** ile kutulara ve metin listesine bakın. Aynı Mobil 0.15 tahminleri takip öncesi, eski ikinci kare kontrolü ve yeni takip ile karşılaştırılır. Ekrandaki toplam, bir koniyi birkaç karede sayabilir. Elenen kutular arasında gerçek koniler de olabilir.
+4. **Videoyu temizle** ile dosya seçimini ve sonuçları temizleyin. İnceleme açıkken **İptal et ve temizle** kullanabilirsiniz. Sonuçlar haritaya aktarılmaz.
+
+**Normal kamerada denemek için** deneysel sokak modelini açıp **Mobil 0.15 · Küçük koni** veya **Mobil 0.15 · Sıkı koni** seçin. **0.16 · Küçük koniler için uyarlamalı takibi dene** kutusunu işaretleyin. Takip başlangıçta kapalıdır. Bu seçenek tek fotoğraf veya AR ölçümlerini değiştirmez.
+
+### Üç ayrı test videosunda sonuçlar
+
+Aşağıda [46 karelik masaüstü tarayıcı deneyi](ml/cone16-browser.json) yer alıyor. Boston ve bisiklet yarışı görüntülerinde 19 farklı koni var. Brugge’deki şantiye videosunda koni yok. Aynı koni farklı karelerde tekrar eşleşebildiği için 105 görünür kutu ayrı sayıldı.
+
+| Algılayıcı ve takip | Farklı koni / 19 | Doğru / 105 | Küçük doğru / 104 | Yanlış |
+| --- | ---: | ---: | ---: | ---: |
+| Standart · Takipsiz | 15 | 60 | 59 | 28 |
+| Standart · 0.15 tekrar | 12 | 44 | 43 | 22 |
+| Standart · 0.16 takip | 14 | 53 | 52 | 21 |
+| Sıkı · Takipsiz | 14 | 55 | 54 | 26 |
+| Sıkı · 0.15 tekrar | 12 | 44 | 43 | 20 |
+| Sıkı · 0.16 takip | 14 | 52 | 51 | 19 |
+
+**Standart** · Yeni takip, eski kontrolün bulduğu 12 koniyi ve 44 doğru eşleşmenin tamamını korudu. İki farklı koni daha buldu. Eklenen dokuz doğru eşleşmenin hepsi küçük konilerdi. Önceden bulunan hiçbir koni daha geç görünmedi. İşaret kesintisi sayısı altıda kaldı. Takipsiz sonuçla karşılaştırıldığında bir koni tamamen kaçtı ve bir diğeri bir saniye geç göründü.
+
+[Altı kaydın](ml/video16.md) üçü eğitimde, diğer üçü testte kullanıldı. Etiketler yapay zekâ ile hazırlandı, bağımsız insan kontrolü bekliyor. Testler telefonda yürüme veya 3B konum doğruluğunu kapsamaz. [0.16 model kartında](ml/README.md) eğitim, Python sonuçları ve yapay hareket deneyleri bulunuyor.
 
 ## AtlasSense sokak modeli
 
@@ -56,9 +86,9 @@ Yeni ağ 221 fotoğraftan üretilen 13.493 görüntü parçasıyla eğitildi. 31
 
 Sıkı seçenek ana testin ilk sonuçlarını gördükten sonra eklendi. [Daha önce kullanılmamış 14 fotoğrafta](ml/traffic15.md) küçük koni sayısı 11’den standart ayarda 16’ya, sıkı ayarda 13’e çıktı. İki ayar da önceki 17 doğru koniyi korudu, yanlış sayısı 8’den 9’a çıktı. Yanlış işaretlerde tutarlı bir azalma gösterilemedi. Yapay hareket deneyinde iki ayar da daha önce görülen bir koniyi kaybetti.
 
-[Model kartı](ml/README.md) eğitim, küçük koni tanımı, yeniden üretim ve sınırları açıklar. [Mobil 0.14 sonuçları](ml/v0.14.md) ve [0.13 karşılaştırması](ml/v0.13.md) ayrı tutulur. Türkiye’den 32 test fotoğrafında yalnızca mağaza ve girişler değerlendirildi.
+[0.15 model kartı](ml/v0.15.md) eğitim, küçük koni tanımı, yeniden üretim ve sınırları açıklar. [Mobil 0.14 sonuçları](ml/v0.14.md) ve [0.13 karşılaştırması](ml/v0.13.md) ayrı tutulur. Türkiye’den 32 test fotoğrafında yalnızca mağaza ve girişler değerlendirildi.
 
-**İkinci kareyi bekleme** düşük skorlu bazı küçük koni ve çöp kutusu işaretleri için isteğe bağlıdır. Bu ayar başlangıçta kapalıdır. [Hareket deneyi](ml/README.md#hareket-deneyi) aynı nesneyi ardışık karelerde doğrulamanın etkisini ölçer.
+**İkinci kareyi bekleme** düşük skorlu bazı küçük koni ve çöp kutusu işaretleri için isteğe bağlıdır. Bu ayar başlangıçta kapalıdır. [0.15 hareket deneyi](ml/v0.15.md#hareket-deneyi) aynı nesneyi ardışık karelerde doğrulamanın etkisini ölçer.
 
 ### Kendi fotoğrafında karşılaştır
 
@@ -221,7 +251,7 @@ python3 scripts/build_demo.py dist/AtlasSense.html
 
 ## Lisans ve üçüncü taraf bileşenleri
 
-AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. AtlasSense tarafından eğitilmiş [temel](demo/street-weights.mjs), [ayrıntılı](demo/detail-weights.mjs), [mobil](demo/mobile-weights.mjs), [Mobil 0.10](demo/compact-weights.mjs), [Mobil 0.13](demo/street13-weights.mjs) algılama katmanları, [Mobil 0.14 filtre katsayıları](demo/street14-filter.mjs) ve [Mobil 0.15 koni ağı](demo/cone15-weights.mjs) ayrı olarak [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda [model kartı ve atıfları](ml/README.md) koruyun. Harici model ve araçların kendi lisansları vardır. Mobil modül, TorchVision MobileNetV3 Small modelinin dönüştürülmüş ilk 10 bloğunu içerir. Eğitim fotoğrafları depoda tutulmaz. [Türkiye](ml/turkiye14.md) ve [koni](ml/traffic15.md) test fotoğraflarının atıfları ayrı listelenir.
+AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. AtlasSense tarafından eğitilmiş [temel](demo/street-weights.mjs), [ayrıntılı](demo/detail-weights.mjs), [mobil](demo/mobile-weights.mjs), [Mobil 0.10](demo/compact-weights.mjs), [Mobil 0.13](demo/street13-weights.mjs) algılama katmanları, [Mobil 0.14 filtre katsayıları](demo/street14-filter.mjs), [Mobil 0.15 koni ağı](demo/cone15-weights.mjs) ve [0.16 takip katsayıları](demo/cone16-rule.mjs) ayrı olarak [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda [model kartı ve atıfları](ml/README.md) koruyun. Harici model ve araçların kendi lisansları vardır. Mobil modül, TorchVision MobileNetV3 Small modelinin dönüştürülmüş ilk 10 bloğunu içerir. Eğitim fotoğrafları depoda tutulmaz. [Türkiye](ml/turkiye14.md) ve [koni](ml/traffic15.md) fotoğrafları ile [video kayıtlarının](ml/video16.md) atıfları ayrı listelenir.
 
 - [TorchVision MobileNetV3 Small](https://download.pytorch.org/models/mobilenet_v3_small-047dcff4.pth), [TorchVision lisansı](ml/torchvision-LICENSE) ve [ONNX Runtime Web 1.23.2](https://www.npmjs.com/package/onnxruntime-web/v/1.23.2)
 - [MediaPipe Tasks Vision 0.10.35](https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs) ve [nesne algılama kılavuzu](https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector/web_js)

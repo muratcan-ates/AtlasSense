@@ -52,9 +52,12 @@ function shift(box,out,amount){
   return [l,t,Math.min(1,u+a)-l,Math.min(1,v+b)-t]
 }
 
-export function selectCones(base,kept,extra,outputs,strict=false){
+export function selectCones(base,kept,extra,outputs,strict=false,context=false){
   const results=[],additions=[]
   const policy=street15Policy
+  // The temporal filter can reuse two already-computed logits. No RGB,
+  // feature map or previous candidate is copied into the output.
+  const enrich=(p,out)=>context?{...p,coneEvidence:[out[0],out[1]]}:p
   let n=0
   for(const [i,item] of base.concat(extra).entries()){
     const old=i<base.length,retain=old&&kept[i]
@@ -68,12 +71,13 @@ export function selectCones(base,kept,extra,outputs,strict=false){
     if(retain){
       if(value<policy.veto)continue
       const box=shift(item.box,out,policy.refine)
-      results.push(policy.refine&&!results.concat(base.slice(i+1)).some(p=>near(box,p))?{...item,box}:item)
+      const adjusted=policy.refine&&!results.concat(base.slice(i+1)).some(p=>near(box,p))
+      results.push(enrich(adjusted?{...item,box}:item,out))
     }else if(value>=(old?policy.restore:policy.add)){
       if(strict&&(out[6]<strict15Policy.object_min||out[7]<strict15Policy.alignment_min))continue
       const box=shift(item.box,out,policy.adjust)
       // Secondary candidates never outrank a retained 0.14 cone.
-      if(Math.min(box[2],box[3])>=.007)additions.push({label:cone,box,score:.6+.05/(1+Math.exp(-value))})
+      if(Math.min(box[2],box[3])>=.007)additions.push(enrich({label:cone,box,score:.6+.05/(1+Math.exp(-value))},out))
     }
   }
   if(n!==outputs.length)throw Error('Beklenmeyen koni sayısı.')
@@ -102,7 +106,7 @@ export async function scanStreet15(frame,strict=false){
     const extra=extraCones(items,frame.proposals)
     const boxes=items.concat(extra).filter(small).map(p=>p.box)
     const outputs=coneEvidence(frame.rgb,boxes,strict)
-    return {items:selectCones(items,kept,extra,outputs,strict),info}
+    return {items:selectCones(items,kept,extra,outputs,strict,frame.coneContext),info}
   }finally{
     frame.logits.fill(0)
     frame.rgb.fill(0)

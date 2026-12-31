@@ -2,6 +2,7 @@ import {renderSample} from './sample-check.mjs'
 import {mobileNames} from './mobile-options.mjs'
 import {mobileTiming} from './mobile-timing.mjs'
 import {localModels} from './live-models.mjs'
+import {clipReview} from './clip-review.mjs'
 import {StreetTemporal} from './street-temporal.mjs'
 import {imageResults} from './live-pipeline.mjs'
 import {replayPair,pairFrames,pairText} from './pair-example.mjs'
@@ -15,6 +16,7 @@ const wipe=canvas=>{canvas.width=canvas.height=1}
 const noCamera='Kamera açılamadı. HTTPS veya localhost üzerinden açıp izni kontrol et.'
 
 export function recognitionUI(startXR,inspectFrame){
+  const clearClip=clipReview()
   const video=by('liveFeed')
   const cancelTiming=mobileTiming(by('timeMobile'),by('timeStatus'),{
     mode:()=>by('timeMode').value,
@@ -117,8 +119,20 @@ export function recognitionUI(startXR,inspectFrame){
     frame={objects:[]}
     paint()
   }
-  by('streetLive').onchange=()=>{
-    by('streetLiveMode').disabled=by('confirmObstacles').disabled=!by('streetLive').checked
+  function coneControls(){
+    const enabled=by('streetLive').checked
+    const supported=['street15','strict15'].includes(by('streetLiveMode').value)
+    by('streetLiveMode').disabled=by('confirmObstacles').disabled=!!current||!enabled
+    hide('coneTrackOption',!enabled||!supported)
+    by('confirmCones').disabled=!!current||!enabled||!supported
+    if(!enabled||!supported)by('confirmCones').checked=false
+  }
+  by('streetLive').onchange=by('streetLiveMode').onchange=coneControls
+  by('confirmCones').onchange=()=>{
+    if(by('confirmCones').checked)by('confirmObstacles').checked=true
+  }
+  by('confirmObstacles').onchange=()=>{
+    if(!by('confirmObstacles').checked)by('confirmCones').checked=false
   }
   function controls(state){
     hide('autoStart',state)
@@ -133,11 +147,12 @@ export function recognitionUI(startXR,inspectFrame){
     hide('autoConsent',state)
     hide('streetLiveOption',state)
     by('streetLive').disabled=state
-    by('streetLiveMode').disabled=by('confirmObstacles').disabled=state||!by('streetLive').checked
+    coneControls()
     text('streetLiveStatus','')
   }
   function stop(message='Kamera kapatıldı. Geçici sonuçlar temizlendi.',retryFocus=true){
     cancelTiming()
+    clearClip()
     const session=current
     current=null
     if(session){
@@ -197,11 +212,12 @@ export function recognitionUI(startXR,inspectFrame){
     const {scanned,reason}=session.models.focus??{}
     const zoom=reason==='failed'?' · Ek tarama tamamlanamadı':scanned?' · Koni için yakın tarama':
       reason==='budget'||reason==='none'?' · Yalnız tam kare':''
-    text('scanTiming',session.models.name+zoom+' · '+Math.round(age)+' ms · Kare '+(++session.count))
+    text('scanTiming',session.models.name+zoom+(session.coneTrack&&session.models.streetActive?' · 0.16 takip':'')+' · '+Math.round(age)+' ms · Kare '+(++session.count))
     const depth=objects.filter(p=>p.xyz).length
     const waiting=[
       accepted.pending?accepted.pending+' mağaza adayı ikinci kareyi bekliyor.':'',
-      accepted.pendingObstacles?accepted.pendingObstacles+' küçük koni veya çöp kutusu adayı ikinci kareyi bekliyor.':''
+      accepted.pendingObstacles?accepted.pendingObstacles+' küçük koni veya çöp kutusu adayı '+
+        (session.coneTrack?'bu karede gösterilmedi.':'ikinci kareyi bekliyor.'):''
     ].filter(Boolean).join(' ')
     const summary=objects.length?objects.length+' nesne algılandı. '+
       (depth?depth+' göreli konum.':'Derinlik yok. Yalnızca görüntü konumu gösteriliyor.'):
@@ -232,11 +248,14 @@ export function recognitionUI(startXR,inspectFrame){
   async function begin(){
     if(current||!active)return
     cancelTiming()
+    clearClip()
     exampleMode=false
     if(!navigator.mediaDevices?.getUserMedia){stop(noCamera+' Canlı ölçüm yok.');return}
     by('scanList').setAttribute('aria-label','Kameranın tanıdığı nesneler')
     const session={canvas:document.createElement('canvas'),count:0,street:by('streetLive').checked,
-      streetMode:by('streetLiveMode').value,temporal:new StreetTemporal({confirmObstacles:by('streetLive').checked&&by('confirmObstacles').checked})}
+      streetMode:by('streetLiveMode').value,coneTrack:!by('confirmCones').disabled&&by('confirmCones').checked}
+    session.temporal=new StreetTemporal({confirmObstacles:session.street&&by('confirmObstacles').checked,
+      confirmCones:session.coneTrack})
     current=session
     controls(true)
     blank()
@@ -259,7 +278,7 @@ export function recognitionUI(startXR,inspectFrame){
     text('scanTiming','Model hazırlanıyor.')
     const progress=v=>{if(current===session)text('autoStatus',v)}
     session.models=localModels({relative:true,focus:true,progress,
-      street:session.street,streetMode:session.streetMode,
+      street:session.street,streetMode:session.streetMode,coneContext:session.coneTrack,
       streetStatus:value=>{if(current===session)text('streetLiveStatus',value)}})
     try{await session.models.open()}
     catch{failure(session,'Model yüklenemedi. Kamera kapatıldı. Bağlantıyı kontrol et.');return}

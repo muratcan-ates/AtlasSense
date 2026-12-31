@@ -1,0 +1,602 @@
+{
+  "profile": "street15",
+  "rule_sha256": "438ac2d7a97045e73800c5d97302962fe88054cbb3159f822478ef8fd5e5431b",
+  "split": "test",
+  "source": "Synthetic motion on cone-reviewed stills.",
+  "interval_ms": 500,
+  "pan_zoom_crops_xywh": [
+    [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    [
+      0.01,
+      0.005,
+      0.98,
+      0.98
+    ],
+    [
+      0.02,
+      0.01,
+      0.965,
+      0.965
+    ],
+    [
+      0.03,
+      0.015,
+      0.95,
+      0.95
+    ],
+    [
+      0.04,
+      0.02,
+      0.94,
+      0.94
+    ]
+  ],
+  "data_sha256": {
+    "LVIS v1": "59949ded8d662fb22ca36fec2f5a17fc9a306b7446ec8ca371c4f91e90bb2d8b",
+    "CMP Facade Database": "af1fea261b079a21776867fffe41ee087d9524590556be929acb4b243767c27f",
+    "Türkiye": "20ff319f6ab3217d6b3be069051407519e2d3c0e77a7a552c232162d87b7f4fb",
+    "ROD v4": "7b38cee4b6bf4ceae42f4d33b8f99b5e86af394706bef63f14b41c2b35a8dfd1"
+  },
+  "traffic15_sha256": "29228530400a52e2cf50dcf91be13582e9f8e6ec2e73e1bef151beef6b4d26f8",
+  "scope": "Cone labels only. Pillow and ONNX Runtime, 640 px max side. No depth, AR or latency.",
+  "input": "Same detections before (raw) and after JS gates (gate15 and gate16).",
+  "matching": "One-to-one IoU >= 0.5. Small TP and FN use truth size, small FP predicted min(w,h) < .08.",
+  "pairing": "Seen = unique [sequence index, annotation ID] matched. Delay on common IDs only.",
+  "continuity": "Interruption = hit, miss(es), hit while annotated. FP run = consecutive frames with any false positive. Both reset on clip boundaries or gaps >750 ms.",
+  "test": {
+    "sequences": 63,
+    "frames": 315,
+    "unique_targets": 225,
+    "raw": {
+      "tp": 194,
+      "fp": 129,
+      "fn": 896,
+      "small_tp": 156,
+      "small_fp": 117,
+      "small_fn": 871,
+      "frames_with_fp": 83,
+      "scenes_with_fp": 30,
+      "fp_runs": 38,
+      "longest_fp_run": 5,
+      "interruptions": 18,
+      "isolated_fp_frames": 17,
+      "seen": 68,
+      "interrupted_tracks": 17
+    },
+    "gate15": {
+      "tp": 170,
+      "fp": 99,
+      "fn": 920,
+      "small_tp": 132,
+      "small_fp": 87,
+      "small_fn": 895,
+      "frames_with_fp": 70,
+      "scenes_with_fp": 25,
+      "fp_runs": 31,
+      "longest_fp_run": 5,
+      "interruptions": 11,
+      "isolated_fp_frames": 14,
+      "seen": 61,
+      "interrupted_tracks": 11
+    },
+    "gate16": {
+      "tp": 178,
+      "fp": 94,
+      "fn": 912,
+      "small_tp": 140,
+      "small_fp": 82,
+      "small_fn": 887,
+      "frames_with_fp": 66,
+      "scenes_with_fp": 23,
+      "fp_runs": 31,
+      "longest_fp_run": 5,
+      "interruptions": 12,
+      "isolated_fp_frames": 14,
+      "seen": 65,
+      "interrupted_tracks": 12
+    },
+    "gate15_vs_raw": {
+      "kept": 61,
+      "lost": 7,
+      "gained": 0,
+      "lost_ids": [
+        [
+          10,
+          2
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          22,
+          0
+        ],
+        [
+          30,
+          0
+        ],
+        [
+          40,
+          0
+        ],
+        [
+          46,
+          2
+        ],
+        [
+          49,
+          5
+        ]
+      ],
+      "gained_ids": [],
+      "later_first_hit": 9,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 7500,
+      "max_delay_ms": 2000,
+      "fp_reduction": 30,
+      "frame": {
+        "kept": 170,
+        "lost": 24,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 132,
+        "lost": 24,
+        "gained": 0
+      }
+    },
+    "gate16_vs_raw": {
+      "kept": 65,
+      "lost": 3,
+      "gained": 0,
+      "lost_ids": [
+        [
+          22,
+          0
+        ],
+        [
+          40,
+          0
+        ],
+        [
+          49,
+          5
+        ]
+      ],
+      "gained_ids": [],
+      "later_first_hit": 8,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 8000,
+      "max_delay_ms": 2000,
+      "fp_reduction": 35,
+      "frame": {
+        "kept": 178,
+        "lost": 16,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 140,
+        "lost": 16,
+        "gained": 0
+      }
+    },
+    "gate16_vs_gate15": {
+      "kept": 61,
+      "lost": 0,
+      "gained": 4,
+      "lost_ids": [],
+      "gained_ids": [
+        [
+          10,
+          2
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          30,
+          0
+        ],
+        [
+          46,
+          2
+        ]
+      ],
+      "later_first_hit": 0,
+      "earlier_first_hit": 3,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 5,
+      "frame": {
+        "kept": 170,
+        "lost": 0,
+        "gained": 8
+      },
+      "small_frame": {
+        "kept": 132,
+        "lost": 0,
+        "gained": 8
+      }
+    },
+    "small_proposals_with_context": 288,
+    "reproduced_v015": true
+  },
+  "rod": {
+    "sequences": 7,
+    "frames": 35,
+    "unique_targets": 7,
+    "raw": {
+      "tp": 19,
+      "fp": 11,
+      "fn": 16,
+      "small_tp": 0,
+      "small_fp": 0,
+      "small_fn": 0,
+      "frames_with_fp": 11,
+      "scenes_with_fp": 3,
+      "fp_runs": 3,
+      "longest_fp_run": 5,
+      "interruptions": 1,
+      "isolated_fp_frames": 0,
+      "seen": 5,
+      "interrupted_tracks": 1
+    },
+    "gate15": {
+      "tp": 19,
+      "fp": 11,
+      "fn": 16,
+      "small_tp": 0,
+      "small_fp": 0,
+      "small_fn": 0,
+      "frames_with_fp": 11,
+      "scenes_with_fp": 3,
+      "fp_runs": 3,
+      "longest_fp_run": 5,
+      "interruptions": 1,
+      "isolated_fp_frames": 0,
+      "seen": 5,
+      "interrupted_tracks": 1
+    },
+    "gate16": {
+      "tp": 19,
+      "fp": 11,
+      "fn": 16,
+      "small_tp": 0,
+      "small_fp": 0,
+      "small_fn": 0,
+      "frames_with_fp": 11,
+      "scenes_with_fp": 3,
+      "fp_runs": 3,
+      "longest_fp_run": 5,
+      "interruptions": 1,
+      "isolated_fp_frames": 0,
+      "seen": 5,
+      "interrupted_tracks": 1
+    },
+    "gate15_vs_raw": {
+      "kept": 5,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 0,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 0,
+      "frame": {
+        "kept": 19,
+        "lost": 0,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 0,
+        "lost": 0,
+        "gained": 0
+      }
+    },
+    "gate16_vs_raw": {
+      "kept": 5,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 0,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 0,
+      "frame": {
+        "kept": 19,
+        "lost": 0,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 0,
+        "lost": 0,
+        "gained": 0
+      }
+    },
+    "gate16_vs_gate15": {
+      "kept": 5,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 0,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 0,
+      "frame": {
+        "kept": 19,
+        "lost": 0,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 0,
+        "lost": 0,
+        "gained": 0
+      }
+    },
+    "small_proposals_with_context": 0,
+    "reproduced_v015": true
+  },
+  "commons_positive": {
+    "sequences": 12,
+    "frames": 60,
+    "unique_targets": 34,
+    "raw": {
+      "tp": 110,
+      "fp": 32,
+      "fn": 60,
+      "small_tp": 79,
+      "small_fp": 31,
+      "small_fn": 46,
+      "frames_with_fp": 21,
+      "scenes_with_fp": 7,
+      "fp_runs": 9,
+      "longest_fp_run": 5,
+      "interruptions": 2,
+      "isolated_fp_frames": 4,
+      "seen": 28,
+      "interrupted_tracks": 2
+    },
+    "gate15": {
+      "tp": 100,
+      "fp": 26,
+      "fn": 70,
+      "small_tp": 69,
+      "small_fp": 25,
+      "small_fn": 56,
+      "frames_with_fp": 18,
+      "scenes_with_fp": 7,
+      "fp_runs": 10,
+      "longest_fp_run": 4,
+      "interruptions": 2,
+      "isolated_fp_frames": 5,
+      "seen": 27,
+      "interrupted_tracks": 2
+    },
+    "gate16": {
+      "tp": 104,
+      "fp": 21,
+      "fn": 66,
+      "small_tp": 73,
+      "small_fp": 20,
+      "small_fn": 52,
+      "frames_with_fp": 16,
+      "scenes_with_fp": 7,
+      "fp_runs": 10,
+      "longest_fp_run": 4,
+      "interruptions": 2,
+      "isolated_fp_frames": 6,
+      "seen": 28,
+      "interrupted_tracks": 2
+    },
+    "gate15_vs_raw": {
+      "kept": 27,
+      "lost": 1,
+      "gained": 0,
+      "lost_ids": [
+        [
+          11,
+          2
+        ]
+      ],
+      "gained_ids": [],
+      "later_first_hit": 8,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 4000,
+      "max_delay_ms": 500,
+      "fp_reduction": 6,
+      "frame": {
+        "kept": 100,
+        "lost": 10,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 69,
+        "lost": 10,
+        "gained": 0
+      }
+    },
+    "gate16_vs_raw": {
+      "kept": 28,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 6,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 3000,
+      "max_delay_ms": 500,
+      "fp_reduction": 11,
+      "frame": {
+        "kept": 104,
+        "lost": 6,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 73,
+        "lost": 6,
+        "gained": 0
+      }
+    },
+    "gate16_vs_gate15": {
+      "kept": 27,
+      "lost": 0,
+      "gained": 1,
+      "lost_ids": [],
+      "gained_ids": [
+        [
+          11,
+          2
+        ]
+      ],
+      "later_first_hit": 0,
+      "earlier_first_hit": 2,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 5,
+      "frame": {
+        "kept": 100,
+        "lost": 0,
+        "gained": 4
+      },
+      "small_frame": {
+        "kept": 69,
+        "lost": 0,
+        "gained": 4
+      }
+    },
+    "small_proposals_with_context": 123
+  },
+  "commons_negative": {
+    "sequences": 2,
+    "frames": 10,
+    "unique_targets": 0,
+    "raw": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 0,
+      "small_tp": 0,
+      "small_fp": 7,
+      "small_fn": 0,
+      "frames_with_fp": 5,
+      "scenes_with_fp": 1,
+      "fp_runs": 1,
+      "longest_fp_run": 5,
+      "interruptions": 0,
+      "isolated_fp_frames": 0,
+      "seen": 0,
+      "interrupted_tracks": 0
+    },
+    "gate15": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 0,
+      "small_tp": 0,
+      "small_fp": 6,
+      "small_fn": 0,
+      "frames_with_fp": 5,
+      "scenes_with_fp": 1,
+      "fp_runs": 1,
+      "longest_fp_run": 5,
+      "interruptions": 0,
+      "isolated_fp_frames": 0,
+      "seen": 0,
+      "interrupted_tracks": 0
+    },
+    "gate16": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 0,
+      "small_tp": 0,
+      "small_fp": 5,
+      "small_fn": 0,
+      "frames_with_fp": 4,
+      "scenes_with_fp": 1,
+      "fp_runs": 2,
+      "longest_fp_run": 3,
+      "interruptions": 0,
+      "isolated_fp_frames": 1,
+      "seen": 0,
+      "interrupted_tracks": 0
+    },
+    "gate15_vs_raw": {
+      "kept": 0,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 0,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 1,
+      "frame": {
+        "kept": 0,
+        "lost": 0,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 0,
+        "lost": 0,
+        "gained": 0
+      }
+    },
+    "gate16_vs_raw": {
+      "kept": 0,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 0,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 2,
+      "frame": {
+        "kept": 0,
+        "lost": 0,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 0,
+        "lost": 0,
+        "gained": 0
+      }
+    },
+    "gate16_vs_gate15": {
+      "kept": 0,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 0,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 1,
+      "frame": {
+        "kept": 0,
+        "lost": 0,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 0,
+        "lost": 0,
+        "gained": 0
+      }
+    },
+    "small_proposals_with_context": 7
+  }
+}

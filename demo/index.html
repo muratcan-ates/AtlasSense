@@ -238,8 +238,38 @@
         <option value="detail" selected>v0.7 Ayrıntılı</option>
       </select>
       <p id="streetLiveHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Mobil 0.9 ve 0.10 tek tarama yapar. Mobil 0.11 iki bölgeyi büyütür. Mobil 0.12–0.15 bir koni adayı varsa en fazla bir bölgeyi büyütür. Mobil 0.14, 0.13’ün tahminlerini süzer. Mobil 0.15 küçük konilere odaklanır. Sıkı koni seçeneğinde ek bir koninin görünmesi için modelin onu hem özgün görüntüde hem de yatay çevrilmiş kopyada doğrulaması gerekir. Bu işlem gerçek konileri de eleyebilir. Normal kamerada süre yetmezse Mobil 0.11–0.15 ek taramayı atlar. AR’de yalnız tam kareyi işler. Ayrıntılı, normal kamerada süre yeterliyse koniler için bir bölgeyi büyütür. Mağaza işareti için normal kamerada iki tutarlı görüntü, AR’de iki tutarlı 3B ölçüm gerekir. Küçük konileri kaçırabilir, tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. Her Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir.</p>
-      <label class="check"><input type="checkbox" id="confirmObstacles" disabled autocomplete="off" aria-describedby="obstacleHelp">Küçük koni ve çöp kutusu adaylarında ikinci kareyi bekle</label>
-      <p id="obstacleHelp">Yalnızca normal kamera ve düşük skorlu küçük kutular için geçerli. Tek karede görünen bir nesne gözden kaçabilir. Bu ayar başlangıçta kapalıdır.</p>
+      <label class="check"><input type="checkbox" id="confirmObstacles" disabled autocomplete="off" aria-describedby="obstacleHelp">Küçük koni ve çöp kutusu adaylarını kareler arasında kontrol et</label>
+      <p id="obstacleHelp">Normal kamerada düşük skorlu küçük kutular için ikinci kare beklenir. Tek karede görünen bir nesne gözden kaçabilir. Bu ayar başlangıçta kapalıdır.</p>
+      <div id="coneTrackOption" hidden>
+        <label class="check"><input type="checkbox" id="confirmCones" disabled autocomplete="off" aria-describedby="coneTrackHelp">0.16 · Küçük koniler için uyarlamalı takibi dene</label>
+        <p id="coneTrackHelp">Bu seçenek üstteki kontrolü de açar. Normal kamerada koninin görünümü, boyutu ve son iki karedeki konumu birlikte değerlendirilir. Güçlü bir aday hemen gösterilebilir. Gerçek bir koni gecikebilir veya elenebilir. Çöp kutularında ikinci kare kuralı sürer.</p>
+      </div>
+      <details id="clipReview">
+        <summary>Videoda konileri karşılaştır</summary>
+        <p id="clipHelp">Cihazından bir MP4 veya WebM seç (en fazla 64 MiB). İlk 8 saniyeden yarım saniye arayla en çok 16 kare alınır. Kamera açılmaz, ses çalınmaz.</p>
+        <p id="clipPrivacy">Başlatınca ilk kullanım için model dosyaları indirilir. Video cihazda işlenir. Kareler ve sonuçlar kaydedilmez, haritaya eklenmez. Bu bölümü kapattığında veya sekme değiştirdiğinde temizlenir.</p>
+        <div class="row">
+          <label class="upload">Video seç<input id="clipFile" type="file" accept="video/mp4,video/webm" autocomplete="off" aria-describedby="clipHelp clipPrivacy"></label>
+          <button id="clipStart" type="button" class="primary" aria-describedby="clipPrivacy" disabled>Karşılaştırmayı başlat</button>
+          <button id="clipClear" type="button" hidden>Videoyu temizle</button>
+        </div>
+        <p id="clipStatus" role="status"></p>
+        <div id="clipResults" hidden>
+          <h3>İşaret sayısı nasıl değişti?</h3>
+          <p id="clipSummary"></p>
+          <p class="helper">Aynı koni birkaç karede sayılabilir. 0.15 ham, takip öncesini gösterir. 0.15 tekrar ve 0.16 takip, aynı tahminleri ardışık karelerde denetler. Bir işaretin elenmesi hatalı olduğunu göstermez. Gerçek koniler de gözden kaçabilir.</p>
+          <label for="clipFrame">İncelenecek kare</label>
+          <select id="clipFrame" autocomplete="off"></select>
+          <div class="row">
+            <button id="clipBack" type="button">Önceki kare</button>
+            <button id="clipNext" type="button">Sonraki kare</button>
+          </div>
+          <p id="clipCounts" role="status"></p>
+          <canvas id="clipImage" width="1" height="1" role="img" aria-label="Örneklenen video karesi" aria-describedby="clipLegend clipBoxes"></canvas>
+          <p class="helper" id="clipLegend">Düz çizgi 0.16’da gösterilen, kesik çizgi bu karede gösterilmeyen koni adayıdır. Konumlar görüntüdeki kutunun merkezini belirtir.</p>
+          <ol id="clipBoxes"></ol>
+        </div>
+      </details>
       <div class="deviceChoice">
       <label for="timeMode">Kamerasız hız testi</label>
       <select id="timeMode" autocomplete="off">
@@ -399,7 +429,7 @@
     <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.15.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.16.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

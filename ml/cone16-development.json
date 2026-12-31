@@ -1,0 +1,287 @@
+{
+  "profile": "street15",
+  "rule_sha256": "438ac2d7a97045e73800c5d97302962fe88054cbb3159f822478ef8fd5e5431b",
+  "split": "development",
+  "source": "Annotated video samples.",
+  "timestamps_ms": [
+    [
+      17500,
+      18000,
+      18500,
+      19000,
+      19500,
+      20000,
+      20500,
+      21000,
+      21500,
+      22000,
+      22500,
+      23000,
+      23500,
+      24000,
+      24500,
+      25000,
+      25500,
+      26000,
+      26500,
+      27000,
+      27500,
+      28000,
+      28500,
+      29000
+    ],
+    [
+      5500,
+      6000,
+      6500,
+      7000,
+      7500,
+      8000,
+      8500,
+      9000,
+      9500,
+      10000,
+      10500,
+      11000,
+      11500,
+      12000,
+      12500,
+      13000,
+      13500,
+      14000,
+      14500,
+      15000
+    ],
+    [
+      3000,
+      3500,
+      4000,
+      4500,
+      5000,
+      5500,
+      6000,
+      6500,
+      7000,
+      7500,
+      8000,
+      8500,
+      9000,
+      9500
+    ]
+  ],
+  "video16_sha256": "b554b33ed3977eb3b1d934bae5e9e1564c1b6b50fce16f264496edbbeeb281ad",
+  "scope": "Cone labels only. Pillow and ONNX Runtime, 640 px max side. No depth, AR or latency.",
+  "input": "Same detections before (raw) and after JS gates (gate15 and gate16).",
+  "matching": "One-to-one IoU >= 0.5. Small TP and FN use truth size, small FP predicted min(w,h) < .08.",
+  "pairing": "Seen = unique [sequence index, annotation ID] matched. Delay on common IDs only.",
+  "continuity": "Interruption = hit, miss(es), hit while annotated. FP run = consecutive frames with any false positive. Both reset on clip boundaries or gaps >750 ms.",
+  "development": {
+    "sequences": 3,
+    "frames": 58,
+    "unique_targets": 4,
+    "raw": {
+      "tp": 36,
+      "fp": 35,
+      "fn": 23,
+      "small_tp": 19,
+      "small_fp": 26,
+      "small_fn": 16,
+      "frames_with_fp": 26,
+      "scenes_with_fp": 3,
+      "fp_runs": 13,
+      "longest_fp_run": 5,
+      "interruptions": 7,
+      "isolated_fp_frames": 7,
+      "seen": 3,
+      "interrupted_tracks": 2
+    },
+    "gate15": {
+      "tp": 36,
+      "fp": 27,
+      "fn": 23,
+      "small_tp": 19,
+      "small_fp": 18,
+      "small_fn": 16,
+      "frames_with_fp": 22,
+      "scenes_with_fp": 3,
+      "fp_runs": 14,
+      "longest_fp_run": 3,
+      "interruptions": 7,
+      "isolated_fp_frames": 8,
+      "seen": 3,
+      "interrupted_tracks": 2
+    },
+    "gate16": {
+      "tp": 36,
+      "fp": 22,
+      "fn": 23,
+      "small_tp": 19,
+      "small_fp": 13,
+      "small_fn": 16,
+      "frames_with_fp": 20,
+      "scenes_with_fp": 3,
+      "fp_runs": 14,
+      "longest_fp_run": 3,
+      "interruptions": 7,
+      "isolated_fp_frames": 9,
+      "seen": 3,
+      "interrupted_tracks": 2
+    },
+    "gate15_vs_raw": {
+      "kept": 3,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 0,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 8,
+      "frame": {
+        "kept": 36,
+        "lost": 0,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 19,
+        "lost": 0,
+        "gained": 0
+      }
+    },
+    "gate16_vs_raw": {
+      "kept": 3,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 0,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 13,
+      "frame": {
+        "kept": 36,
+        "lost": 0,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 19,
+        "lost": 0,
+        "gained": 0
+      }
+    },
+    "gate16_vs_gate15": {
+      "kept": 3,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 0,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 5,
+      "frame": {
+        "kept": 36,
+        "lost": 0,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 19,
+        "lost": 0,
+        "gained": 0
+      }
+    },
+    "clips": [
+      {
+        "clip": "night",
+        "frames": 24,
+        "unique_targets": 1,
+        "raw": {
+          "seen": 1,
+          "tp": 17,
+          "fp": 11,
+          "fn": 7,
+          "small_tp": 0,
+          "small_fp": 3
+        },
+        "gate15": {
+          "seen": 1,
+          "tp": 17,
+          "fp": 10,
+          "fn": 7,
+          "small_tp": 0,
+          "small_fp": 2
+        },
+        "gate16": {
+          "seen": 1,
+          "tp": 17,
+          "fp": 8,
+          "fn": 7,
+          "small_tp": 0,
+          "small_fp": 0
+        }
+      },
+      {
+        "clip": "truck",
+        "frames": 20,
+        "unique_targets": 0,
+        "raw": {
+          "seen": 0,
+          "tp": 0,
+          "fp": 4,
+          "fn": 0,
+          "small_tp": 0,
+          "small_fp": 3
+        },
+        "gate15": {
+          "seen": 0,
+          "tp": 0,
+          "fp": 4,
+          "fn": 0,
+          "small_tp": 0,
+          "small_fp": 3
+        },
+        "gate16": {
+          "seen": 0,
+          "tp": 0,
+          "fp": 4,
+          "fn": 0,
+          "small_tp": 0,
+          "small_fp": 3
+        }
+      },
+      {
+        "clip": "berlin",
+        "frames": 14,
+        "unique_targets": 3,
+        "raw": {
+          "seen": 2,
+          "tp": 19,
+          "fp": 20,
+          "fn": 16,
+          "small_tp": 19,
+          "small_fp": 20
+        },
+        "gate15": {
+          "seen": 2,
+          "tp": 19,
+          "fp": 13,
+          "fn": 16,
+          "small_tp": 19,
+          "small_fp": 13
+        },
+        "gate16": {
+          "seen": 2,
+          "tp": 19,
+          "fp": 10,
+          "fn": 16,
+          "small_tp": 19,
+          "small_fp": 10
+        }
+      }
+    ],
+    "small_proposals_with_context": 45
+  }
+}

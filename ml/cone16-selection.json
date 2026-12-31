@@ -1,0 +1,146 @@
+{
+  "policy": {
+    "weights": [
+      4.13575664,
+      0.14671961,
+      0.18271652,
+      -0.21425807,
+      -1.08214118,
+      1.27330968,
+      -0.39832368,
+      0.23762483,
+      0.06061107,
+      -0.14447194,
+      0.49785935,
+      0.5871513
+    ],
+    "bias": -2.0962352,
+    "high": 0.78,
+    "primary": -2.5,
+    "repeat": -2,
+    "secondary": 2
+  },
+  "features": [
+    "score",
+    "secondary",
+    "log_area",
+    "log_pixel_aspect",
+    "shape_deviation",
+    "edge",
+    "bottom",
+    "support",
+    "direct",
+    "gap",
+    "object_logit",
+    "alignment_logit"
+  ],
+  "sha256": "438ac2d7a97045e73800c5d97302962fe88054cbb3159f822478ef8fd5e5431b",
+  "bytes": 242,
+  "train_sha256": "e99b254a31f54aea9ab41048e9d14442fe0492cb2cf801cd2b96f63ab70b23d0",
+  "train_sequences": 221,
+  "video_sequences": 3,
+  "video_frames": 58,
+  "video_examples": 46,
+  "video_hits": 20,
+  "examples": 1436,
+  "hits": 1022,
+  "loss": "Ridge logistic regression, standardization, L2 12. See street14_fit.fit.",
+  "sampling": "500 ms. Matched cone detections, greedy IoU >= 0.50 per frame. Patch logits required.",
+  "validation": "49 validation photos, then the same scenes with dimming and lateral shift.",
+  "stress_crops": [
+    [
+      0.12,
+      0.08,
+      0.8,
+      0.8
+    ],
+    [
+      0.135,
+      0.07,
+      0.8,
+      0.8
+    ],
+    [
+      0.15,
+      0.06,
+      0.8,
+      0.8
+    ],
+    [
+      0.165,
+      0.05,
+      0.8,
+      0.8
+    ],
+    [
+      0.18,
+      0.04,
+      0.8,
+      0.8
+    ]
+  ],
+  "stress_gain": 0.8,
+  "search": {
+    "high": [
+      0.76,
+      0.78,
+      0.8
+    ],
+    "primary": [
+      -4,
+      -3,
+      -2.5,
+      -2,
+      -1.5,
+      -1
+    ],
+    "repeat": [
+      -10,
+      -4,
+      -3,
+      -2,
+      -1,
+      0
+    ],
+    "secondary": [
+      15,
+      4,
+      3,
+      2.5,
+      2
+    ]
+  },
+  "eligible": 40,
+  "goal": "Preserve every gate15 track, TP >= gate15, FP <= gate15 in each replay. Maximize sum(4*seen + TP - 2*FP - delayed). Ties prefer lexicographically higher cuts.",
+  "objective": 182,
+  "gate15": [
+    {
+      "seen": 31,
+      "tp": 97,
+      "fp": 49
+    },
+    {
+      "seen": 21,
+      "tp": 44,
+      "fp": 50
+    }
+  ],
+  "gate16": [
+    {
+      "seen": 32,
+      "tp": 102,
+      "fp": 46,
+      "lost": 0,
+      "delayed": 0
+    },
+    {
+      "seen": 22,
+      "tp": 52,
+      "fp": 48,
+      "lost": 0,
+      "delayed": 0
+    }
+  ],
+  "validation_sha256": "3c253efe0b531232d331a455a563c815f1d0acbeaeb6629e7b910227c064984b",
+  "video_train_rgb_sha256": "d2ce27f6aac3d8c0897361da2605632ff1e1575bccfe3174743a8e8c4dd384ad"
+}

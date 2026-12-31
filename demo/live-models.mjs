@@ -35,7 +35,7 @@ function mergeLive(base,extra,mode){
 // prediction must never update the next session or dispose a model mid-read.
 // A photo session borrows the existing YOLOS/depth engine from captureUI.
 export function localModels({relative=false,progress=()=>{},load=loadDetector,
-    backup=loadVision,depthLoader=loadRelativeDepth,street=false,streetMode='detail',streetLoader=loadStreet,focus=false,
+    backup=loadVision,depthLoader=loadRelativeDepth,street=false,streetMode='detail',coneContext=false,streetLoader=loadStreet,focus=false,
     streetStatus=progress,photoEngine}={}){
   let detector,depth,extension,opening,depthOpening,active,closing,ready=false,closed=false
   const report=value=>{if(!closed)progress(value)}
@@ -66,6 +66,7 @@ export function localModels({relative=false,progress=()=>{},load=loadDetector,
     // Both detectors snapshot the same XR canvas before the first yield. Even
     // if the primary fails, don't dispose its partner mid-prediction.
     const options={photo:Boolean(photoEngine),focus:focus&&relative&&(streetMode==='detail'||usesMobileFocus(streetMode)),started:performance.now()}
+    if(coneContext)options.coneContext=true
     const [base,extra]=await Promise.allSettled([
       predict(detector,canvas),extension?predict(extension,canvas,options):[]
     ])

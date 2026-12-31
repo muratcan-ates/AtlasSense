@@ -275,12 +275,35 @@ def freeze_mobile(page, model):
     if zoom:
         confirm.check()
         page.evaluate('probe.hold=true')
+    follow = page.locator('#confirmCones')
+    expect(follow).to_be_hidden()
     page.select_option('#streetLiveMode', model)
+    tracking = model in ('street15', 'strict15')
+    if tracking:
+        expect(follow).to_be_visible()
+        expect(follow).not_to_be_checked()
+        confirm.uncheck()
+        follow.check()
+        expect(confirm).to_be_checked()
+        confirm.uncheck()
+        expect(follow).not_to_be_checked()
+        follow.check()
+        page.select_option('#streetLiveMode', 'street14')
+        expect(follow).not_to_be_checked()
+        expect(follow).to_be_hidden()
+        page.select_option('#streetLiveMode', model)
+        follow.check()
+    else:
+        expect(follow).to_be_hidden()
     page.click('#autoStart')
     expect(page.locator('#scanTiming')).to_contain_text('AtlasSense')
     assert page.evaluate('probe.opened') == [model]
     assert not page.evaluate('probe.mode.photo')
     assert page.evaluate('probe.mode.focus') == zoom
+    assert page.evaluate('Boolean(probe.mode.coneContext)') == tracking
+    if tracking:
+        expect(follow).to_be_disabled()
+        expect(page.locator('#scanTiming')).to_contain_text('0.16 takip')
     if selective:
         version = {'adaptive': '0.12', 'street13': '0.13', 'street14': '0.14', 'street15': '0.15',
                    'strict15': '0.15 Sıkı'}[model]

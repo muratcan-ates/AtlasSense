@@ -1,0 +1,293 @@
+{
+  "profile": "strict15",
+  "rule_sha256": "438ac2d7a97045e73800c5d97302962fe88054cbb3159f822478ef8fd5e5431b",
+  "split": "video",
+  "source": "Annotated video samples.",
+  "timestamps_ms": [
+    [
+      25500,
+      26000,
+      26500,
+      27000,
+      27500,
+      28000,
+      28500,
+      29000,
+      29500,
+      30000,
+      30500,
+      31000
+    ],
+    [
+      4500,
+      5000,
+      5500,
+      6000,
+      6500,
+      7000,
+      7500,
+      8000,
+      8500,
+      9000
+    ],
+    [
+      6000,
+      6500,
+      7000,
+      7500,
+      8000,
+      8500,
+      9000,
+      9500,
+      10000,
+      10500,
+      11000,
+      11500,
+      12000,
+      12500,
+      13000,
+      13500,
+      14000,
+      14500,
+      15000,
+      15500,
+      16000,
+      16500,
+      17000,
+      17500
+    ]
+  ],
+  "video16_sha256": "b554b33ed3977eb3b1d934bae5e9e1564c1b6b50fce16f264496edbbeeb281ad",
+  "scope": "Cone labels only. Pillow and ONNX Runtime, 640 px max side. No depth, AR or latency.",
+  "input": "Same detections before (raw) and after JS gates (gate15 and gate16).",
+  "matching": "One-to-one IoU >= 0.5. Small TP and FN use truth size, small FP predicted min(w,h) < .08.",
+  "pairing": "Seen = unique [sequence index, annotation ID] matched. Delay on common IDs only.",
+  "continuity": "Interruption = hit, miss(es), hit while annotated. FP run = consecutive frames with any false positive. Both reset on clip boundaries or gaps >750 ms.",
+  "video": {
+    "sequences": 3,
+    "frames": 46,
+    "unique_targets": 19,
+    "raw": {
+      "tp": 53,
+      "fp": 26,
+      "fn": 52,
+      "small_tp": 52,
+      "small_fp": 14,
+      "small_fn": 52,
+      "frames_with_fp": 13,
+      "scenes_with_fp": 2,
+      "fp_runs": 3,
+      "longest_fp_run": 9,
+      "interruptions": 5,
+      "isolated_fp_frames": 0,
+      "seen": 14,
+      "interrupted_tracks": 5
+    },
+    "gate15": {
+      "tp": 42,
+      "fp": 22,
+      "fn": 63,
+      "small_tp": 41,
+      "small_fp": 10,
+      "small_fn": 63,
+      "frames_with_fp": 12,
+      "scenes_with_fp": 2,
+      "fp_runs": 3,
+      "longest_fp_run": 8,
+      "interruptions": 5,
+      "isolated_fp_frames": 0,
+      "seen": 12,
+      "interrupted_tracks": 4
+    },
+    "gate16": {
+      "tp": 50,
+      "fp": 20,
+      "fn": 55,
+      "small_tp": 49,
+      "small_fp": 8,
+      "small_fn": 55,
+      "frames_with_fp": 12,
+      "scenes_with_fp": 2,
+      "fp_runs": 3,
+      "longest_fp_run": 8,
+      "interruptions": 6,
+      "isolated_fp_frames": 0,
+      "seen": 14,
+      "interrupted_tracks": 5
+    },
+    "gate15_vs_raw": {
+      "kept": 12,
+      "lost": 2,
+      "gained": 0,
+      "lost_ids": [
+        [
+          1,
+          10
+        ],
+        [
+          1,
+          11
+        ]
+      ],
+      "gained_ids": [],
+      "later_first_hit": 2,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 2000,
+      "max_delay_ms": 1500,
+      "fp_reduction": 4,
+      "frame": {
+        "kept": 42,
+        "lost": 11,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 41,
+        "lost": 11,
+        "gained": 0
+      }
+    },
+    "gate16_vs_raw": {
+      "kept": 14,
+      "lost": 0,
+      "gained": 0,
+      "lost_ids": [],
+      "gained_ids": [],
+      "later_first_hit": 0,
+      "earlier_first_hit": 0,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 6,
+      "frame": {
+        "kept": 50,
+        "lost": 3,
+        "gained": 0
+      },
+      "small_frame": {
+        "kept": 49,
+        "lost": 3,
+        "gained": 0
+      }
+    },
+    "gate16_vs_gate15": {
+      "kept": 12,
+      "lost": 0,
+      "gained": 2,
+      "lost_ids": [],
+      "gained_ids": [
+        [
+          1,
+          10
+        ],
+        [
+          1,
+          11
+        ]
+      ],
+      "later_first_hit": 0,
+      "earlier_first_hit": 2,
+      "total_delay_ms": 0,
+      "max_delay_ms": 0,
+      "fp_reduction": 2,
+      "frame": {
+        "kept": 42,
+        "lost": 0,
+        "gained": 8
+      },
+      "small_frame": {
+        "kept": 41,
+        "lost": 0,
+        "gained": 8
+      }
+    },
+    "clips": [
+      {
+        "clip": "boston",
+        "frames": 12,
+        "unique_targets": 6,
+        "raw": {
+          "seen": 3,
+          "tp": 13,
+          "fp": 8,
+          "fn": 28,
+          "small_tp": 13,
+          "small_fp": 8
+        },
+        "gate15": {
+          "seen": 3,
+          "tp": 11,
+          "fp": 7,
+          "fn": 30,
+          "small_tp": 11,
+          "small_fp": 7
+        },
+        "gate16": {
+          "seen": 3,
+          "tp": 12,
+          "fp": 6,
+          "fn": 29,
+          "small_tp": 12,
+          "small_fp": 6
+        }
+      },
+      {
+        "clip": "rutas",
+        "frames": 10,
+        "unique_targets": 13,
+        "raw": {
+          "seen": 11,
+          "tp": 40,
+          "fp": 18,
+          "fn": 24,
+          "small_tp": 39,
+          "small_fp": 6
+        },
+        "gate15": {
+          "seen": 9,
+          "tp": 31,
+          "fp": 15,
+          "fn": 33,
+          "small_tp": 30,
+          "small_fp": 3
+        },
+        "gate16": {
+          "seen": 11,
+          "tp": 38,
+          "fp": 14,
+          "fn": 26,
+          "small_tp": 37,
+          "small_fp": 2
+        }
+      },
+      {
+        "clip": "bruges",
+        "frames": 24,
+        "unique_targets": 0,
+        "raw": {
+          "seen": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "small_tp": 0,
+          "small_fp": 0
+        },
+        "gate15": {
+          "seen": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "small_tp": 0,
+          "small_fp": 0
+        },
+        "gate16": {
+          "seen": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "small_tp": 0,
+          "small_fp": 0
+        }
+      }
+    ],
+    "small_proposals_with_context": 65
+  }
+}

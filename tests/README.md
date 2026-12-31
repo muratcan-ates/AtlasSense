@@ -40,11 +40,31 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.16 · Kareler arası koni kontrolü
+
+1. **Canlı tanıma → Videoda konileri karşılaştır** ile bir MP4 veya WebM dosyası seçin. Karşılaştırmayı başlatmadan model yüklenmemeli. Her örnekleme zamanı için yalnız bir tarama yapılmalı. Sonuçlar klavyeyle incelenebilmeli. Mobil 0.15 ham, eski tekrar kontrolü ve yeni takip aynı kutuları kullanmalı.
+2. İncelemeyi durdurmayı, başka bir dosya seçmeyi, bölümü kapatmayı ve sekme değiştirmeyi deneyin. Önceki dosya, çizim ve sayılar yeni oturuma karışmamalı. Mikrofon, kamera, sesli oynatma, dosya yükleme ve kalıcı kayıt kullanılmamalı. Model çalışma dosyaları ilk seferde indirilebilir.
+3. **Canlı tanıma** içinde sokak modelini açın. Yeni takip kutusu yalnızca Mobil 0.15’in iki seçeneğinde görünmeli. Yeni takibi açmak genel kontrolü de açmalı. Genel seçeneği kapatmak alt seçeneği de kapatmalı. Kamerayı durdurup fotoğrafa geçtiğinizde fotoğraf tek kare olarak taranmalı. AR eski eşleştirme kurallarını korumalı.
+4. [Ölçüm yönergesini](../ml/README.md#yeniden-üretim) izleyin. Gerçek video, yapay hareket ve tek fotoğrafın sonuçlarını ayrı tutun. Hem en az bir karede bulunan farklı etiketleri hem de kare başına kayıp ve kazanımları inceleyin.
+
+Aşağıdaki komutları depo kökünde çalıştırın. Video testleri FFmpeg ve libvpx gerektirir. `ORT` yerel ONNX Runtime Web 1.23.2 dağıtım dizinidir. Son işlem [test grubunun](../ml/video16.md) bisiklet yarışından dört kareyi geçici, sessiz bir WebM dosyasına dönüştürür. Bu akış arayüzü ve videonun çözülebilmesini sınar. Yeniden kodlanan kareler doğruluk karşılaştırmasına katılmaz.
+
+```bash
+node --test demo/cone-track.test.mjs demo/clip-review.test.mjs demo/street-temporal.test.mjs
+python tests/test_temporal16_eval.py
+python tests/test_video16.py
+python tests/clip_review_smoke.py
+python tests/clip_review_smoke.py --ort "$ORT"
+python scripts/build_demo.py AtlasSense.html
+python tests/clip_review_smoke.py --ort "$ORT" --html AtlasSense.html
+python tests/clip_review_smoke.py --ort "$ORT" --html AtlasSense.html --video ml/data/video16/data.jsonl
+```
+
 ### 0.15 · Küçük koniler ve yanlış tespitler
 
 1. **Kamera ve fotoğraf → Fotoğrafı etiketle** altında bir küçük ve bir büyük koni ekleyin. Trafik konisini incelenen tür olarak işaretleyin. **Mobil 0.15 ve Mobil 0.14** ile karşılaştırın. Küçük koni özetinde bu gruba yalnızca genişliği veya yüksekliği %8’den küçük olan etiket girmeli. Her iki sürümün de bulduğu, yalnız birinin bulduğu ve ikisinin de kaçırdığı etiketlerin toplamı o gruptaki etiket sayısı olmalı.
 2. **Mobil 0.15 Sıkı** karşılaştırmasını açın. Önceki sonuçları temizlemeli. Sonra canlı kamera, durdurulmuş fotoğraf ve kamerasız hız testinde iki yeni seçeneği de deneyin. AR’de ek tarama yapılmamalı. Model değişiminde haritaya karşılaştırma kutuları eklenmemeli.
-3. `node --test demo/street15.test.mjs` ve `python tests/test_street15.py` ile model ağırlıklarını, JavaScript ve Python hesabını, önceki sınıfları ve etiket eşleşmelerini denetleyin. [Yeniden üretim](../ml/README.md#yeniden-üretim) bölümünde eğitim, doğrulama, fotoğraf, tarayıcı, hareket ve ayrı 14 fotoğrafın komutları yer alıyor. Sıkı seçenek ana test görüldükten sonra geliştirildi.
+3. `node --test demo/street15.test.mjs` ve `python tests/test_street15.py` ile model ağırlıklarını, JavaScript ve Python hesabını, önceki sınıfları ve etiket eşleşmelerini denetleyin. [Yeniden üretim](../ml/v0.15.md#yeniden-üretim) bölümünde eğitim, doğrulama, fotoğraf, tarayıcı, hareket ve ayrı 14 fotoğrafın komutları yer alıyor. Sıkı seçenek ana test görüldükten sonra geliştirildi.
 4. [Kendi etiketli fotoğraflarınızda](../ml/field-set.md) aynı veriyle `--street15` ve `--strict15` kullanın. Doğru ve yanlış toplamlarının yanında kaybolan ve geri gelen etiketleri ayrı sayın.
 
 ### 0.14 · Yakın nesneler ve isteğe bağlı filtre
@@ -120,7 +140,7 @@ Her koşulda 250 ms aralıklı 100 yapay poz kullanılır. Nesne sabit, kamera h
 3. **İki mobil modeli karşılaştır** yalnız kontrol edilmiş türleri değerlendirmelidir. Tahminleri farklı fotoğrafla karşılaştırmamak için fotoğraf veya etiket değişikliğinde sonuçların silindiğini kontrol edin. Fotoğrafı kaldırınca panel kapanmalı, cihaz belleğindeki düzenlemeler temizlenmelidir.
 4. **Canlı tanıma** bölümünde aynı yapay sahneyi kamerayı açmadan iki modelle ayrı ayrı ölçün. Sonuçlar birlikte görünmelidir. Mobil 0.10 modelini seçip canlı kamerayı başlatın ve durdurulan karenin fotoğraf incelemesinde aynı seçimi koruduğunu kontrol edin. Bu testler görme engelli kullanıcılarla yürüyüşte doğrulama yerine geçmez.
 
-[Model kartındaki](../ml/README.md#yeniden-üretim) ortamı, verileri ve aşağıdaki 0.9 bölümündeki yerel ONNX Runtime dosyalarını hazırlayın. İlk iki komutun ağ ve model indirme gereksinimi yoktur. Kaynak testinde tahminler taklit edilir. Tek HTML testinde elle etiketleme sınanır.
+[Model kartındaki](../ml/v0.15.md#yeniden-üretim) ortamı, verileri ve aşağıdaki 0.9 bölümündeki yerel ONNX Runtime dosyalarını hazırlayın. İlk iki komutun ağ ve model indirme gereksinimi yoktur. Kaynak testinde tahminler taklit edilir. Tek HTML testinde elle etiketleme sınanır.
 
 ```sh
 python tests/photo_review_smoke.py

@@ -1,4 +1,6 @@
 import {overlap} from './street-head.mjs'
+import {coneSignals,showCone} from './cone-track.mjs'
+import {coneRule} from './cone16-rule.mjs'
 
 // A match in normalised full-frame coordinates establishes only short-term
 // consistency, never the identity, distance or 3D position of an object.
@@ -42,6 +44,12 @@ function candidates(items,isObstacle){
   return unique
 }
 
+// This helper is also used by the offline trainer, so proposal deduplication
+// and the 20-item cap agree during fitting and in the camera.
+export function coneRows(items){
+  return candidates(items,true).filter(d=>d.label==='traffic cone')
+}
+
 function accept(rows,previous,minOverlap,accepted){
   const pairs=[]
   for(const {index,label,box} of rows){
@@ -67,16 +75,19 @@ function accept(rows,previous,minOverlap,accepted){
   return pending
 }
 
-// Retain one processed frame of geometry only. No pixels, depth, people,
+// Retain one frame of geometry and optionally unmatched cone boxes from
+// one more frame. No pixels, depth, people,
 // model scores or identities survive the call.
 const geometry=rows=>rows.map(({label,box})=>({label,box}))
 
 export class StreetTemporal{
   #previous=null
   #confirmObstacles
+  #confirmCones
 
-  constructor({confirmObstacles=false}={}){
+  constructor({confirmObstacles=false,confirmCones=false}={}){
     this.#confirmObstacles=confirmObstacles===true
+    this.#confirmCones=this.#confirmObstacles&&confirmCones===true
   }
 
   reset(){this.#previous=null}
@@ -94,8 +105,23 @@ export class StreetTemporal{
     const gap=valid && last && width===last.width && height===last.height ? time-last.time : Infinity
     const accepted=new Set()
     const pending=accept(shops,gap<=maxShopGap?last.shops:[],.4,accepted)
-    const pendingObstacles=accept(obstacles,gap<=maxObstacleGap?last.obstacles:[],.3,accepted)
-    if(valid)this.#previous={time,width,height,shops:geometry(shops),obstacles:geometry(obstacles)}
+    const recent=gap<=maxObstacleGap
+    const regular=this.#confirmCones?obstacles.filter(d=>d.label!=='traffic cone'):obstacles
+    let pendingObstacles=accept(regular,recent?last.obstacles:[],.3,accepted)
+    const next={time,width,height,shops:geometry(shops),obstacles:geometry(regular)}
+    if(this.#confirmCones){
+      const cones=obstacles.filter(d=>d.label==='traffic cone')
+      const older=recent&&time-last.spareTime<=1100?last.spare:[]
+      const {votes,unused}=coneSignals(current,cones,recent?last.cones:[],older,valid?width/height:1)
+      for(const vote of votes){
+        if(showCone(current[vote.index],vote,coneRule))accepted.add(vote.index)
+        else pendingObstacles++
+      }
+      next.cones=cones.map(row=>row.box)
+      next.spare=unused
+      next.spareTime=recent?last.time:null
+    }
+    if(valid)this.#previous=next
     return {
       items:current.filter((d,i)=>accepted.has(i)||
         (d.label!=='storefront'&&(!this.#confirmObstacles||!obstacle(d)))),

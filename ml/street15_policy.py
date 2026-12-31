@@ -43,7 +43,7 @@ def margin(score, output):
     return log(score/max(1.e-12, 1-score)) + .5*(output[0]+output[1])
 
 
-def select(base, kept, extra, outputs, policy=POLICY, *, strict=False):
+def select(base, kept, extra, outputs, policy=POLICY, *, strict=False, context=False):
     """Consider only small cone boxes. Existing detections always get priority."""
     results, additions = [], []
     candidates = iter(outputs)
@@ -63,7 +63,7 @@ def select(base, kept, extra, outputs, policy=POLICY, *, strict=False):
             if policy["refine"] and not any(p["label"] == CONE and iou(adjusted, p["box"]) > .35
                     for p in results+base[i+1:]):
                 item = dict(item, box=adjusted)
-            results.append(item)
+            results.append(dict(item, coneEvidence=list(out[:2])) if context else item)
         elif value >= (policy["restore"] if old else policy["add"]):
             if strict and (out[6] < STRICT["object_min"] or out[7] < STRICT["alignment_min"]):
                 continue
@@ -71,7 +71,10 @@ def select(base, kept, extra, outputs, policy=POLICY, *, strict=False):
             if min(box[2:]) >= .007:
                 # Reserve [0.60, 0.65] for secondary detections. Never rank one
                 # ahead of an original v0.14 cone (minimum score 0.66).
-                additions.append(dict(label=CONE, box=box, score=.6+.05/(1+exp(-value))))
+                proposal = dict(label=CONE, box=box, score=.6+.05/(1+exp(-value)))
+                if context:
+                    proposal["coneEvidence"] = list(out[:2])
+                additions.append(proposal)
     if next(candidates, None) is not None:
         raise ValueError("Unexpected verifier output")
     for p in sorted(additions, key=lambda a: -a["score"]):
@@ -82,8 +85,8 @@ def select(base, kept, extra, outputs, policy=POLICY, *, strict=False):
     return results
 
 
-def compare(image, infer, rules, verifier, *, strict=False):
+def compare(image, infer, rules, verifier, *, strict=False, context=False):
     rgb, base, kept, extra, region = scan(image, infer, rules)
     boxes = [p["box"] for p in base+extra if p["label"] == CONE and min(p["box"][2:]) < .08]
     outputs = evidence(rgb, boxes, verifier, strict=strict)
-    return base, [p for p, k in zip(base, kept, strict=True) if k], select(base, kept, extra, outputs, strict=strict), region
+    return base, [p for p, k in zip(base, kept, strict=True) if k], select(base, kept, extra, outputs, strict=strict, context=context), region
