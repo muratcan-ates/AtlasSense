@@ -22,12 +22,13 @@ export function imageResults(items,aspect){
 export function autoMapping({models,clock,notice,changed=()=>{}}){
   const map=new SemanticMap()
   let ready=false,closed=false,busy=false,next=0,generation=0,summaryTime
-  let hints=null
+  let hints=null,lastMiss=-Infinity
   function reset(){
     hints=null
     generation++
     map.clear()
     next=0
+    lastMiss=-Infinity
     summaryTime=undefined
     if(!closed && ready)notice('Yeni ölçüm bekleniyor.')
   }
@@ -45,14 +46,16 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
     notice(text+' Elle işaretleyebilir veya AR’yi kapatıp normal kamerayı deneyebilirsin.')
     changed()
   }
-  function wants(time){return ready && !closed && !busy && time>=next}
+  function wants(time){
+    return ready && !closed && !busy && Number.isFinite(time) && time>=next && time>lastMiss
+  }
   async function run(task,snapshot,time,ticket){
     try{
       const result=await task
       if(closed || ticket!==generation)return
       const now=clock()
       if(!Number.isFinite(now) || now<time || now-time>1200){
-        const interrupted=map.interrupt()
+        const interrupted=map.interrupt(time)
         notice('Analiz gecikti. Bu kare haritaya eklenmedi.')
         if(interrupted)changed()
         return
@@ -62,12 +65,14 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       const tracked=map.ingest(snapshot,result,now)
       const pending=map.pendingStorefronts
       const jumps=map.pendingRelocations
-      const measured=tracked.length+pending+jumps
+      const neighbors=map.pendingNeighbors
+      const measured=tracked.length+pending+jumps+neighbors
       // Unlocated observations are text only, never projected with synthetic depth.
       const total=found.length
       let summary=total+' tespit · '+measured+' konum ölçümü'
       if(pending)summary+=' · '+pending+' mağaza adayı ikinci ölçümü bekliyor'
       if(jumps)summary+=' · '+jumps+' konum farkı yeniden ölçüm bekliyor'
+      if(neighbors)summary+=' · '+neighbors+' yakın nesne ayrı konum için ikinci ölçümü bekliyor'
       if(!snapshot)summary+=' · Uyumlu derinlik yok'
       if(total && !measured){
         const names=found.slice(0,4).map(p=>p.name+' ('+layerNames[p.layer]+')')
@@ -96,8 +101,11 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       // An eligible capture missed its camera image. Other skipped frames
       // (throttle, one job in flight) do not break consecutive analyses.
       if(!canvas){
+        // A miss must not throttle the next valid camera image. It still
+        // closes the time window for older images, hints and UI summaries.
+        lastMiss=sample.time
         hints=null
-        if(map.interrupt()){
+        if(map.interrupt(sample.time)){
           notice('Yeni kamera görüntüsü bekleniyor.')
           changed()
         }
@@ -109,7 +117,7 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       hints=null
       // Missing depth is known before the detector yields. A click while the
       // next image is being analysed must not use the previous evidence.
-      if(!snapshot && map.interrupt())changed()
+      if(!snapshot && map.interrupt(sample.time))changed()
       try{return run(models.detect(canvas),snapshot,sample.time,generation)}
       catch{busy=false;unavailable('model')}
     },

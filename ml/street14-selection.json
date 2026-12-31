@@ -1,0 +1,461 @@
+{
+  "model": {
+    "side": 256,
+    "onnx_sha256": "2a50a058de642db9a08eb19fe305006c851601a027d50083d70018c819f07dc6",
+    "onnx_bytes": 698681,
+    "thresholds": [
+      0.66,
+      0.76,
+      0.64,
+      0.7
+    ]
+  },
+  "features": [
+    "score",
+    "log_area",
+    "aspect",
+    "abs_aspect",
+    "border",
+    "peak",
+    "runner_up",
+    "density",
+    "contrast"
+  ],
+  "train_sha256": "573e02a0d4d7889b8914d042975e9970af3ed458f01c35e2f84db5be5ef9d3bb",
+  "images": {
+    "LVIS v1": 494,
+    "CMP Facade Database": 396,
+    "Türkiye": 62
+  },
+  "filter": {
+    "traffic cone": {
+      "weights": [
+        7.55359972,
+        0.12114516,
+        0.21236716,
+        0.16049325,
+        0.62330708,
+        3.53418246,
+        1.61961998,
+        -2.82499216,
+        1.02958028
+      ],
+      "bias": -7.57817231,
+      "cut": -0.5
+    },
+    "trash can": {
+      "weights": [
+        10.80691557,
+        0.1666089,
+        0.57193839,
+        0.04727672,
+        0.19207712,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bias": -6.54546944,
+      "cut": 1.0
+    },
+    "storefront": {
+      "weights": [
+        12.50644011,
+        0.47264075,
+        -0.08571434,
+        -0.29355884,
+        0.50781903,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bias": -6.54816062,
+      "cut": -0.2
+    },
+    "entrance": {
+      "weights": [
+        5.20331548,
+        0.28494725,
+        0.07091106,
+        0.2114497,
+        -0.16518624,
+        5.20331548,
+        1.64497361,
+        -3.09180837,
+        3.24755031
+      ],
+      "bias": -6.67812742,
+      "cut": -0.5
+    }
+  },
+  "selection": {
+    "traffic cone": {
+      "selected": "evidence_aug",
+      "before": {
+        "tp": 22,
+        "fp": 15,
+        "small_tp": 21
+      },
+      "turkiye_before": {
+        "tp": 0,
+        "fp": 0,
+        "small_tp": 0
+      },
+      "candidates": {
+        "score": {
+          "cut": 0.7,
+          "validation": {
+            "tp": 18,
+            "fp": 7,
+            "small_tp": 17
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "geometry": {
+          "cut": -0.4,
+          "validation": {
+            "tp": 22,
+            "fp": 14,
+            "small_tp": 21
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "evidence": {
+          "cut": -0.5,
+          "validation": {
+            "tp": 21,
+            "fp": 12,
+            "small_tp": 20
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "geometry_aug": {
+          "cut": -0.2,
+          "validation": {
+            "tp": 18,
+            "fp": 8,
+            "small_tp": 17
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "evidence_aug": {
+          "cut": -0.5,
+          "validation": {
+            "tp": 19,
+            "fp": 8,
+            "small_tp": 18
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        }
+      },
+      "train": {
+        "tp": 232,
+        "fp": 101,
+        "small_tp": 203
+      },
+      "train_aug": {
+        "tp": 489,
+        "fp": 336,
+        "small_tp": 412
+      }
+    },
+    "trash can": {
+      "selected": "geometry_aug",
+      "before": {
+        "tp": 6,
+        "fp": 8,
+        "small_tp": 0
+      },
+      "turkiye_before": {
+        "tp": 0,
+        "fp": 0,
+        "small_tp": 0
+      },
+      "candidates": {
+        "score": {
+          "cut": 0.0,
+          "validation": {
+            "tp": 6,
+            "fp": 8,
+            "small_tp": 0
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "geometry": {
+          "cut": 1.8,
+          "validation": {
+            "tp": 5,
+            "fp": 4,
+            "small_tp": 0
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "evidence": {
+          "cut": 1.6,
+          "validation": {
+            "tp": 5,
+            "fp": 5,
+            "small_tp": 0
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "geometry_aug": {
+          "cut": 1.0,
+          "validation": {
+            "tp": 5,
+            "fp": 4,
+            "small_tp": 0
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "evidence_aug": {
+          "cut": -100.0,
+          "validation": {
+            "tp": 6,
+            "fp": 8,
+            "small_tp": 0
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        }
+      },
+      "train": {
+        "tp": 111,
+        "fp": 14,
+        "small_tp": 9
+      },
+      "train_aug": {
+        "tp": 219,
+        "fp": 53,
+        "small_tp": 14
+      }
+    },
+    "storefront": {
+      "selected": "geometry",
+      "before": {
+        "tp": 25,
+        "fp": 38,
+        "small_tp": 2
+      },
+      "turkiye_before": {
+        "tp": 3,
+        "fp": 3,
+        "small_tp": 0
+      },
+      "candidates": {
+        "score": {
+          "cut": 0.0,
+          "validation": {
+            "tp": 25,
+            "fp": 38,
+            "small_tp": 2
+          },
+          "turkiye": {
+            "tp": 3,
+            "fp": 3,
+            "small_tp": 0
+          }
+        },
+        "geometry": {
+          "cut": -0.2,
+          "validation": {
+            "tp": 21,
+            "fp": 27,
+            "small_tp": 2
+          },
+          "turkiye": {
+            "tp": 3,
+            "fp": 3,
+            "small_tp": 0
+          }
+        },
+        "evidence": {
+          "cut": -0.2,
+          "validation": {
+            "tp": 20,
+            "fp": 30,
+            "small_tp": 2
+          },
+          "turkiye": {
+            "tp": 3,
+            "fp": 3,
+            "small_tp": 0
+          }
+        },
+        "geometry_aug": {
+          "cut": -0.8,
+          "validation": {
+            "tp": 25,
+            "fp": 37,
+            "small_tp": 2
+          },
+          "turkiye": {
+            "tp": 3,
+            "fp": 3,
+            "small_tp": 0
+          }
+        },
+        "evidence_aug": {
+          "cut": -0.8,
+          "validation": {
+            "tp": 25,
+            "fp": 37,
+            "small_tp": 2
+          },
+          "turkiye": {
+            "tp": 3,
+            "fp": 3,
+            "small_tp": 0
+          }
+        }
+      },
+      "train": {
+        "tp": 224,
+        "fp": 154,
+        "small_tp": 21
+      },
+      "train_aug": {
+        "tp": 458,
+        "fp": 415,
+        "small_tp": 46
+      }
+    },
+    "entrance": {
+      "selected": "evidence",
+      "before": {
+        "tp": 23,
+        "fp": 8,
+        "small_tp": 8
+      },
+      "turkiye_before": {
+        "tp": 0,
+        "fp": 0,
+        "small_tp": 0
+      },
+      "candidates": {
+        "score": {
+          "cut": 0.0,
+          "validation": {
+            "tp": 23,
+            "fp": 8,
+            "small_tp": 8
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "geometry": {
+          "cut": -100.0,
+          "validation": {
+            "tp": 23,
+            "fp": 8,
+            "small_tp": 8
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "evidence": {
+          "cut": -0.5,
+          "validation": {
+            "tp": 23,
+            "fp": 7,
+            "small_tp": 8
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "geometry_aug": {
+          "cut": -100.0,
+          "validation": {
+            "tp": 23,
+            "fp": 8,
+            "small_tp": 8
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        },
+        "evidence_aug": {
+          "cut": -0.4,
+          "validation": {
+            "tp": 23,
+            "fp": 7,
+            "small_tp": 8
+          },
+          "turkiye": {
+            "tp": 0,
+            "fp": 0,
+            "small_tp": 0
+          }
+        }
+      },
+      "train": {
+        "tp": 146,
+        "fp": 57,
+        "small_tp": 69
+      },
+      "train_aug": {
+        "tp": 242,
+        "fp": 127,
+        "small_tp": 89
+      }
+    }
+  },
+  "train_views": [
+    952,
+    2856
+  ],
+  "criterion": "Maximize 4 TP - 3 FP with at least 80% of the original hits per class and per small subgroup, at least 66% on Turkish validation.",
+  "validation_sha256": "3c253efe0b531232d331a455a563c815f1d0acbeaeb6629e7b910227c064984b",
+  "turkiye_validation_sha256": "52513077612f1638bd6fe7ece080b2249b4ce9b6c603c7fdc726cb98061e3f18"
+}

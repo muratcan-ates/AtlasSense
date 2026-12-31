@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {SemanticMap,semanticLayer,snapshotDepth} from './semantic-map.mjs'
+import {SemanticMap,semanticLayer,snapshotDepth,depthHints} from './semantic-map.mjs'
 import {testCamera,measure,cameraPoint} from './motion.mjs'
 
 const depth=(getDepthInMeters=()=>2)=>({width:192,height:144,getDepthInMeters})
@@ -396,4 +396,174 @@ test('no evidence bridges a gap or cross-class match, nearby simultaneous object
   assert.equal(points.length,2)
   assert.equal(points[0].repeated,true)
   assert.equal(points[1].repeated,false)
+})
+
+// At 2 m a 9% square is supported by the coarse depth grid, yet narrow
+// enough to leave a visible gap between the simulated neighbours.
+function rowAt(map,time,xs,{label='traffic cone',pose=testCamera(),width=.09}={}){
+  const detections=xs.map(x=>box(label,...measure([x,0,-2],pose).screen,.9,width))
+  return map.ingest(snap(time,pose),detections,time)
+}
+
+test('a distinct nearby object joins only after a second disjoint pair under motion and reordering',()=>{
+  for(const label of ['entrance','traffic cone','trash can','barrier']){
+    const map=new SemanticMap()
+    for(const t of [0,200])rowAt(map,t,[0],{label})
+    const [a]=rowAt(map,400,[.36,0],{label,pose:testCamera({x:-.15})})
+    assert.equal(a.number,25)
+    assert.equal(map.pendingNeighbors,1)
+    assert.equal(map.visible(400).length,1)
+    const [first,second]=rowAt(map,600,[0,.37],{label,pose:testCamera({x:.2})})
+    assert.deepEqual([first.number,second.number],[25,26])
+    assert.equal(map.pendingNeighbors,0)
+    assert.equal(second.repeated,false)
+    same(second.xyz,[.37,0,-2])
+    assert.ok(!('box' in second))
+    const [next,old]=rowAt(map,800,[.35,0],{label})
+    assert.deepEqual([next.number,old.number],[26,25])
+    assert.equal(next.repeated,label==='entrance')
+  }
+})
+
+test('a nearby storefront must pass the shop gate without double-counting pending positions',()=>{
+  const map=new SemanticMap()
+  const scan=(t,xs)=>rowAt(map,t,xs,{label:'storefront'})
+  scan(0,[0]);scan(250,[0])
+  for(const t of [500,750]){
+    assert.equal(scan(t,[0,.38]).length,1)
+    assert.equal(map.pendingStorefronts,t===500?1:0)
+    assert.equal(map.pendingNeighbors,t===750?1:0)
+  }
+  const result=scan(1000,[0,.38])
+  assert.equal(result.length,2)
+  assert.ok(result.every(p=>p.repeated))
+  assert.equal(map.pendingStorefronts,0)
+})
+
+test('overlap, ambiguous tracks, tight duplicates and a nonstationary neighbour cannot split a track',()=>{
+  for(const scenario of ['overlap','small','tie','drift','competing']){
+    const map=new SemanticMap()
+    const xs=scenario==='competing'?[0,.7]:[0]
+    for(const t of [0,200])rowAt(map,t,xs)
+    for(const t of [400,600,800,1000]){
+      const extra=scenario==='small'?.23:scenario==='drift'?(t%400?.31:.5):.35
+      const boxes=scenario==='tie'?[-.2,.2]:[...xs,extra]
+      rowAt(map,t,boxes,{width:scenario==='overlap'?.2:.075})
+      assert.equal(map.visible(t).length,xs.length,scenario)
+      if(scenario==='tie')assert.equal(map.visible(t)[0].seen,200)
+    }
+  }
+})
+
+test('an interruption, miss or expiry removes all nearby-object evidence',()=>{
+  for(const action of ['empty','camera','replay','reset','delay','malformed']){
+    const map=new SemanticMap()
+    for(const t of [0,200])rowAt(map,t,[0])
+    rowAt(map,400,[0,.36])
+    assert.equal(map.pendingNeighbors,1)
+    if(action==='reset'){
+      map.clear()
+      assert.equal(map.pendingNeighbors,0)
+      assert.deepEqual(map.visible(400),[])
+      continue
+    }
+    if(action==='empty')rowAt(map,600,[0])
+    if(action==='camera')map.interrupt(600)
+    if(action==='replay')rowAt(map,400,[0,.36])
+    if(action==='malformed')map.ingest(snap(600),null,600)
+    if(action!=='delay')assert.equal(map.pendingNeighbors,0,action)
+    const t=action==='delay'?2000:800
+    assert.equal(rowAt(map,t,[0,.36]).length,1,action)
+    assert.equal(map.visible(t).length,1,action)
+  }
+})
+
+test('brief occlusion holds a measured position, never a stale confirmation or permanent bias',()=>{
+  for(const label of ['entrance','traffic cone','trash can']){
+    const map=new SemanticMap()
+    const scan=(t,...xs)=>rowAt(map,t,xs,{label})
+    scan(0,0)
+    const [settled]=scan(250,0)
+    scan(500)
+    const [back]=scan(750,.075)
+    assert.equal(back.number,settled.number)
+    assert.equal(back.current,true)
+    assert.equal(back.repeated,false)
+    assert.equal(back.seen,750)
+    assert.notEqual(back.xyz,settled.xyz)
+    assert.deepEqual(back.xyz,settled.xyz)
+    assert.ok(Object.isFrozen(back.xyz))
+    assert.equal(scan(1000,.075)[0].repeated,label==='entrance')
+    same(scan(1250,.075)[0].xyz,[.075,0,-2])
+  }
+})
+
+test('recovery needs a recently confirmed position and cannot inherit approval through raw disagreement',()=>{
+  for(const mode of ['initial','long','disagree','large']){
+    const map=new SemanticMap()
+    const scan=(t,...xs)=>rowAt(map,t,xs,{label:'entrance'})
+    scan(0,0)
+    if(mode!=='initial')scan(200,0)
+    scan(400)
+    const x=mode==='large'?.14:.085
+    const [pin]=scan(mode==='long'?1701:600,x)
+    assert.equal(pin.repeated,false)
+    if(mode==='disagree'){
+      // Both raw positions fit the anchor, but the pair is over 20 cm apart.
+      same(pin.xyz,[0,0,-2])
+      const [next]=scan(800,-.15)
+      assert.equal(next.repeated,false)
+      same(next.xyz,[-.15,0,-2])
+    }else same(pin.xyz,[x,0,-2])
+  }
+})
+
+test('late results captured before a camera interruption or malformed analysis cannot reenter the map',()=>{
+  for(const action of ['miss','malformed']){
+    const map=new SemanticMap()
+    rowAt(map,0,[0])
+    rowAt(map,250,[0])
+    if(action==='miss')map.interrupt(750)
+    else map.ingest(snap(750),{},800)
+    for(const time of [500,750]){
+      assert.deepEqual(map.ingest(snap(time),[box('bench')],900),[])
+      assert.deepEqual(map.visible(900).map(p=>[p.label,p.seen,p.current]),[['traffic cone',250,false]])
+    }
+    assert.equal(rowAt(map,1000,[0])[0].number,25)
+    map.clear()
+    assert.equal(rowAt(map,0,[0])[0].seen,0)
+  }
+})
+
+test('a twice-seen nearby detection needs a third observation to survive as a remembered marker',()=>{
+  for(const label of ['traffic cone','entrance','trash can','barrier']){
+    for(const action of ['miss','camera','expiry','confirmed']){
+      const map=new SemanticMap()
+      const scan=(t,xs)=>rowAt(map,t,xs,{label})
+      scan(0,[0])
+      scan(250,[0,.36])
+      const pair=scan(500,[0,.36])
+      assert.deepEqual(pair.map(p=>p.number),[25,26])
+      assert.equal(pair[1].repeated,false)
+      if(action==='confirmed'){
+        scan(750,[0,.36])
+        scan(1000,[0])
+        assert.deepEqual(map.visible(1000).map(p=>[p.number,p.current]),[[25,true],[26,false]])
+        continue
+      }
+      if(action==='miss')scan(750,[0])
+      if(action==='camera')map.interrupt(750)
+      const now=action==='expiry'?1701:750
+      assert.deepEqual(map.visible(now).map(p=>p.number),[25])
+      scan(now+100,[0])
+      assert.deepEqual(scan(now+200,[0,.36]).map(p=>p.number),[25])
+    }
+  }
+})
+
+test('all four hints prefer boxes that cannot fit coarse depth before better scored borderline boxes',()=>{
+  const points=[{u:24.5/48,v:.5,score:.99,box:[24.5/48-.026,.45,.052,.1]}]
+  for(const u of [.1,.2,.7,.8])points.push({u,v:.5,score:.7,box:[u-.015,.45,.03,.1]})
+  assert.deepEqual(depthHints(snap(0),points).centers,points.slice(1).map(p=>[p.u,.5]))
+  assert.deepEqual(depthHints(snap(0),points.slice(0,2)).centers,[[.1,.5],[24.5/48,.5]])
 })

@@ -1,0 +1,216 @@
+{
+  "frames": 120,
+  "periodMs": 250,
+  "results": [
+    {
+      "label": "entrance",
+      "scenario": "dropout",
+      "current": {
+        "misses": 10,
+        "missingDepth": 0,
+        "active": 110,
+        "pairFrames": 0,
+        "shownPair": 0,
+        "unwantedPair": 0,
+        "falseUpdates": 0,
+        "armedOnReturn": 0,
+        "slotsPerTarget": [
+          1,
+          0
+        ],
+        "positionRmseCm": 1.2,
+        "frameStepRmsCm": 0
+      },
+      "baseline": {
+        "misses": 10,
+        "missingDepth": 0,
+        "active": 110,
+        "pairFrames": 0,
+        "shownPair": 0,
+        "unwantedPair": 0,
+        "falseUpdates": 0,
+        "armedOnReturn": 0,
+        "slotsPerTarget": [
+          1,
+          0
+        ],
+        "positionRmseCm": 2.62,
+        "frameStepRmsCm": 2.19
+      }
+    },
+    {
+      "label": "traffic cone",
+      "scenario": "neighbours",
+      "current": {
+        "misses": 0,
+        "missingDepth": 0,
+        "active": 120,
+        "pairFrames": 108,
+        "shownPair": 107,
+        "unwantedPair": 0,
+        "falseUpdates": 0,
+        "armedOnReturn": 0,
+        "slotsPerTarget": [
+          1,
+          1
+        ],
+        "positionRmseCm": 1.2,
+        "frameStepRmsCm": 0
+      },
+      "baseline": {
+        "misses": 0,
+        "missingDepth": 0,
+        "active": 120,
+        "pairFrames": 108,
+        "shownPair": 0,
+        "unwantedPair": 0,
+        "falseUpdates": 0,
+        "armedOnReturn": 0,
+        "slotsPerTarget": [
+          1,
+          0
+        ],
+        "positionRmseCm": 1.2,
+        "frameStepRmsCm": 0
+      }
+    },
+    {
+      "label": "traffic cone",
+      "scenario": "isolatedError",
+      "current": {
+        "misses": 0,
+        "missingDepth": 0,
+        "active": 120,
+        "pairFrames": 0,
+        "shownPair": 0,
+        "unwantedPair": 0,
+        "falseUpdates": 0,
+        "armedOnReturn": 0,
+        "slotsPerTarget": [
+          1,
+          0
+        ],
+        "positionRmseCm": 1.2,
+        "frameStepRmsCm": 0
+      },
+      "baseline": {
+        "misses": 0,
+        "missingDepth": 0,
+        "active": 120,
+        "pairFrames": 0,
+        "shownPair": 0,
+        "unwantedPair": 0,
+        "falseUpdates": 0,
+        "armedOnReturn": 0,
+        "slotsPerTarget": [
+          1,
+          0
+        ],
+        "positionRmseCm": 1.2,
+        "frameStepRmsCm": 0
+      }
+    }
+  ],
+  "byRange": [
+    {
+      "depthMeters": 1.8,
+      "current": {
+        "missingDepth": 0,
+        "pairFrames": 108,
+        "shownPair": 107,
+        "withDepthHints": 107
+      },
+      "baseline": {
+        "missingDepth": 0,
+        "pairFrames": 108,
+        "shownPair": 0,
+        "withDepthHints": 0
+      }
+    },
+    {
+      "depthMeters": 2.6,
+      "current": {
+        "missingDepth": 0,
+        "pairFrames": 108,
+        "shownPair": 107,
+        "withDepthHints": 107
+      },
+      "baseline": {
+        "missingDepth": 0,
+        "pairFrames": 108,
+        "shownPair": 0,
+        "withDepthHints": 0
+      }
+    },
+    {
+      "depthMeters": 3.5,
+      "current": {
+        "missingDepth": 0,
+        "pairFrames": 108,
+        "shownPair": 27,
+        "withDepthHints": 106
+      },
+      "baseline": {
+        "missingDepth": 0,
+        "pairFrames": 108,
+        "shownPair": 0,
+        "withDepthHints": 0
+      }
+    },
+    {
+      "depthMeters": 4.5,
+      "current": {
+        "missingDepth": 0,
+        "pairFrames": 108,
+        "shownPair": 0,
+        "withDepthHints": 106
+      },
+      "baseline": {
+        "missingDepth": 0,
+        "pairFrames": 108,
+        "shownPair": 0,
+        "withDepthHints": 0
+      }
+    },
+    {
+      "depthMeters": 5,
+      "current": {
+        "missingDepth": 54,
+        "pairFrames": 108,
+        "shownPair": 0,
+        "withDepthHints": 49
+      },
+      "baseline": {
+        "missingDepth": 54,
+        "pairFrames": 108,
+        "shownPair": 0,
+        "withDepthHints": 0
+      }
+    },
+    {
+      "depthMeters": 5.5,
+      "current": {
+        "missingDepth": 120,
+        "pairFrames": 108,
+        "shownPair": 0,
+        "withDepthHints": 0
+      },
+      "baseline": {
+        "missingDepth": 120,
+        "pairFrames": 108,
+        "shownPair": 0,
+        "withDepthHints": 0
+      }
+    }
+  ],
+  "repeatedError": {
+    "current": {
+      "falseUpdates": 1,
+      "unwantedPair": 1
+    },
+    "baseline": {
+      "falseUpdates": 0,
+      "unwantedPair": 0
+    }
+  }
+}

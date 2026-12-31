@@ -4,6 +4,7 @@ import {streetscape} from './motion-view.mjs'
 import {SemanticMap,snapshotDepth} from './semantic-map.mjs'
 import {imageResults,layerNames} from './live-pipeline.mjs'
 import {location} from './space.mjs'
+import {conePositions} from './pair-example.mjs'
 
 const paint=['#9fcaff','#ffd292','#9ff4c9']
 const ink='#081716'
@@ -57,6 +58,11 @@ function landmark(c,label){
     circle(c,0,0,11,'#d99e72');rect(c,-11,-11,22,10,'#202e38',4);c.restore()
   }
 }
+export function drawPair(canvas,pose){
+  const w=canvas.width=880,h=canvas.height=560
+  streetscape({ctx:canvas.getContext('2d'),w,h},pose,false,conePositions)
+}
+
 export function example(canvas,offset){
   const w=canvas.width=880,h=canvas.height=560
   const ctx=canvas.getContext('2d')
@@ -166,6 +172,11 @@ export function drawScan(canvas,source,plot,list,frame,visible){
       const depth=frame.sample?m(d.distance):p.xyz[2]<.4?'Görece yakın':p.xyz[2]<.7?'Orta':'Görece uzak'
       const level=d.elevation>5?'yukarıda':d.elevation< -5?'aşağıda':'hizada'
       sub.textContent='Saat '+d.clock+' · '+depth+' · '+level
+      if(frame.sample&&frame.showLateral){
+        const cm=Math.round(p.xyz[0]*100)
+        const lateral=cm===0?'Telefonun tam karşısında':'Telefonun '+Math.abs(cm)+' cm '+(cm<0?'solunda':'sağında')
+        sub.textContent=lateral+' · '+sub.textContent
+      }
     }else sub.textContent=(p.u<.4?'Sol':p.u>.6?'Sağ':'Orta')+' · Derinlik yok'
     words.append(title,sub);li.append(icon,words)
     if(!frame.sample){

@@ -11,13 +11,7 @@ from mobile_browser_eval import PREDICT
 from street13_eval import BASE_POLICY, NAMES, POLICY, prepare, save, score
 
 BATCH = 12
-LOAD = """async reverse => {
-  const api = await import('./mobile-detector.mjs')
-  const {adaptiveFocusPolicy} = await import('./adaptive-focus.mjs')
-  const {adaptiveCuts} = await import('./mobile-head.mjs')
-  const {street13Policy} = await import('./street13.mjs')
-  window.nets = [await api.loadAdaptiveDetector(),await api.loadStreet13Detector()]
-  window.detector = {async detect(frame){
+PAIR_DETECTOR = """  window.detector = {async detect(frame){
     const results = []
     for(const i of (reverse ? [1,0] : [0,1])){
       const start = performance.now()
@@ -32,20 +26,28 @@ LOAD = """async reverse => {
     reverse = !reverse
     return results
   }}
-  return [{cuts:adaptiveCuts,...adaptiveFocusPolicy},street13Policy]
+"""
+LOAD = """async reverse => {
+  const api = await import('./mobile-detector.mjs')
+  const {adaptiveFocusPolicy} = await import('./adaptive-focus.mjs')
+  const {adaptiveCuts} = await import('./mobile-head.mjs')
+  const {street13Policy} = await import('./street13.mjs')
+  window.nets = [await api.loadAdaptiveDetector(),await api.loadStreet13Detector()]
+""" + PAIR_DETECTOR + """  return [{cuts:adaptiveCuts,...adaptiveFocusPolicy},street13Policy]
 }"""
 
 
-def measure(browser, files, weights, indices, reverse):
+def measure(browser, files, weights, indices, reverse, *, loader=LOAD, policies=None):
     with offline_page(browser, files, weights) as page:
-        if page.evaluate(LOAD, reverse) != [BASE_POLICY, POLICY]:
+        expected = [BASE_POLICY, POLICY] if policies is None else policies
+        if page.evaluate(loader, reverse) != expected:
             raise ValueError("JavaScript and Python policies differ")
         results = [page.evaluate(PREDICT, i) for i in indices]
         page.evaluate("async () => {for(const net of nets)await net.dispose()}")
     return results
 
 
-def benchmark(files, weights, count, main_size):
+def benchmark(files, weights, count, main_size, *, loader=LOAD, policies=None, names=NAMES):
     pairs, times = [], []
     retries = 0
     with sync_playwright() as runner:
@@ -58,7 +60,8 @@ def benchmark(files, weights, count, main_size):
                                                  args=["--disable-gpu", "--disable-dev-shm-usage"])
                 try:
                     version = browser.version
-                    results = measure(browser, files, weights, indices, bool((start//BATCH) % 2))
+                    results = measure(browser, files, weights, indices, bool((start//BATCH) % 2),
+                                      loader=loader, policies=policies)
                     break
                 except Error as exc:
                     if attempt == 2 or "crashed" not in str(exc).lower():
@@ -75,7 +78,7 @@ def benchmark(files, weights, count, main_size):
                    scope="Desktop, 640px canvas, full photo scans. No live budget, AR or tracking.",
                    timing="Alternating order. First pair of every batch excluded. Main test only. No load or decode.",
                    pairs=len(times), faster_pairs=sum(b < a for a, b in times), median_ms={}, p90_ms={})
-    for name, values in zip(NAMES, zip(*times), strict=True):
+    for name, values in zip(names, zip(*times), strict=True):
         summary["median_ms"][name] = round(median(values), 2)
         summary["p90_ms"][name] = round(sorted(values)[(len(values)*9-1)//10], 2)
     return pairs, summary

@@ -36,11 +36,21 @@ Klasörde numaralı görüntüler, doğrulanmış etiketler ve `data.jsonl` list
 
 İkinci komut terminalde JSON biçiminde toplu doğru tespit, yanlış işaret, kaçan nesne ve farklı grup sayılarını gösterir. Küçük bir kümenin sonucu diğer sokaklara genellenemez. Model ayarı için kullandığın görüntüleri bağımsız saha değerlendirmesi olarak sunma.
 
+### Mobil 0.13 ve 0.14 filtresini karşılaştır
+
+Varsayılan karşılaştırma Mobil 0.12 ve 0.13 içindir. Aynı hazırlanan fotoğraflarda Mobil 0.14 filtresini denemek için şu komutu kullan.
+
+```bash
+python ml/field_eval.py ml/work/field/data.jsonl --street14
+```
+
+Her fotoğrafta tam kare ve varsa ek koni bölgesi birer kez taranır. `street13` ilk tahminleri, `street14` aynı tahminlerden filtrenin koruduklarını puanlar. Yanlış işaretlerin yanı sıra kaçan nesne sayısına da bak. Filtre bazı doğru tespitleri de eleyebilir.
+
 ## 3. Kayıtları yönet
 
 `ml/work/` Git tarafından varsayılan olarak yok sayılır. Bu ayar dosyaları şifrelemez ve bulut yedeklemelerini engellemez. Özgün fotoğraflar, indirilen etiketler ve giriş listesi de yerel diskte kalır. Bu dosyaları açık depoya gönderme. İhtiyaç bittiğinde özgün ve hazırlanmış kopyaları, indirmeleri ve varsa yedekleri kendi saklama planına göre kaldır.
 
-Çıktıda `adaptive` Mobil 0.12’yi, `street13` Mobil 0.13’ü gösterir. Model başına `tp` doğru işaretleri, `fp` yanlış işaretleri, `fn` kaçan etiketleri sayar. `reviewed_frames` her türün kaç fotoğrafta değerlendirildiğini bildirir. İki kutu aynı türdeyse ve kesişim alanının birleşim alanına oranı en az 0,50 ise bir defa eşleşebilir. Bir sınıfı hiç kontrol etmediysen o sınıf için başarı puanı üretilmez. Python ve tarayıcı görüntüyü farklı ölçekleyebildiğinden sonuçlar bire bir örtüşmeyebilir.
+Çıktıda `adaptive` Mobil 0.12’yi, `street13` Mobil 0.13’ü, `street14` Mobil 0.14’ü gösterir. Yalnızca seçilen çift raporlanır. Model başına `tp` doğru işaretleri, `fp` yanlış işaretleri, `fn` kaçan etiketleri sayar. `reviewed_frames` her türün kaç fotoğrafta değerlendirildiğini bildirir. İki kutu aynı türdeyse ve kesişim alanının birleşim alanına oranı en az 0,50 ise bir defa eşleşebilir. Bir sınıfı hiç kontrol etmediysen o sınıf için başarı puanı üretilmez. Python ve tarayıcı görüntüyü farklı ölçekleyebildiğinden sonuçlar bire bir örtüşmeyebilir.
 
 ## İki model aynı koniyi mi buldu?
 
@@ -49,8 +59,9 @@ Klasörde numaralı görüntüler, doğrulanmış etiketler ve `data.jsonl` list
 | Alan | Aynı fotoğraftaki anlamı |
 | --- | --- |
 | `both` | İki modelin de bulduğu etiket |
-| `adaptive_only` | Yalnız Mobil 0.12’nin bulduğu etiket |
+| `adaptive_only` | Varsayılan karşılaştırmada yalnız Mobil 0.12’nin bulduğu etiket |
 | `street13_only` | Yalnız Mobil 0.13’ün bulduğu etiket |
+| `street14_only` | `--street14` ile yalnız Mobil 0.14’ün eşleştiği etiket |
 | `missed_both` | İki modelin de kaçırdığı etiket |
 
 Örneğin iki koniden birini yalnız 0.12, diğerini yalnız 0.13 bulduysa iki model de bir doğru tespit yapar. Ortak bulunan koni sayısı ise sıfırdır. Yanlış işaretler bir etikete karşılık gelmediğinden ayrıca `fp` alanında tutulur.

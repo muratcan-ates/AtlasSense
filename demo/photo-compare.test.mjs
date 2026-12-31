@@ -217,28 +217,33 @@ test('photo magnification keeps the full selected box within the frame, includin
   assert.equal(inspectRegion([0,0,1,.5]),null)
 })
 
-test('street13 comparison requires both selective scans and releases each graph in order',async()=>{
-  const id='street13-adaptive',photo={}
-  assert.equal(new Map(photoProfiles()).get(id),'Mobil 0.13 ve Mobil 0.12')
-  for(const failure of ['street13','adaptive',null]){
-    const history=[],published=[]
-    const runner=photoComparison({
-      async load(mode){
-        history.push(mode)
-        const lastFocus=mode===failure?{scanned:0,reason:'budget'}:
-          mode==='street13'?{scanned:1,reason:'scanned'}:{scanned:0,reason:'none'}
-        return {lastFocus,detect(frame,options){
-          assert.equal(frame,photo)
-          assert.equal(options.photo,true)
-          return mode==='street13'?[detected]:[]
-        },dispose:()=>history.push('closed')}
-      },
-      notify(){},report:(results,mode)=>published.push([mode,results.map(counts)])
-    })
-    await runner.run(photo,data,id)
-    const expected=['street13','closed']
-    if(failure!=='street13')expected.push('adaptive','closed')
-    assert.deepEqual(history,expected)
-    assert.deepEqual(published,failure?[]:[[id,[[[1,0,0],[0,0,0]],[[0,0,1],[0,0,0]]]]])
-  }
-})
+for(const [current,prior,title] of [
+  ['street13','adaptive','Mobil 0.13 ve Mobil 0.12'],
+  ['street14','street13','Mobil 0.14 ve Mobil 0.13']
+]){
+  test(current+' comparison requires both selective scans and releases each graph in order',async()=>{
+    const id=current+'-'+prior,photo={}
+    assert.equal(new Map(photoProfiles()).get(id),title)
+    for(const failure of [current,prior,null]){
+      const history=[],published=[]
+      const runner=photoComparison({
+        async load(mode){
+          history.push(mode)
+          const lastFocus=mode===failure?{scanned:0,reason:'budget'}:
+            mode===current?{scanned:1,reason:'scanned'}:{scanned:0,reason:'none'}
+          return {lastFocus,detect(frame,options){
+            assert.equal(frame,photo)
+            assert.equal(options.photo,true)
+            return mode===current?[detected]:[]
+          },dispose:()=>history.push('closed')}
+        },
+        notify(){},report:(results,mode)=>published.push([mode,results.map(counts)])
+      })
+      await runner.run(photo,data,id)
+      const expected=[current,'closed']
+      if(failure!==current)expected.push(prior,'closed')
+      assert.deepEqual(history,expected)
+      assert.deepEqual(published,failure?[]:[[id,[[[1,0,0],[0,0,0]],[[0,0,1],[0,0,0]]]]])
+    }
+  })
+}

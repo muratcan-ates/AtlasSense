@@ -19,7 +19,7 @@ v0.7 Ayrıntılı seçildiğinde yakın tarama ve mağaza doğrulamasını ayrı
 
 ### Uçtan uca tarayıcı kontrolü
 
-Python 3.9 veya üzeri bir sanal ortamda Playwright ve Chromium kurduktan sonra aşağıdaki beş testi çalıştırın. Özel Chromium yolu için `CHROMIUM` ortam değişkeni kullanılabilir. Testler yerel dosyaları ve üretilen görüntüleri kullanır. Kamera izni ve model ağırlıkları gerekmez.
+Python 3.9 veya üzeri bir sanal ortamda Playwright ve Chromium kurduktan sonra aşağıdaki altı testi çalıştırın. Özel Chromium yolu için `CHROMIUM` ortam değişkeni kullanılabilir. Testler yerel dosyaları ve üretilen görüntüleri kullanır. Kamera izni ve model ağırlıkları gerekmez.
 
 ```sh
 python -m pip install playwright
@@ -29,6 +29,7 @@ python tests/motion_xr_smoke.py
 python tests/live_camera_smoke.py
 python tests/recognition_xr_smoke.py
 python tests/street_camera_smoke.py
+python tests/pair_example_smoke.py
 ```
 
 İkinci test desteklenmeyen tarayıcıyı, aynı sayfada yeniden denemeyi, sentetik WebXR konumlarını, derinlik desteği olan ve olmayan kareleri, kesintiyi ve kayıt izinlerini sınar. WebXR cihazının kendisi ve özel WebGL katmanı bu testte taklit edilir. 2B çizim ve arayüz gerçek Chromium üzerinde çalışır.
@@ -39,13 +40,20 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.14 · Yakın nesneler ve isteğe bağlı filtre
+
+1. **Canlı tanıma → İki koniyi adım adım izle** ile başlayın. Yalnızca klavye kullanarak ilerleyin. Üçüncü adımda iki numara olmalı. Beşinci adımda 26 yalnız geçmişte kalmalı, altıncı adımda aynı numara güncel listeye dönmeli. Katmanı gizleyip tekrar açın. Örneğe dönünce önceki örneğin işaretleri kalmamalı. Kamera izni istenmemeli. Altıncı tarayıcı testi bu akışı 320 ve 1024 pikselde çalıştırır. Tek dosya için `python tests/pair_example_smoke.py --html AtlasSense.html` kullanın.
+2. [3B deney yönergesindeki](xr-recovery.md#yeniden-çalıştırma) komutlarla 0.13 kaynaklarını geçici bir dizine çıkarın. `node tests/xr_recovery.mjs "$base/demo"` çıktısını [kayıtlı sayılarla](xr-recovery.json) karşılaştırın. Her iki algoritma aynı yapay ölçümleri almalı.
+3. **Mobil 0.14 · Filtreli sokak** ile canlı tarama, durdurulmuş fotoğraf, AR ve kamerasız hız testini deneyin. Sonuçlar aynı girdide 0.13 kutularının alt kümesi olmalı. **Mobil 0.14 ve Mobil 0.13** karşılaştırmasında aynı fotoğrafı iki kez işleyin. Seçim ve işaretler bir sonraki fotoğrafın sonuçlarına karışmamalı.
+4. [Deney komutları](../ml/README.md#yeniden-üretim) seçimi, sabit test fotoğraflarını, tarayıcıyı ve hareket denemesini kapsar. 13 yeni fotoğrafın yalnız mağaza ve giriş etiketlerini değerlendirin. Ana hız ölçümüne bu grubu eklemeyin.
+
 ### 0.13 · Yeniden eğitilmiş sokak modeli
 
 1. **Canlı tanıma** altında **Mobil 0.13 · Sokak** seçin. İlk işlem 500 ms’yi geçerse ek tarama atlanmalı. AR’de ek tarama hiç çalışmamalı. Durdurulan kareyi açınca model seçimi korunmalı.
 2. **Kamerasız hız testi** ile önce 0.13, ardından 0.12 için ölçüm yapın. Her iki model için ayrı süreler ve ek bölge sayıları görünmeli. İzin istemeden ve kullanıcı fotoğraflarına erişmeden tamamlanmalı.
 3. **Kamera ve fotoğraf** altında aynı fotoğrafta iki koniyi etiketleyin. **Mobil 0.13 ve Mobil 0.12** karşılaştırmasında ortak, tek modele özgü ve kaçan etiket sayılarının toplamı iki olmalı. İki model aynı sayıda farklı nesne bulduğunda bunun metinden anlaşılabildiğini denetleyin. Bir kutuyu değiştirince eski sonuçlar silinmeli.
 4. [Yerel saha aracı](../ml/field-set.md) ile etiketli görüntüleri karşılaştırın. Tanımlı bir türde boş kutu listesi negatif örnektir. Kontrol edilmeyen türler yanlış işaret üretmemeli. Özgün adlar ve konum bilgileri raporda yer almamalı.
-5. [Model kartındaki](../ml/README.md#kendi-fotoğrafların-ve-yeniden-üretim) dört komutla doğrulama, bağımsız tutulan fotoğraflar, tarayıcı ve beş karelik kaydırma deneyini çalıştırın. İmza ve eşik testleri seçim raporunu tarayıcı ve Python ayarlarıyla karşılaştırır. Süreler donanıma ve yüke göre değişebilir.
+5. [Model kartındaki](../ml/v0.13.md#kendi-fotoğrafların-ve-yeniden-üretim) dört komutla doğrulama, bağımsız tutulan fotoğraflar, tarayıcı ve beş karelik kaydırma deneyini çalıştırın. İmza ve eşik testleri seçim raporunu tarayıcı ve Python ayarlarıyla karşılaştırır. Süreler donanıma ve yüke göre değişebilir.
 
 ### 0.12 · Seçici tarama ve kutu incelemesi
 

@@ -48,7 +48,7 @@ function clipNear(vertices){
   return out
 }
 
-export function streetscape({ctx,w,h},pose,props=true){
+export function streetscape({ctx,w,h},pose,props=true,cones=[]){
   const sky=ctx.createLinearGradient(0,0,0,h)
   sky.addColorStop(0,'#1d4b51')
   sky.addColorStop(1,'#a5c7b0')
@@ -115,9 +115,7 @@ export function streetscape({ctx,w,h},pose,props=true){
     poly([[x,1.59,-5.06],[x+.337,1.59,-5.06],[x+.337,1.2,-4.37],[x,1.2,-4.37]],fabric)
     front(x,1.075,-4.37,.338,.125,i%2?'#4e9179':'#c4af87')
   }
-  if(!props)return
-  // Two obstacles at known locations.
-  flat(1.18,-3.77,.92,.77,floor,'#0c2728')
+  if(!props&&!cones.length)return
   const box=(x,y,z,dx,dy,dz,fill,side,top)=>{
     const edge=pose.worldFromCamera[12]>x+dx ? x+dx : x
     if(pose.worldFromCamera[12]<x || edge>x)
@@ -125,24 +123,32 @@ export function streetscape({ctx,w,h},pose,props=true){
     front(x,y,z,dx,dy,fill,'#6d9e8b')
     flat(x,z,dx,-dz,y+dy,top,'#7ca994')
   }
+  function cone(x,z,s=1,t=1){
+    flat(x-.34*s,z-.29*s,.76*s,.65*s,floor,'#0a2525')
+    box(x-.26*s,floor,z+.26*s,.52*s,.052*t,.52*s,'#b66738','#894e2b','#f69c57')
+    const bands=[.05,.2,.31,.44,.54,.65]
+    const ring=(height,angle)=>{
+      const r=.207-height*.245
+      return [x+r*s*Math.cos(angle),floor+height*t,z+r*s*Math.sin(angle)]
+    }
+    for(let j=0;j<5;j++)for(let i=0;i<18;i++){
+      const a=i*tau/18,b=(i+1)*tau/18
+      if(Math.cos(a)* (pose.worldFromCamera[12]-x)+Math.sin(a)*(pose.worldFromCamera[14]-z)<-.55*s)continue
+      const warm=Math.cos(a)>.55
+      poly([ring(bands[j],a),ring(bands[j],b),ring(bands[j+1],b),ring(bands[j+1],a)],
+        j%2?(warm?'#bfa47e':'#ffe5b5'):(warm?'#c96836':'#ff994d'))
+    }
+  }
+  if(!props){
+    for(const x of cones)cone(x,-2.55,.34/.52,.58/.65)
+    return
+  }
+  flat(1.18,-3.77,.92,.77,floor,'#0c2728')
   box(1.32,floor,-3.36,.56,.89,.45,'#2e6a5d','#194236','#729e78')
   for(let i=0;i<5;i++)front(1.39+i*.096,floor+.12,-3.35,.035,.55,'#153e36')
   box(1.26,floor+.82,-3.31,.68,.125,.56,'#568a74','#396352','#8fb69a')
   front(1.4,floor+.82,-3.3,.41,.055,'#173337')
-  flat(-1.39,-2.84,.76,.65,floor,'#0a2525')
-  box(-1.31,floor,-2.29,.52,.052,.52,'#b66738','#894e2b','#f69c57')
-  const bands=[.05,.2,.31,.44,.54,.65]
-  const ring=(height,angle)=>{
-    const r=.207-height*.245
-    return [-1.05+r*Math.cos(angle),floor+height,-2.55+r*Math.sin(angle)]
-  }
-  for(let j=0;j<5;j++)for(let i=0;i<18;i++){
-    const a=i*tau/18,b=(i+1)*tau/18
-    if(Math.cos(a)* (pose.worldFromCamera[12]+1.05)+Math.sin(a)*(pose.worldFromCamera[14]+2.55)<-.55)continue
-    const warm=Math.cos(a)>.55
-    poly([ring(bands[j],a),ring(bands[j],b),ring(bands[j+1],b),ring(bands[j+1],a)],
-      j%2?(warm?'#bfa47e':'#ffe5b5'):(warm?'#c96836':'#ff994d'))
-  }
+  cone(-1.05,-2.55)
 }
 
 function tag(ctx,x,y,value,layer,selected,side=13){

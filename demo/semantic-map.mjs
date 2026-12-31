@@ -4,7 +4,7 @@ import {classify,fromDetection} from './space.mjs'
 
 const duration=[2000,8000,30000]
 const maxAge=1200, capacity=20, firstNumber=25
-const repeatWindow=1500, repeatRadius=.2
+const repeatWindow=1500, repeatRadius=.2, recoveryRadius=.1, separateRadius=.25
 const streetObjects=new Set(['traffic cone','trash can','barrier'])
 const stabilize=p=>p.layer===2||streetObjects.has(p.label)
 const vehicles=new Set(['car','truck','bus','train','bicycle','motorcycle'])
@@ -30,8 +30,16 @@ export function semanticLayer(label){
 export function depthHints(snapshot,points){
   const grid=snapshots.get(snapshot)
   if(!grid)return null
-  const centers=points.filter(point=>!patchAt(grid,point))
-    .sort((a,b)=>b.score-a.score).slice(0,4).map(({u,v})=>[u,v])
+  // A box covering fewer than three cells may fit a 3x3 patch at one
+  // subpixel alignment but miss it after a small pan. Keep a tile scheduled
+  // for that case without displacing any currently undersampled detection.
+  const missing=[],marginal=[]
+  for(const point of points){
+    if(!patchAt(grid,point))missing.push(point)
+    else if(point.box[2]*grid.width<3 || point.box[3]*grid.height<3)marginal.push(point)
+  }
+  const rank=(a,b)=>b.score-a.score
+  const centers=missing.sort(rank).concat(marginal.sort(rank)).slice(0,4).map(({u,v})=>[u,v])
   return centers.length?{time:snapshot.time,centers}:null
 }
 
@@ -154,7 +162,7 @@ function observations(snapshot,detections){
     const point=fromDetection({label,score:det.score,box:det.box,depth:null},'xr',0,1)
     if(!point || typeof point.name!=='string')continue
     const xyz=worldPoint(grid,point)
-    if(xyz)result.push({xyz,label,name:point.name,score:point.score,layer:semanticLayer(label)})
+    if(xyz)result.push({xyz,label,name:point.name,score:point.score,box:point.box,layer:semanticLayer(label)})
   }
   result.sort((a,b)=>b.score-a.score)
   return result.filter((a,i)=>!result.slice(0,i).some(b=>
@@ -164,7 +172,7 @@ function observations(snapshot,detections){
 // Match by class and proximity in the local world, never array index. A match
 // must be the unique nearest choice from both directions. Near ties do not
 // refresh an old track or create a third identity between two neighbours.
-function associate(points,tracks,time){
+function associate(points,tracks,time,conflicts){
   const pairs=points.map(()=>[])
   const reverse=new Map()
   points.forEach((p,i)=>{
@@ -188,7 +196,13 @@ function associate(points,tracks,time){
   return pairs.map(edges=>{
     if(!edges.length)return undefined // genuinely new
     const best=nearest(edges)
-    return best && nearest(reverse.get(best.track))===best ? best.track : null // ambiguous
+    if(!best)return null
+    const owner=nearest(reverse.get(best.track))
+    if(owner===best)return best.track
+    // A single existing track may have a clear owner plus a second,
+    // spatially separate observation. Never split a tie or a multi-track case.
+    if(conflicts && owner && edges.length===1)conflicts.set(best.i,owner)
+    return null
   })
 }
 
@@ -221,6 +235,40 @@ function sameRay(a,b,m){
   return u.reduce((s,x,i)=>s+x*v[i],0)>Math.cos(4*Math.PI/180)*Math.hypot(...u)*Math.hypot(...v)
 }
 
+function disjoint([x,y,w,h],[a,b,c,d]){
+  return x+w<=a || a+c<=x || y+h<=b || b+d<=y
+}
+
+// Two objects of one class may be closer than the ordinary association
+// radius. Require two consecutive, separately measured pairs before allowing
+// a new display slot. A prediction alone cannot draw or rearm a landmark.
+function separateNeighbors(points,matches,conflicts,previous,time,m){
+  const pending=[]
+  if(!conflicts.size)return pending
+  const checks=associate(points,previous,time)
+  for(const [i,{i:owner,track,d}] of conflicts){
+    const p=points[i],prior=track.marker
+    if(!stabilize(p) || matches[owner]!==track || !prior.current ||
+       time-prior.seen>repeatWindow || d>repeatRadius ||
+       distance(points[owner].xyz,track.observed)>repeatRadius ||
+       distance(p.xyz,prior.xyz)<=repeatRadius)continue
+    if(points.some(q=>q!==p && q.label===p.label &&
+       (!disjoint(p.box,q.box) || distance(p.xyz,q.xyz)<separateRadius ||
+        sameRay(p.xyz,q.xyz,m))))continue
+    const evidence=checks[i]
+    // A recycled slot cannot qualify. Evidence is valid only on the very
+    // next capture and only if its owner was refreshed in the previous one.
+    if(evidence && evidence.owner===prior.number && evidence.marker.seen===prior.seen &&
+       distance(p.xyz,evidence.marker.xyz)<=recoveryRadius){
+      p.newNeighbor=true
+      matches[i]=undefined // admit a separate object, never steal an old track
+    }else{
+      pending.push({owner:prior.number,marker:{label:p.label,xyz:p.xyz,seen:time}})
+    }
+  }
+  return pending
+}
+
 function observe(point,previous,number,time,relocation=false){
   let {layer,xyz}=point
   let origin=previous?.origin??xyz
@@ -245,13 +293,28 @@ function observe(point,previous,number,time,relocation=false){
     if(consistent)samples=previous.samples.filter(s=>time-s.time<=repeatWindow).slice(-4)
     samples.push({xyz,time})
     if(consistent)xyz=robustAnchor(samples,prior.xyz)
+    else if(!shop && prior && !prior.current && time-previous.steadyAt<=repeatWindow &&
+            distance(observed,prior.xyz)<=recoveryRadius &&
+            distance(observed,previous.observed)<=recoveryRadius){
+      // A brief dropout need not move the display pin. Start a fresh sample
+      // history and a fresh button identity. Confirmation still needs another
+      // consecutive raw measurement, never this old display position alone.
+      xyz=Object.freeze([...prior.xyz])
+    }
   }else if(layer===1 && prior && distance(xyz,prior.xyz)<.08){
     xyz=prior.xyz
   }
-  const marker=Object.freeze({...point,number,xyz,layer,seen:time,automatic:true,current:true,
+  const steadyAt=stable && (consistent || repeated)?time:previous?.steadyAt??-Infinity
+  // Box coordinates are used only to compare observations of this capture.
+  const {label,name,score}=point
+  const marker=Object.freeze({label,name,score,number,xyz,layer,seen:time,automatic:true,current:true,
     candidate:layer===2,repeated})
   if(repeated)setLandmarkEligibility(marker,true)
-  return {marker,origin,since,moving,observed,samples,settled}
+  // A newly separated neighbour may be displayed in this frame. Require
+  // another consistent update before it can persist through a miss. Shops
+  // already require an extra capture in the storefront gate.
+  const provisional=Boolean((point.newNeighbor||previous?.provisional) && !shop && !consistent)
+  return {marker,origin,since,moving,observed,samples,settled,steadyAt,provisional}
 }
 
 // A missed detection keeps spatial memory, never confirmation evidence.
@@ -266,6 +329,7 @@ export class SemanticMap{
   #shops=[]
   #pending=0
   #jumps=[]
+  #neighbors=[]
   #clock=-Infinity
   #last=-Infinity
 
@@ -277,6 +341,7 @@ export class SemanticMap{
     this.#revoke()
     this.#tracks=[]
     this.#jumps=[]
+    this.#neighbors=[]
     this.#shops=[]
     this.#pending=0
     this.#clock=this.#last=-Infinity
@@ -286,14 +351,21 @@ export class SemanticMap{
 
   get pendingRelocations(){return this.#jumps.length}
 
-  interrupt(){
-    const changed=this.#shops.length || this.#jumps.length || this.#tracks.some(t=>t.marker.current && t.marker.layer)
+  get pendingNeighbors(){return this.#neighbors.length}
+
+  interrupt(time){
+    // A camera miss has a capture timestamp even without a depth snapshot.
+    // Refuse late callbacks from that capture or any earlier one.
+    if(validTime(time))this.#last=Math.max(this.#last,time)
+    const changed=this.#shops.length || this.#jumps.length || this.#neighbors.length ||
+      this.#tracks.some(t=>t.marker.current && t.marker.layer)
     if(!changed)return false
     this.#revoke()
     this.#shops=[]
     this.#jumps=[]
+    this.#neighbors=[]
     this.#pending=0
-    this.#tracks=this.#tracks.map(remembered)
+    this.#tracks=this.#tracks.filter(t=>!t.provisional).map(remembered)
     return true
   }
 
@@ -314,7 +386,8 @@ export class SemanticMap{
     this.#clock=now
     // A second capture may still be in flight for up to maxAge.
     if(now-this.#last>repeatWindow+maxAge)this.interrupt()
-    this.#tracks=this.#tracks.filter(({marker:p})=>now-p.seen<duration[p.layer])
+    this.#tracks=this.#tracks.filter(({marker:p,provisional})=>
+      provisional?now-p.seen<=maxAge:now-p.seen<duration[p.layer])
     return true
   }
 
@@ -323,7 +396,7 @@ export class SemanticMap{
   ingest(snapshot,detections,now){
     if(!this.#expire(now)||!snapshots.has(snapshot)||!Array.isArray(detections)||
        snapshot.time<=this.#last || snapshot.time>now || now-snapshot.time>maxAge){
-      this.interrupt()
+      this.interrupt(snapshots.has(snapshot) && validTime(now) && snapshot.time<=now?snapshot.time:undefined)
       return []
     }
     const {time}=snapshot
@@ -333,7 +406,9 @@ export class SemanticMap{
     this.#revoke()
     this.#jumps=[]
     const prior=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
-    const matches=associate(points,prior,time)
+    const conflicts=new Map()
+    const matches=associate(points,prior,time,conflicts)
+    this.#neighbors=separateNeighbors(points,matches,conflicts,this.#neighbors,time,snapshots.get(snapshot).m)
     const checks=associate(points,jumps,time)
     const updates=[],fresh=[],refreshed=new Set()
     for(const [i,point] of points.entries()){
@@ -363,7 +438,7 @@ export class SemanticMap{
     }
     // Give current observations priority over old, unseen ones. Marker
     // numbers are small, recyclable, session-local display slots only.
-    const unseen=prior.filter(track=>!refreshed.has(track)).map(remembered)
+    const unseen=prior.filter(track=>!track.provisional && !refreshed.has(track)).map(remembered)
       .sort((a,b)=>b.marker.seen-a.marker.seen).slice(0,capacity-updates.length-fresh.length)
     const used=new Set([...unseen,...updates].map(t=>t.marker.number))
     let number=firstNumber
@@ -372,7 +447,10 @@ export class SemanticMap{
       updates.push(observe(point,null,number++,time))
     }
     this.#tracks=[...updates,...unseen]
-    this.#pending=this.#shops.length-updates.filter(t=>t.marker.label==='storefront').length
+    // A storefront awaiting a second disjoint pair has already cleared
+    // the ordinary shop gate. Count each pending measurement just once.
+    this.#pending=this.#shops.length-updates.filter(t=>t.marker.label==='storefront').length-
+      this.#neighbors.filter(t=>t.marker.label==='storefront').length
     return updates.map(t=>t.marker)
   }
 

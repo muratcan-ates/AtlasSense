@@ -225,6 +225,11 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 #autoConsent,#scanMeta,#scanStream,#scanHelp p{margin-top:9px}
 #autoConsent,#scanMeta p,#scanStream p{font-size:.94rem}
 .scanGrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:clamp(16px,2vw,26px);margin-top:20px}
+#pairToggle{margin:10px 0}
+#pairSteps{padding:14px;border:1px solid var(--line);border-radius:14px;background:#0a1e1b}
+#pairSteps p{margin:0}
+#pairSteps .row{margin:12px 0}
+#pairStatus{color:#c3f4df;font-weight:600}
 #scanFrame{background:#081b1a}
 #scanImage{display:block;width:100%;height:auto;max-height:64vh;object-fit:contain}
 #scanRadar{display:block;width:min(100%,350px);aspect-ratio:1.6;margin:0 auto}

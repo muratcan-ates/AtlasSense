@@ -108,6 +108,13 @@ export async function loadStreet13Detector(progress=()=>{},getRuntime=()=>runtim
   return load('AtlasSense Mobil 0.13',progress,getRuntime,scanStreet13,prepareStreet13,street13Policy)
 }
 
+export async function loadStreet14Detector(progress=()=>{},getRuntime=()=>runtime('street13')){
+  const [{street13Policy},{prepareStreet14,scanStreet14}]=await Promise.all([
+    import('./street13.mjs'),import('./street14.mjs')
+  ])
+  return load('AtlasSense Mobil 0.14',progress,getRuntime,scanStreet14,prepareStreet14,street13Policy)
+}
+
 async function load(name,progress,getRuntime,refine,prepare,expected=refine?{side:384}:null){
   const canvas=document.createElement('canvas')
   const ctx=canvas.getContext('2d',{willReadFrequently:true})

@@ -46,9 +46,10 @@ STREET = """
 probe.imports++
 async function open(mode){
   probe.opened.push(mode)
-  const selective=mode==='adaptive'||mode==='street13'
+  const selective=['adaptive','street13','street14'].includes(mode)
   return {
-    name:mode==='street13'?'AtlasSense Mobil 0.13':mode==='adaptive'?'AtlasSense Mobil 0.12':mode==='cones'?'AtlasSense Mobil 0.11':
+    name:mode==='street14'?'AtlasSense Mobil 0.14':mode==='street13'?'AtlasSense Mobil 0.13':
+      mode==='adaptive'?'AtlasSense Mobil 0.12':mode==='cones'?'AtlasSense Mobil 0.11':
       mode==='mobile'?'AtlasSense Mobil':'AtlasSense',
     dispose(){probe.closed++},
     async detect(canvas,options){
@@ -267,7 +268,7 @@ def freeze_mobile(page, model):
     expect(confirm).not_to_be_checked()
     page.check('#streetLive')
     expect(confirm).to_be_enabled()
-    selective = model in ('adaptive', 'street13')
+    selective = model in ('adaptive', 'street13', 'street14')
     zoom = model == 'cones' or selective
     if zoom:
         confirm.check()
@@ -279,7 +280,7 @@ def freeze_mobile(page, model):
     assert not page.evaluate('probe.mode.photo')
     assert page.evaluate('probe.mode.focus') == zoom
     if selective:
-        version = '0.13' if model == 'street13' else '0.12'
+        version = {'adaptive': '0.12', 'street13': '0.13', 'street14': '0.14'}[model]
         expect(page.locator('#scanTiming')).to_contain_text('AtlasSense Mobil '+version)
     if zoom:
         expect(confirm).to_be_disabled()
@@ -337,7 +338,8 @@ def check(page):
                           "export const loadCompactDetector=()=>open('compact');"
                           "export const loadConeDetector=()=>open('cones');"
                           "export const loadAdaptiveDetector=()=>open('adaptive');"
-                          "export const loadStreet13Detector=()=>open('street13')")]:
+                          "export const loadStreet13Detector=()=>open('street13');"
+                          "export const loadStreet14Detector=()=>open('street14')")]:
         page.route('http://localhost/' + path, javascript(module))
     page.add_init_script(CAMERA)
     page.add_init_script(XR_DEVICE)
@@ -348,11 +350,11 @@ def check(page):
     photo(page)
     xr(page, 'detail')
     assert page.evaluate('probe.opened') == ['mobile', 'detail', 'detail', 'mobile', 'detail']
-    for mode in ('mobile', 'compact', 'cones', 'adaptive', 'street13'):
+    for mode in ('mobile', 'compact', 'cones', 'adaptive', 'street13', 'street14'):
         page.reload()
         xr(page, mode)
         assert page.evaluate('probe.opened') == [mode]
-    for mode in ('compact', 'cones', 'adaptive', 'street13'):
+    for mode in ('compact', 'cones', 'adaptive', 'street13', 'street14'):
         page.reload()
         freeze_mobile(page, mode)
 

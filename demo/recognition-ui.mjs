@@ -4,7 +4,8 @@ import {mobileTiming} from './mobile-timing.mjs'
 import {localModels} from './live-models.mjs'
 import {StreetTemporal} from './street-temporal.mjs'
 import {imageResults} from './live-pipeline.mjs'
-import {drawScan,example} from './scan-render.mjs'
+import {replayPair,pairFrames,pairText} from './pair-example.mjs'
+import {drawScan,example,drawPair} from './scan-render.mjs'
 
 const by=id=>document.getElementById(id)
 const text=(id,v)=>{const el=by(id);if(el.textContent!==v)el.textContent=v}
@@ -43,13 +44,53 @@ export function recognitionUI(startXR,inspectFrame){
   let active=false,current,frame,exampleMode=true
   function paint(){
     if(!active||!frame)return
+    if(frame.sample&&pairIndex>=0){
+      const note=visible.has(1)?'':' Değişken katmanı kapalı. İşaretler gizlendi.'
+      text('pairStatus',pairText(frame,pairIndex)+note)
+    }
     drawScan(display,original,by('scanRadar'),by('scanList'),frame,visible)
     text('scanCount',frame.objects.filter(p=>visible.has(p.layer)).length+' / '+frame.objects.length+' görünür')
     text('scanScale',frame.sample?'Merkez telefon · Örnek ölçüm':
       frame.objects.some(p=>p.xyz)?'Göreli derinlik · Ölçeksiz':'Konum için derinlik bekleniyor')
   }
+  let pairIndex=-1
+  function setPairPanel(open){
+    hide('pairSteps',!open)
+    hide('scanSlider',open)
+    text('pairToggle',open?'Sokak örneğine dön':'İki koniyi adım adım izle')
+    by('pairToggle').setAttribute('aria-expanded',String(open))
+    if(!open){
+      pairIndex=-1
+      text('pairStatus','')
+    }
+  }
+  function renderPair(index){
+    if(!active||current||!exampleMode)return
+    pairIndex=index
+    setPairPanel(true)
+    frame=replayPair(index)
+    drawPair(original,frame.camera)
+    text('scanSource','İki koni · Simülasyon')
+    text('scanTiming','Adım '+(index+1)+' / '+pairFrames+' · Yapay ölçüm')
+    by('pairPrev').disabled=index===0
+    text('pairNext',index===pairFrames-1?'Başa dön':'Sonraki adım')
+    by('scanList').setAttribute('aria-label','Güncel koni işaretleri')
+    paint()
+  }
+  by('pairToggle').onclick=()=>{
+    if(!active||current||!exampleMode)return
+    if(pairIndex<0)renderPair(0)
+    else demo()
+  }
+  by('pairNext').onclick=()=>{if(pairIndex>=0)renderPair((pairIndex+1)%pairFrames)}
+  by('pairPrev').onclick=()=>{
+    if(pairIndex<=0)return
+    renderPair(pairIndex-1)
+    if(pairIndex===0)by('pairNext').focus({preventScroll:true})
+  }
   function demo(){
     exampleMode=true
+    setPairPanel(false)
     hide('scanExample',false)
     hide('scanRadar',false)
     hide('openExample',true)

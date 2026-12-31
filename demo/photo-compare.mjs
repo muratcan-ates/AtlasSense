@@ -5,7 +5,7 @@ import {compareReviewed,drawMarks,markStyles} from './sample-check.mjs'
 const pairs=new Map([
   ['compact',['compact','mobile']],['cones',['cones','mobile']],
   ['adaptive',['adaptive','mobile']],['adaptive-cones',['adaptive','cones']],
-  ['street13-adaptive',['street13','adaptive']]
+  ['street13-adaptive',['street13','adaptive']],['street14-street13',['street14','street13']]
 ])
 export function photoProfiles(){
   return [...pairs].map(([id,modes])=>[id,modes.map(m=>mobileNames[m]).join(' ve ')])

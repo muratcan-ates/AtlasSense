@@ -343,3 +343,64 @@ test('missing depth disarms approval before a slow detector returns',async()=>{
   await pending
   assert.equal(s.auto.visible(520)[0].repeated,false)
 })
+
+test('a nearby cone pending a second measurement does not occupy a live map slot',async()=>{
+  const a={...box('traffic cone'),box:[.45,.45,.1,.1]}
+  const b={...a,box:[.59,.45,.1,.1]}
+  let items=[a]
+  const s=scene(()=>items)
+  await s.auto.start()
+  await s.send(0)
+  await s.send(250)
+  items=[b,a]
+  await s.send(500)
+  assert.equal(s.auto.visible(520).length,1)
+  assert.match(s.events.at(-1),/2 konum ölçümü · 1 yakın nesne ayrı konum için ikinci ölçümü bekliyor/)
+  await s.send(750)
+  assert.doesNotMatch(s.events.at(-1),/ikinci ölçümü bekliyor/)
+  assert.equal(s.auto.visible(770).length,2)
+  s.auto.reset()
+  assert.deepEqual(s.auto.visible(800),[])
+})
+
+test('unavailable camera frames close the timestamp window without throttling recovery',async()=>{
+  let runs=0
+  const s=scene(()=>{runs++;return [bench]})
+  await s.auto.start()
+  await s.send(0)
+  s.auto.capture(frame(500),depth,null)
+  const status=s.events.at(-1)
+  for(const t of [NaN,Infinity,400,500]){
+    assert.equal(s.auto.wants(t),false)
+    s.auto.capture(frame(t),depth,{})
+  }
+  assert.equal(runs,1)
+  assert.equal(s.events.at(-1),status)
+  assert.equal(s.auto.wants(501),true)
+  await s.send(501)
+  assert.equal(runs,2)
+  assert.equal(s.auto.visible(521)[0].repeated,false)
+  s.auto.reset()
+  assert.equal(s.auto.wants(0),true)
+})
+
+test('subpixel motion of a 2.5-cell wide cone keeps fine depth available without replacing bad base depth',async()=>{
+  const cone=u=>({...box('traffic cone'),box:[u-.026,.45,.052,.1]})
+  const aligned=cone(24.5/48)
+  let item=aligned
+  const s=scene(()=>[item])
+  await s.auto.start()
+  assert.equal(await depthPass(s,0),coarse)
+  const [first]=s.auto.visible(s.time)
+  assert.equal(first.current,true)
+  item=cone(.5)
+  assert.equal(await depthPass(s,250),coarse+121)
+  const [moved]=s.auto.visible(s.time)
+  assert.equal(moved.number,first.number)
+  assert.equal(moved.seen,250)
+  item=aligned
+  await depthPass(s,500,{read:(u,v,i)=>i<=coarse&&Math.abs(u-.51)<.04?NaN:2})
+  const [stale]=s.auto.visible(s.time)
+  assert.equal(stale.current,false)
+  assert.equal(stale.seen,250)
+})

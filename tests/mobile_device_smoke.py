@@ -69,7 +69,8 @@ def run(args):
             assert not any(url.startswith(ORT) or url.endswith("-weights.mjs") for url in requests)
             assert page.locator("#sampleResults").is_hidden()
             titles = {"compact": "Mobil 0.10", "mobile": "Mobil 0.9", "cones": "Mobil 0.11",
-                      "adaptive": "Mobil 0.12", "street13": "Mobil 0.13"}
+                      "adaptive": "Mobil 0.12", "street13": "Mobil 0.13", "street14": "Mobil 0.14"}
+            selective = {"adaptive", "street13", "street14"}
             for trial, (mode, title) in enumerate(titles.items()):
                 page.select_option("#timeMode", mode)
                 assert page.locator("#sampleResults").is_hidden()
@@ -82,12 +83,15 @@ def run(args):
                 assert title in result, result
                 if not args.html:
                     requested = [url for url in requests[before:] if url.endswith("-weights.mjs")]
-                    # v0.11 and v0.12 reuse the already loaded v0.9 graph.
-                    assert requested == ([] if mode in {"cones", "adaptive"} else [LOCAL+mode+"-weights.mjs"]), requested
-                    assert (LOCAL+"mobile-cones.mjs" in requests) == (mode in {"cones", "adaptive", "street13"})
-                    assert (LOCAL+"adaptive-focus.mjs" in requests) == (mode in {"adaptive", "street13"})
+                    # v0.11 and v0.12 reuse v0.9. v0.14 reuses v0.13.
+                    shared = mode in {"cones", "adaptive", "street14"}
+                    assert requested == ([] if shared else [LOCAL+mode+"-weights.mjs"]), requested
+                    assert (LOCAL+"mobile-cones.mjs" in requests) == (mode == "cones" or mode in selective)
+                    assert (LOCAL+"adaptive-focus.mjs" in requests) == (mode in selective)
+                    if mode == "street14":
+                        assert requests.count(LOCAL+"street13-weights.mjs") == 1
                 expected = [[0, .30, .50, .50], [.50, .30, .50, .50]]*11 if mode == "cones" else []
-                if mode in {"adaptive", "street13"}:
+                if mode in selective:
                     extra = page.evaluate("cropInputs")
                     assert len(extra) in (0, 11)
                     if extra:
@@ -132,7 +136,8 @@ def run(args):
             page.check('#photoReview input[value="traffic cone"]')
             pairs = [("compact", "0.10", "0.9", (0,)), ("cones", "0.11", "0.9", (2,)),
                      ("adaptive", "0.12", "0.9", (0, 1)), ("adaptive-cones", "0.12", "0.11", (2, 3)),
-                     ("street13-adaptive", "0.13", "0.12", (0, 1, 2))]
+                     ("street13-adaptive", "0.13", "0.12", (0, 1, 2)),
+                     ("street14-street13", "0.14", "0.13", (0, 1, 2))]
             for mode, model, reference, expected in pairs:
                 page.evaluate("cropInputs.length = 0")
                 page.select_option("#reviewProfile", mode)

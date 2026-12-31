@@ -1,7 +1,8 @@
 export const mobileNames=Object.freeze({
-  mobile:'Mobil 0.9',compact:'Mobil 0.10',cones:'Mobil 0.11',adaptive:'Mobil 0.12',street13:'Mobil 0.13'
+  mobile:'Mobil 0.9',compact:'Mobil 0.10',cones:'Mobil 0.11',adaptive:'Mobil 0.12',
+  street13:'Mobil 0.13',street14:'Mobil 0.14'
 })
-export const selectiveMode=mode=>mode==='adaptive'||mode==='street13'
+export const selectiveMode=mode=>mode==='adaptive'||mode==='street13'||mode==='street14'
 export const usesMobileFocus=mode=>mode==='cones'||selectiveMode(mode)
 
 // Only import the model runtime after an explicit selection. The live
@@ -9,6 +10,7 @@ export const usesMobileFocus=mode=>mode==='cones'||selectiveMode(mode)
 export async function openMobile(mode,progress){
   const api=await import('./mobile-detector.mjs')
   switch(mode){
+    case 'street14':return api.loadStreet14Detector(progress)
     case 'street13':return api.loadStreet13Detector(progress)
     case 'adaptive':return api.loadAdaptiveDetector(progress)
     case 'cones':return api.loadConeDetector(progress)

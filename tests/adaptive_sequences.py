@@ -1,4 +1,4 @@
-"""Replay v0.12 or --street13 on identical simulated motion from held-out stills.
+"""Replay v0.12, --street13 or --street14 on identical simulated motion from held-out stills.
 
 Use the unmodified JS frame gate. Count distinct annotated objects as well as
 repeated frame-local detections. This is a still-image experiment without depth.
@@ -19,6 +19,7 @@ from features import LABELS
 from mobile_eval import HERE, TEST_SHA, held_out, signature
 from street13_eval import baseline, detector as street_detector
 from street13_policy import POLICY as STREET_POLICY, predict
+from street14_policy import detect, parameters
 
 REPLAY = """
 import {readFileSync} from 'node:fs'
@@ -32,7 +33,7 @@ console.log(JSON.stringify(results))
 """
 
 
-def simulate(row, infer, street_meta=None):
+def simulate(row, infer, street_meta=None, rules=None):
     with Image.open(row["path"]) as im:
         image = im.convert("RGB")
     w, h = image.size
@@ -44,6 +45,8 @@ def simulate(row, infer, street_meta=None):
         still = image.resize((a, b), Image.Resampling.BILINEAR, box=bounds)
         if street_meta is None:
             items, region = baseline(still, infer)
+        elif rules is not None:
+            items, region = detect(still, infer, street_meta, rules)
         else:
             items, region = predict(still, infer, street_meta)
         regions.append(region)
@@ -53,8 +56,10 @@ def simulate(row, infer, street_meta=None):
 
 def run(args):
     dest = args.output.resolve()
-    street = getattr(args, "street13", False)
-    expected = "street13-sequences.json" if street else "adaptive-sequences.json"
+    filtered_mode = getattr(args, "street14", False)
+    street = filtered_mode or getattr(args, "street13", False)
+    stem = "street14" if filtered_mode else ("street13" if street else "adaptive")
+    expected = stem+"-sequences.json"
     if dest.parent == HERE and dest.name != expected:
         raise ValueError("Use a new path under ml/work")
     groups = held_out([args.objects, args.facades, args.turkiye, args.cones])
@@ -88,8 +93,14 @@ def run(args):
         tracks="Lost, gained and first_hit_delayed compare filtered with raw, not different models.",
         test_sha256=TEST_SHA, external_sha256=external_sha,
         interval_ms=INTERVAL_MS, pan_zoom_crops_xywh=CROPS, model=meta, policy=STREET_POLICY if street else POLICY)
+    rules = parameters() if filtered_mode else None
+    if rules is not None:
+        fit = json.loads((HERE/"street14-selection.json").read_text(encoding="utf-8"))
+        if fit["model"] != meta or fit["filter"] != rules:
+            raise ValueError("Changed filter or graph")
+        report["filter"] = rules
     for name, rows in groups.items():
-        frames, areas = zip(*(simulate(row, infer, meta if street else None) for row in rows))
+        frames, areas = zip(*(simulate(row, infer, meta if street else None, rules) for row in rows))
         stream = json.dumps(dict(step=INTERVAL_MS, sequences=frames))
         filtered = json.loads(subprocess.check_output(
             ["node", "--input-type=module", "-e", REPLAY], cwd=ROOT, text=True, input=stream))
@@ -106,5 +117,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("objects", "facades", "turkiye", "cones", "external", "output"):
         parser.add_argument("--"+key, type=Path, required=True)
-    parser.add_argument("--street13", action="store_true", help="Use the v0.13 graph and photo policy")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--street14", action="store_true", help="Filter v0.13 predictions before the temporal gate")
+    modes.add_argument("--street13", action="store_true", help="Use the v0.13 graph and photo policy")
     run(parser.parse_args())
