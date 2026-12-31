@@ -34,6 +34,7 @@ const svg = (tag,attrs) => {
   return n
 }
 const format = n => n.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})
+const pointLayer=p=>p.candidate && p.layer===1?'Sabit adayı · Onaya kadar değişken':tiers[p.layer]
 const filters=new Set([0,1,2])
 let simulated=true, step=0, selected='cone', points=sample(), lastDetail, loci=[]
 let rotation=0, tilted=false, reversed=false, comparison=null
@@ -65,7 +66,7 @@ function details(p){
 }
 function redrawDetail(p){
   by('summary').replaceChildren()
-  if(p) by('summary').append(make('strong',p.name+' · '+tiers[p.layer]+' · '+info(p).join(' · ')))
+  if(p) by('summary').append(make('strong',p.name+' · '+pointLayer(p)+' · '+info(p).join(' · ')))
   by('summary').append(make('p',details(p)))
   show('confirm',p?.candidate && p.layer===1)
   if(p?.xyz && !p.relative){
@@ -170,14 +171,14 @@ function draw(){
     const n=p.number??(points.indexOf(p)+1)
     const [dir,dist]=info(p)
     const flag=({appeared:'Yeni gözlem',shifted:'Konum farkı',uncertain:'Belirsiz'})[changed.get(p.id)]
-    const alt=n+'. '+p.name+', '+tiers[p.layer]+', '+dir+', '+dist+(flag?', '+flag:'')
+    const alt=n+'. '+p.name+', '+pointLayer(p)+', '+dir+', '+dist+(flag?', '+flag:'')
     function pick(){ selected=p.id; draw() }
     const item=make('li'), row=btn('',pick,alt)
     row.dataset.key=p.id
     row.dataset.layer=p.layer
     row.setAttribute('aria-pressed',String(p===active))
     const left=make('span'), right=make('span','','side')
-    left.append(make('strong',p.name),make('span',tiers[p.layer],'sub'))
+    left.append(make('strong',p.name),make('span',pointLayer(p),'sub'))
     if(flag)left.append(make('span',flag,'note sub'))
     right.append(make('span',dir),make('span',dist,'sub'))
     row.append(badge(n),left,right)

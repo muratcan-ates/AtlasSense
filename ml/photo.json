@@ -1,0 +1,98 @@
+{
+  "zoom": [
+    true,
+    false,
+    true,
+    true
+  ],
+  "thresholds": [
+    0.66,
+    0.66,
+    0.64,
+    0.74
+  ],
+  "validation": {
+    "traffic cone": {
+      "images": 49,
+      "targets": 194,
+      "predictions": 30,
+      "tp": 14,
+      "precision": 0.4667,
+      "recall": 0.0722,
+      "larger_targets": 2,
+      "larger_tp": 2
+    },
+    "trash can": {
+      "images": 70,
+      "targets": 87,
+      "predictions": 51,
+      "tp": 29,
+      "precision": 0.5686,
+      "recall": 0.3333,
+      "larger_targets": 51,
+      "larger_tp": 25
+    },
+    "storefront": {
+      "images": 100,
+      "targets": 288,
+      "predictions": 146,
+      "tp": 44,
+      "precision": 0.3014,
+      "recall": 0.1528,
+      "larger_targets": 73,
+      "larger_tp": 30
+    },
+    "entrance": {
+      "images": 100,
+      "targets": 111,
+      "predictions": 49,
+      "tp": 38,
+      "precision": 0.7755,
+      "recall": 0.3423,
+      "larger_targets": 42,
+      "larger_tp": 22
+    }
+  },
+  "test": {
+    "traffic cone": {
+      "images": 63,
+      "targets": 225,
+      "predictions": 52,
+      "tp": 20,
+      "precision": 0.3846,
+      "recall": 0.0889,
+      "larger_targets": 12,
+      "larger_tp": 5
+    },
+    "trash can": {
+      "images": 71,
+      "targets": 88,
+      "predictions": 55,
+      "tp": 25,
+      "precision": 0.4545,
+      "recall": 0.2841,
+      "larger_targets": 41,
+      "larger_tp": 20
+    },
+    "storefront": {
+      "images": 110,
+      "targets": 318,
+      "predictions": 254,
+      "tp": 57,
+      "precision": 0.2244,
+      "recall": 0.1792,
+      "larger_targets": 80,
+      "larger_tp": 30
+    },
+    "entrance": {
+      "images": 110,
+      "targets": 127,
+      "predictions": 44,
+      "tp": 33,
+      "precision": 0.75,
+      "recall": 0.2598,
+      "larger_targets": 42,
+      "larger_tp": 16
+    }
+  }
+}

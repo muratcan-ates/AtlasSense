@@ -264,6 +264,7 @@ export function motionUI(saveStop){
     auto=null
     nextGrid=0
     by('xrAutoStatus').textContent=''
+    by('streetXRStatus').textContent=''
     clearInterval(watchdog)
     lastFrame=undefined
     latestTime=-Infinity
@@ -291,7 +292,8 @@ export function motionUI(saveStop){
     by('xrAutoStatus').hidden=!recognize
     if(recognize){
       const notice=value=>{by('xrAutoStatus').textContent=value}
-      const models=localModels({progress:notice})
+      const models=localModels({progress:notice,street:by('streetLive').checked,
+        streetStatus:value=>{by('streetXRStatus').textContent=value}})
       auto=autoMapping({models,clock:sampleTime,notice,changed:()=>{if(session)paint(true)}})
       notice('Kamera erişimi bekleniyor.')
     }

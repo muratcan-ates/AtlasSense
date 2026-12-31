@@ -24,7 +24,7 @@ namespace AtlasSense
 
         private static readonly HashSet<string> Landmarks = new HashSet<string>
         {
-            "building", "building corner", "building entrance", "entrance", "gate", "door",
+            "storefront", "magaza cephesi", "building", "building corner", "building entrance", "entrance", "gate", "door",
             "metro entrance", "subway entrance", "wall", "stairs", "staircase", "ramp", "bridge",
             "bina", "bina kosesi", "bina girisi", "giris", "kapi", "metro girisi",
             "duvar", "merdiven", "rampa", "kopru"

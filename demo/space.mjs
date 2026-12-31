@@ -3,7 +3,7 @@ import {compareObjects} from './differences.mjs'
 // +x right, +y up, +z forward. Camera captures use relative units, never metres.
 export const tiers = ['Anlık', 'Değişken', 'Sabit']
 const live = new Set(['person','bird','cat','dog','sheep','cow','horse','bear','elephant','giraffe','zebra'])
-const structures = new Set(['traffic light','fire hydrant','stop sign','door','building','entrance','stairs','corner','bridge','bench','parking meter'])
+const structures = new Set(['traffic light','fire hydrant','stop sign','door','building','entrance','storefront','stairs','corner','bridge','bench','parking meter'])
 const dictionary = {
   person:'Yaya', bicycle:'Bisiklet', car:'Otomobil', motorcycle:'Motosiklet', bus:'Otobüs', train:'Tren',
   truck:'Kamyon', 'traffic light':'Trafik ışığı', 'fire hydrant':'Yangın musluğu', 'stop sign':'Dur levhası',
@@ -21,7 +21,7 @@ const dictionary = {
   couch:'Kanepe', backpack:'Sırt çantası', suitcase:'Valiz', umbrella:'Şemsiye', book:'Kitap',
   bottle:'Şişe', 'potted plant':'Saksı', 'cell phone':'Telefon', cup:'Bardak', table:'Masa', 'dining table':'Masa',
   tv:'Televizyon', laptop:'Bilgisayar', 'traffic cone':'Koni', barrier:'Bariyer', 'trash can':'Çöp kutusu', door:'Kapı',
-  corner:'Bina köşesi', stairs:'Merdiven', entrance:'Giriş', building:'Bina', bridge:'Köprü'
+  storefront:'Mağaza cephesi', corner:'Bina köşesi', stairs:'Merdiven', entrance:'Giriş', building:'Bina', bridge:'Köprü'
 }
 export function classify(label, moving = false, confirmed = false) {
   if (moving || live.has(label)) return 0

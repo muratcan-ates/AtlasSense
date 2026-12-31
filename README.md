@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Araştırma sürümü 0.4.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Araştırma sürümü 0.5.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -19,6 +19,21 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 3. **2. gözlem** ile çöp kutusunun önceki ve yeni konumunu, **3. gözlem** ile girişe eklenen bariyeri inceleyin. **Radarda göster** ilgili işareti seçer. Kesik daire önceki konumu gösterir. Bu değişiklikler örnek veridir.
 4. **Çarşı girişi**, **Bina köşesi** ve **Merdiven** duraklarını seçip her birine hatırlama ipucu ekleyin. Örneğin bir kemeri yankıyla eşleştirin. Oklar, aynı sahnede seçtiğiniz durakların sırasını gösterir. Yürünebilir güzergâh hesaplanmaz.
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
+
+## AtlasSense sokak modeli
+
+**Canlı tanıma → Deneysel sokak modelini de kullan** kutusunu işaretleyip **Kamerayı başlat** veya **3B AR ile tanı** seçeneğine basın. **Kamera ve fotoğraf** bölümünde de aynı kutu var. Seçeneği ilk kez açınca yaklaşık 25 MB ek model ve gerekirse WebAssembly çalışma dosyaları indirilir. Ek model yüklenemediğinde temel tanıma çalışmaya devam eder. Yeni dört sınıfın algılanmadığı durum alanında belirtilir.
+
+| Model etiketi | Katman | Sınır |
+| --- | --- | --- |
+| Trafik konisi | Değişken | Uzakta ve küçük görünen konilerin çoğu kaçıyor |
+| Çöp kutusu | Değişken | Farklı tiplerde ve iç mekânlarda hata olabilir |
+| Mağaza cephesi | Sabit adayı | Vitrin, reklam ve tabela karışabilir. Marka veya işletme adı okunmaz |
+| Bina girişi | Sabit adayı | Kapının açık, ulaşılabilir veya geçişe uygun olduğu belirlenemez |
+
+Canlı mod her analizde tüm kareyi tek geçişte işler. Fotoğrafta ayrıca dört yakın bölgeyi inceler. Fotoğraftaki sabit adayları, elle doğrulanana kadar değişken katmanında kalır. AR modunda sabit adayını doğrulamak için iki tutarlı 3B ölçüm gerekir. Etiket doğruluğu, derinlik doğruluğu ve fiziksel geçiş güvenliği ayrı konulardır.
+
+**Sınırlar belirgin.** Eğitim ve eşik seçiminden ayrılan 242 gerçek fotoğrafta tek geçişte 225 koninin 11’i, 88 çöp kutusunun 25’i, vitrin ve tabela dâhil 318 mağaza bölgesinin 32’si ve 127 girişin 27’si doğru konumlandı. Sınıf ve kutu örtüşmesi birlikte değerlendirildi. Bu sonuçlar sokakta güvenli kullanım için yetersizdir. [Model kartı, hatalar ve eğitim adımları](ml/README.md) iki modu ve sınıf başına yanlış işaretleri karşılaştırır.
 
 ## Canlı tanıma
 
@@ -38,7 +53,7 @@ Kişilere kalıcı kimlik atanmaz. Sabit adayları ve değişken nesneler, sın�
 
 Canlı tanımada en düşük model skoru 0,60'tır. Bu skor bir güvenlik olasılığı değildir. İşlemciye bağlı olarak normal kamera saniyede en fazla dört, AR beş analiz başlatır. AR için en fazla 48 × 48 derinlik örneği alınır. Kutunun ortasında 3 × 3 ile 5 × 5 arasındaki bölgenin en az %75'i tutarlı olmalıdır. 0,3–5 m aralığı dışındaki derinlikler ve 1,2 saniyeden geç gelen AR sonuçları kabul edilmez. En fazla 20 otomatik 3B işaret bulunur. Küçük, örtülü veya az ışık alan nesneler atlanabilir. Kutunun merkezinde arka plan ölçülebilir.
 
-Canlı model **EfficientDet-Lite0** için ilk yüklemede kod ve ağırlıklar yaklaşık 16 MB tutar. Normal kameranın isteğe bağlı derinlik modeli ve çalışma ortamı yaklaşık 48 MB daha gerektirebilir. Hızlı algılayıcı yüklenemezse YOLOS Tiny denenir. Bu modellerin etiketleri arasında koni, çöp kutusu, bariyer, kapı veya belirli bir mağaza bulunmuyor. Bu nesneler için **Canlı 3B** ekranında uygun etiketi elle seçin.
+Canlı model **EfficientDet-Lite0** için ilk yüklemede kod ve ağırlıklar yaklaşık 16 MB tutar. Normal kameranın isteğe bağlı derinlik modeli ve çalışma ortamı yaklaşık 48 MB daha gerektirebilir. Hızlı algılayıcı yüklenemezse YOLOS Tiny denenir. Temel modellerin sınıf listesi sınırlıdır. Dört ek sınıfı denemek için oturumu başlatmadan önce sokak modelini açın. Bariyer gibi diğer nesneleri **Canlı 3B** ekranında elle işaretleyin.
 
 ## Telefon hareket ederken konum takibi
 
@@ -71,7 +86,7 @@ Derinlik desteği yoksa tarayıcı yalnızca ışının kesişim izlerini ve ell
 **Kamera ve fotoğraf** bölümünde bir fotoğraf seçin veya kamerayı açıp tek kare alın. Kameraya erişim için destekleyen tarayıcılarda HTTPS veya localhost kullanın. Kamera kare alındıktan sonra kapanır. **Modeli yükle ve analiz et** ile nesne algılama ve göreli derinlik tahmini çalışır.
 
 - İlk kullanımda yaklaşık 60 MB kod ve model indirmesi gerekebilir. Bu işlem çevrim içi bağlantı, WebAssembly ve yeterli tarayıcı belleği gerektirir. Model yüklenemezse elle işaretleme çalışır.
-- YOLOS Tiny, COCO sınıflarıyla sınırlıdır. Koni, bariyer, çöp kutusu, belirli bir mağaza ve bina girişlerinin otomatik tanınması bu sürümde yoktur. **Elle işaretle** ile nesneyi ve görüntü konumunu belirleyin. Uygun bir yapıyı durak yapmadan önce sabit referans olarak doğrulayın.
+- YOLOS Tiny, COCO sınıflarıyla sınırlıdır. İsteğe bağlı sokak modeli dört sınıfı bu listeye ekler. **Elle işaretle** ile nesneyi ve görüntü konumunu belirleyin. Uygun bir yapıyı durak yapmadan önce sabit referans olarak doğrulayın.
 - Tarayıcı tek kareyi inceler. Hareketi, mutlak ölçeği ve kamera dışındaki bölgeleri bilemez. Kadranın arka yarısında işaret olmaması bu alanda engel olmadığı anlamına gelmez. Renk ve şekle ek olarak metin etiketlerini kontrol edin.
 - Göreli derinlik, kutunun içinden örneklenen ters derinlik değerleri ile hesaplanır. Varsayımsal kamera açısı ile X, Y, Z için çizim koordinatlarına dönüştürülür. Yalnızca aynı kare içinde karşılaştırın. Derinlik yoksa nesne listelenir ve radara konum uydurulmaz.
 - Farklı karelerden seçilen duraklar bir hatırlama listesinde sıralanabilir. Görsel bağlar sadece aynı karedeki ardışık duraklar arasında çizilir. Konum bilgisi içeren farklı haritalar otomatik birleştirilmez.
@@ -123,7 +138,7 @@ dotnet run --project tests/CoreTests.csproj -c Release
 node --test demo/*.test.*
 ```
 
-Tek HTML üretmek için Python 3 ve `esbuild` gerekir. Derleme aracı PATH üzerinde olmalı veya `ESBUILD` ortam değişkeni çalıştırılabilir dosyayı göstermelidir. Örnek sokak ve elle işaretleme çevrim dışı çalışır. Model dosyaları HTML içine gömülmez.
+Tek HTML üretmek için Python 3 ve `esbuild` gerekir. Derleme aracı PATH üzerinde olmalı veya `ESBUILD` ortam değişkeni çalıştırılabilir dosyayı göstermelidir. Örnek sokak ve elle işaretleme çevrim dışı çalışır. AtlasSense’in küçük algılama katmanı HTML dosyasına dâhildir. Büyük görüntü modelleri ilk kullanımda indirilir.
 
 ```sh
 python3 scripts/build_demo.py dist/AtlasSense.html
@@ -133,11 +148,12 @@ python3 scripts/build_demo.py dist/AtlasSense.html
 
 ## Lisans ve üçüncü taraf bileşenleri
 
-AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. Harici modeller ve araçlar kendi lisanslarına tabidir. Model ağırlıkları bu depoya dahil değildir.
+AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. Eğitilmiş [sokak modeli ağırlıkları](demo/street-weights.mjs) ayrı olarak [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda [model kartı ve atıfları](ml/README.md) koruyun. Harici model ve araçların kendi lisansları vardır. Eğitim fotoğrafları ve büyük ön eğitimli modeller depoda tutulmaz.
 
 - [MediaPipe Tasks Vision 0.10.35](https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs) ve [nesne algılama kılavuzu](https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector/web_js)
 - [EfficientDet-Lite0](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0) ve [int8 v1 ağırlıkları](https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite)
 - [Transformers.js 3.7.6](https://github.com/huggingface/transformers.js/tree/3.7.6) ve ONNX Runtime Web
+- [DINOv2 Small, ONNX q8](https://huggingface.co/Xenova/dinov2-small/tree/c2bb04a51fab207c420665f1946016107bffc701)
 - [YOLOS Tiny model sürümü](https://huggingface.co/Xenova/yolos-tiny/tree/4c9a10a995f309a4183e74e0f5e9963418e7462d)
 - [Depth Anything V2 Small model sürümü](https://huggingface.co/onnx-community/depth-anything-v2-small/tree/4472b7362082ad9968fee890ca0f1e5aca36b93d)
 - [Unity AR Foundation](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.0/manual/index.html)

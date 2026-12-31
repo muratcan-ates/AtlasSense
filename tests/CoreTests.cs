@@ -56,7 +56,7 @@ internal static class CoreTests
     {
         var memory = new SpatialMemory();
         var palace = new MemoryPalace("Test", "map");
-        foreach (string label in new[] { "traffic_light", "fire hydrant", "stop-sign", "bench", "BİNA GİRİŞİ" })
+        foreach (string label in new[] { "traffic_light", "fire hydrant", "stop-sign", "bench", "BİNA GİRİŞİ", "storefront", "mağaza cephesi" })
         {
             Check(DetectionCandidate.TryCreate(label, 1, out var marker));
             Check(marker.Kind == DetectionKind.LandmarkCandidate && marker.StorageLayer == Temporary);

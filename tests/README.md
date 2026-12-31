@@ -6,7 +6,7 @@ Depo kökünde `dotnet run --project tests/CoreTests.csproj -c Release` ve `node
 
 ### Uçtan uca tarayıcı kontrolü
 
-Python 3.9 veya üzeri bir sanal ortamda Playwright ve Chromium kurduktan sonra aşağıdaki dört testi çalıştırın. Özel Chromium yolu için `CHROMIUM` ortam değişkeni kullanılabilir. Testler yerel dosyaları ve üretilen görüntüleri kullanır. Kamera izni ve model ağırlıkları gerekmez.
+Python 3.9 veya üzeri bir sanal ortamda Playwright ve Chromium kurduktan sonra aşağıdaki beş testi çalıştırın. Özel Chromium yolu için `CHROMIUM` ortam değişkeni kullanılabilir. Testler yerel dosyaları ve üretilen görüntüleri kullanır. Kamera izni ve model ağırlıkları gerekmez.
 
 ```sh
 python -m pip install playwright
@@ -15,17 +15,23 @@ python tests/browser_smoke.py
 python tests/motion_xr_smoke.py
 python tests/live_camera_smoke.py
 python tests/recognition_xr_smoke.py
+python tests/street_camera_smoke.py
 ```
 
 İkinci test desteklenmeyen tarayıcıyı, aynı sayfada yeniden denemeyi, sentetik WebXR konumlarını, derinlik desteği olan ve olmayan kareleri, kesintiyi ve kayıt izinlerini sınar. WebXR cihazının kendisi ve özel WebGL katmanı bu testte taklit edilir. 2B çizim ve arayüz gerçek Chromium üzerinde çalışır.
 
 Üçüncü test, canvas üzerinden üretilen video akışında izin reddi, tekrar başlatma, filtreler, göreli ve eksik derinlik, kapanış ve gecikmiş sonuçları sınar. Dördüncü test gerçek WebGL tarayıcı kodunu yapay XR verileriyle çalıştırır. Görüntü yönünü, üç katmanı, kullanıcı onayını, ölçüm anındaki pozu, konum takibinin sıfırlanmasını ve derinlik yokken işaret üretilmemesini denetler. Her iki test de model çıktısını taklit eder. Testteki koni etiketi gerçek model desteği anlamına gelmez.
 
+Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda temel modelle devam edilmesini, dört sınıfın doğru katmana gidişini, AR onayını ve kaynakların kapatılmasını sınar. Cihaz ve algılayıcı sonuçları yapaydır. Gerçek verilerdeki performans [model kartında](../ml/README.md) yer alır.
+
+Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
+
 ## Canlı model ve cihaz kontrolü
 
 1. HTTPS veya localhost üzerinden **Canlı tanıma** ekranını açın. Örnek görünümde kamera izni istenmemeli. Sabit bir konumda, kişilerin rızasıyla ve kontrollü bir sahnede önce **Kamerayı başlat** seçeneğini deneyin. Kare numarası artmalı. Görüntüdeki nesnelerin adlarını ve tahminlerini elle karşılaştırın. Göreli derinlik hazır olana kadar kadrana nokta konmamalı.
-2. Kamerayı kapatıp **3B AR ile tanı** seçeneğini açın. Bilinen mesafedeki bir bankı farklı açılardan ölçün. Yalnızca iki tutarlı ölçümden sonra elle onay mümkün olmalı. Kişi işaretleri için bu seçenek hiç görünmemeli. Oturumu kapatınca yalnızca seçtiğiniz durak hafıza sarayında kalmalı.
-3. Ölçümü aynı açı ve farklı açılar için ayrı kaydedin. Gerçek mesafeye göre konum hatasını, işaret sayısını, atlanan nesneleri, yanlış sınıfları, göreli gecikmeyi ve takip kesintilerini ölçün. İşaret çıkmayan alanları boş kabul etmeyin. İzin verilmediğinde, derinlik yokken ve bağlantı kesilince durumu kontrol edin.
+2. Kamerayı kapatıp **Deneysel sokak modelini de kullan** seçeneğini işaretleyin. Ayrı ayrı yakın ve uzak koni, çöp kutusu, vitrin ve bina girişi içeren kareleri deneyin. Dört sınıfın da bulunmadığı görüntülerdeki yanlış işaretleri kaydedin. Bir fotoğrafı **Kamera ve fotoğraf** bölümünde aynı seçenekle deneyin. Yakın taramadan gelen kutular özgün görüntü koordinatlarında görünmeli.
+3. Kamerayı kapatıp **3B AR ile tanı** seçeneğini açın. Bilinen mesafedeki bir bankı farklı açılardan ölçün. Yalnızca iki tutarlı ölçümden sonra elle onay mümkün olmalı. Kişi işaretleri için bu seçenek hiç görünmemeli. Oturumu kapatınca yalnızca seçtiğiniz durak hafıza sarayında kalmalı.
+4. Ölçümü aynı açı ve farklı açılar için ayrı kaydedin. Gerçek mesafeye göre konum hatasını, işaret sayısını, atlanan nesneleri, yanlış sınıfları, göreli gecikmeyi ve takip kesintilerini ölçün. İşaret çıkmayan alanları boş kabul etmeyin. İzin verilmediğinde, derinlik yokken ve bağlantı kesilince durumu kontrol edin.
 
 ## Hareket deneyi
 

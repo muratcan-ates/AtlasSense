@@ -1,58 +1,109 @@
 import {loadDetector} from './live-detector.mjs'
 import {loadRelativeDepth,loadVision} from './vision.js'
 
+// Keep the optional code and its weights off the default camera path.
+async function loadStreet(progress){
+  const {loadStreetDetector}=await import('./street-detector.mjs')
+  return loadStreetDetector(progress)
+}
+
+const disposeModels=(...models)=>Promise.allSettled(models.map(async m=>m?.dispose()))
+const predict=async (model,canvas,options)=>model.detect(canvas,options)
+
+// Both live renderers cap their lists at 20. Scores from different detectors
+// are not calibrated against each other. Split a crowded frame fairly, with
+// unused slots going to the other detector. The photo list is uncapped.
+function mergeLive(base,extra){
+  if(base.length+extra.length<=20)return base.concat(extra)
+  const ranked=items=>items.filter(d=>d.score>=.6).sort((a,b)=>b.score-a.score)
+  const main=ranked(base),street=ranked(extra)
+  const limit=Math.min(main.length,Math.max(10,20-street.length))
+  return main.slice(0,limit).concat(street.slice(0,20-limit))
+}
+
 // A model belongs to one camera session. Closing during a download or a
 // prediction must never update the next session or dispose a model mid-read.
+// A photo session borrows the existing YOLOS/depth engine from captureUI.
 export function localModels({relative=false,progress=()=>{},load=loadDetector,
-    backup=loadVision,depthLoader=loadRelativeDepth}={}){
-  let detector,depth,opening,depthOpening,active,closing,closed=false
+    backup=loadVision,depthLoader=loadRelativeDepth,street=false,streetLoader=loadStreet,
+    streetStatus=progress,photoEngine}={}){
+  let detector,depth,extension,opening,depthOpening,active,closing,ready=false,closed=false
   const report=value=>{if(!closed)progress(value)}
+  const streetReport=value=>{if(!closed)streetStatus(value)}
   async function prepare(){
-    try{detector=await load(report)}
+    try{detector=photoEngine||await load(report)}
     catch{
       if(closed)return
       report('Hızlı model yüklenemedi. YOLOS Tiny deneniyor…')
       detector=await backup(report,{detectorOnly:true})
     }
+    if(!closed && street){
+      try{
+        streetReport('Deneysel sokak modeli yükleniyor…')
+        extension=await streetLoader(streetReport)
+        streetReport('Deneysel sokak modeli açık. Tahminler hatalı olabilir.')
+      }catch{streetReport('Deneysel sokak modeli yüklenemedi. Temel modelle devam ediliyor.')}
+    }
     // Ordinary RGB can already return boxes while the larger depth model loads.
     if(!closed && relative)depthOpening=prepareDepth()
+    ready=!closed
   }
   async function prepareDepth(){
     try{depth=await depthLoader(report)}
     catch{report('Derinlik kullanılamıyor. Algılama 2B olarak sürecek.')}
   }
   async function infer(canvas){
-    // The detector must consume the input synchronously. The ordinary-camera
-    // loop also keeps its canvas unchanged through relative depth estimation.
-    const found=await detector.detect(canvas)
+    // Both detectors snapshot the same XR canvas before the first yield. Even
+    // if the primary fails, don't dispose its partner mid-prediction.
+    const [base,extra]=await Promise.allSettled([
+      predict(detector,canvas),extension?predict(extension,canvas,{photo:Boolean(photoEngine)}):[]
+    ])
     if(closed)return []
+    if(extra.status==='rejected' || !Array.isArray(extra.value)){
+      const failed=extension
+      extension=null
+      streetReport('Deneysel sokak modeli durdu. Temel modelle devam ediliyor.')
+      await disposeModels(failed)
+      if(closed)return []
+    }
+    if(base.status==='rejected')throw base.reason
+    const added=extension?extra.value:[]
+    if(photoEngine)return base.value.concat(added.map(d=>{
+      const [x,y,w,h]=d.box
+      return {...d,depth:photoEngine.depthAt(x+w/2,y+h/2)}
+    }))
+    const found=added.length?mergeLive(base.value,added):base.value
     if(!depth || !found.length)return found
     try{return await depth.attach(canvas,found)}
     catch{
       const failed=depth
       depth=null
-      await failed.dispose()
+      await disposeModels(failed)
       report('Derinlik kesildi. Yalnızca karedeki nesneler gösteriliyor.')
       return found
     }
   }
   return {
-    get name(){return detector?.name||''},
+    get name(){return [detector?.name,extension?.name].filter(Boolean).join(' + ')},
+    get streetActive(){return !closed && Boolean(extension)},
     open(){
       if(closed)throw new Error('Oturum kapalı.')
       return opening??=prepare()
     },
     async detect(canvas){
-      if(closed||!detector||active)throw new Error('Model hazır değil.')
+      if(closed||!ready||active)throw new Error('Model hazır değil.')
       active=infer(canvas)
-      try{return await active}finally{active=null}
+      try{
+        const found=await active
+        return closed?[]:found
+      }finally{active=null}
     },
     close(){
       closed=true
       return closing??=(async()=>{
         await Promise.allSettled([opening,depthOpening,active])
-        await Promise.allSettled([detector,depth].map(async m=>m?.dispose()))
-        detector=depth=null
+        await disposeModels(photoEngine?null:detector,depth,extension)
+        detector=depth=extension=null
       })()
     }
   }

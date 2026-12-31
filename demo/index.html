@@ -79,10 +79,15 @@
       <button id="discard" hidden>Görüntüyü kaldır</button>
     </div>
     <div id="cameraView" hidden><video playsinline muted autoplay></video><canvas id="image" role="img" aria-label="Güncel kamera karesi ve numaralı işaretler. Metin karşılıkları nesne listesinde." hidden></canvas></div>
+    <div class="streetOption">
+      <label class="check"><input type="checkbox" id="streetPhoto" aria-describedby="streetPhotoHelp" autocomplete="off">Deneysel sokak modelini de kullan</label>
+      <p id="streetPhotoHelp">Fotoğrafın tamamını ve dört yakın bölgeyi tarar. Analiz daha uzun sürebilir. Koni, çöp kutusu, mağaza cephesi ve giriş arar. Küçük nesneleri kaçırabilir, tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. İlk analizde yaklaşık 25 MB ek model dosyası indirilir.</p>
+    </div>
+    <p class="streetStatus" id="streetPhotoStatus" role="status"></p>
     <div class="row"><button class="primary" id="detect" disabled>Modeli yükle ve analiz et</button><button id="mark" disabled>Elle işaretle</button></div>
     <p id="visionStatus" role="status"></p>
     <form id="annotation" hidden>
-      <label>Nesne<select id="kind"><option value="door">Kapı</option><option value="stairs">Merdiven</option><option value="corner">Bina köşesi</option><option value="entrance">Giriş</option><option value="traffic cone">Koni</option><option value="barrier">Bariyer</option><option value="trash can">Çöp kutusu</option><option value="person">Yaya</option></select></label>
+      <label>Nesne<select id="kind"><option value="door">Kapı</option><option value="stairs">Merdiven</option><option value="corner">Bina köşesi</option><option value="entrance">Giriş</option><option value="storefront">Mağaza cephesi</option><option value="traffic cone">Koni</option><option value="barrier">Bariyer</option><option value="trash can">Çöp kutusu</option><option value="person">Yaya</option></select></label>
       <p>Görüntüye dokun veya konumu aşağıdan seç. Derinlik olmadan işaret yalnızca fotoğrafta ve listede görünür.</p>
       <label>Soldan konum <output id="horizontal">50%</output><input type="range" min="2" max="98" value="50" id="u"></label>
       <label>Üstten konum <output id="vertical">50%</output><input type="range" min="2" max="98" value="50" id="v"></label>
@@ -191,6 +196,11 @@
     </div>
     <p id="autoStatus" role="status">Örnek ölçümler gösteriliyor. Kamera kapalı, model çalışmıyor.</p>
     <p id="autoConsent">Başlatınca model dosyaları indirilir. Görüntü cihazda işlenir. Normal kamera göreli derinlik tahmini yapar. AR için ek kamera izni ve uyumlu derinlik verisi gerekir.</p>
+    <div class="streetOption" id="streetLiveOption">
+      <label class="check"><input type="checkbox" id="streetLive" aria-describedby="streetLiveHelp" autocomplete="off">Deneysel sokak modelini de kullan</label>
+      <p id="streetLiveHelp">Kamera ve AR’de koni, çöp kutusu, mağaza cephesi ve giriş arar. Çok sayıda koniyi kaçırır ve tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. İlk kullanımda yaklaşık 25 MB ek model ve gerekirse çalışma dosyaları indirilir.</p>
+    </div>
+    <p class="streetStatus" id="streetLiveStatus" role="status"></p>
     <div class="scanGrid">
       <div>
         <div class="sceneFrame" id="scanFrame">
@@ -223,11 +233,26 @@
         <ol id="scanList" tabindex="-1" aria-label="Tanınan nesneler"></ol>
       </div>
     </div>
+    <details id="streetResults">
+      <summary>Deneysel sokak modeli neleri kaçırıyor?</summary>
+      <p>242 ayrı test fotoğrafında, canlı kameradaki gibi her kareyi bir kez analiz ettik. Fiziksel telefon ve sokak denemeleri henüz yapılmadı.</p>
+      <table>
+        <caption>Doğru konumlanan nesne sayıları</caption>
+        <thead><tr><th scope="col">Sınıf</th><th scope="col">Etiketli</th><th scope="col">Bulunan</th><th scope="col">Yanlış işaret</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Koni</th><td>225</td><td>11</td><td>17</td></tr>
+          <tr><th scope="row">Çöp kutusu</th><td>88</td><td>25</td><td>30</td></tr>
+          <tr><th scope="row">Mağaza cephesi</th><td>318</td><td>32</td><td>100</td></tr>
+          <tr><th scope="row">Giriş</th><td>127</td><td>27</td><td>18</td></tr>
+        </tbody>
+      </table>
+      <p>Doğru sayılması için sınıfın eşleşmesi ve iki kutunun kesişiminin birleşim alanının en az yarısını kaplaması gerekiyor. Yanlış işaretler konum hatalarını ve yinelenen tahminleri de içeriyor. Model skoru yolun güvenli olduğunu göstermez.</p>
+    </details>
     <details id="scanHelp">
       <summary>Otomatik haritalama nasıl çalışır?</summary>
       <p><strong>Normal kamerada</strong> aynı karedeki nesnelerin göreli yerleri karşılaştırılır. Derinlik tahmini yoksa nesneler yalnız görüntüde ve listede kalır.</p>
       <p><strong>3B AR ile tanı</strong> seçeneği, destekli bir cihazda kamera pozu ve derinliğiyle aynı anda ölçülen nesneleri yerel haritaya yerleştirir. Eksik veya gecikmiş ölçümler konuma dönüştürülmez. İşaretler önceki gözlemlerden kalabilir. Takip koparsa harita temizlenir.</p>
-      <p>Yaya ve hayvanlar anlık, taşınabilir nesneler değişken, trafik ışığı gibi yapılar sabit adayıdır. Bir sabit adayını iki tutarlı ölçümden sonra AR listesinde doğrulayabilirsin. Yalnızca onayladığın durağın adı hafıza sarayına eklenir. Modeller koni, çöp kutusu, kapı ve belirli mağazaları tanımaz. Bunları Canlı 3B bölümünde elle işaretleyebilirsin.</p>
+      <p>Yaya ve hayvanlar anlık, taşınabilir nesneler değişken, trafik ışığı gibi yapılar sabit adayıdır. Bir sabit adayını iki tutarlı ölçümden sonra AR listesinde doğrulayabilirsin. Yalnızca onayladığın durağın adı hafıza sarayına eklenir. Deneysel model vitrini veya tabelayı mağaza cephesi olarak algılayabilir. Bir girişin ya da mağazanın yerini doğrulamadan önce çevreni kontrol et.</p>
     </details>
   </section>
   <section id="palace" aria-labelledby="palaceTitle">
@@ -252,6 +277,7 @@
     <div class="between"><strong>AtlasSense · Canlı 3B</strong><button id="xrExit">AR’yi kapat</button></div>
     <p id="xrNotice" role="status">Konum bekleniyor…</p>
     <p id="xrAutoStatus" hidden></p>
+    <p class="streetStatus" id="streetXRStatus" role="status"></p>
     <div class="xrStrip">
       <canvas id="xrRadar" aria-hidden="true"></canvas>
       <div><p id="xrCount"></p><ol id="xrList" aria-label="Haritadaki işaretler"></ol></div>
@@ -269,7 +295,7 @@
     <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.4.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · MIT</footer>
+<footer>AtlasSense · 0.5.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Sokak modeli CC BY-SA 4.0</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

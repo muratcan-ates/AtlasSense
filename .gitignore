@@ -27,3 +27,10 @@ Recordings/
 __pycache__/
 node_modules/
 /dist/
+
+# Local training data, feature caches and intermediate checkpoints
+/ml/data/
+/ml/work/
+*.pt
+*.onnx
+*.npy

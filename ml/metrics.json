@@ -1,0 +1,153 @@
+{
+  "epoch": 9,
+  "train_views": 2982,
+  "thresholds": [
+    0.62,
+    0.66,
+    0.64,
+    0.68
+  ],
+  "images": {
+    "CMP Facade Database": {
+      "train": 396,
+      "val": 100,
+      "test": 110
+    },
+    "LVIS v1": {
+      "train": 494,
+      "val": 117,
+      "test": 132
+    },
+    "synthetic": {
+      "train": 534,
+      "val": 0,
+      "test": 116
+    }
+  },
+  "validation": {
+    "traffic cone": {
+      "images": 49,
+      "targets": 194,
+      "predictions": 11,
+      "tp": 6,
+      "precision": 0.5455,
+      "recall": 0.0309,
+      "larger_targets": 2,
+      "larger_tp": 1
+    },
+    "trash can": {
+      "images": 70,
+      "targets": 87,
+      "predictions": 51,
+      "tp": 29,
+      "precision": 0.5686,
+      "recall": 0.3333,
+      "larger_targets": 51,
+      "larger_tp": 25
+    },
+    "storefront": {
+      "images": 100,
+      "targets": 288,
+      "predictions": 72,
+      "tp": 19,
+      "precision": 0.2639,
+      "recall": 0.066,
+      "larger_targets": 73,
+      "larger_tp": 16
+    },
+    "entrance": {
+      "images": 100,
+      "targets": 111,
+      "predictions": 51,
+      "tp": 34,
+      "precision": 0.6667,
+      "recall": 0.3063,
+      "larger_targets": 42,
+      "larger_tp": 21
+    }
+  },
+  "test": {
+    "traffic cone": {
+      "images": 63,
+      "targets": 225,
+      "predictions": 28,
+      "tp": 11,
+      "precision": 0.3929,
+      "recall": 0.0489,
+      "larger_targets": 12,
+      "larger_tp": 4
+    },
+    "trash can": {
+      "images": 71,
+      "targets": 88,
+      "predictions": 55,
+      "tp": 25,
+      "precision": 0.4545,
+      "recall": 0.2841,
+      "larger_targets": 41,
+      "larger_tp": 20
+    },
+    "storefront": {
+      "images": 110,
+      "targets": 318,
+      "predictions": 132,
+      "tp": 32,
+      "precision": 0.2424,
+      "recall": 0.1006,
+      "larger_targets": 80,
+      "larger_tp": 23
+    },
+    "entrance": {
+      "images": 110,
+      "targets": 127,
+      "predictions": 45,
+      "tp": 27,
+      "precision": 0.6,
+      "recall": 0.2126,
+      "larger_targets": 42,
+      "larger_tp": 14
+    }
+  },
+  "synthetic_test": {
+    "traffic cone": {
+      "images": 116,
+      "targets": 56,
+      "predictions": 51,
+      "tp": 48,
+      "precision": 0.9412,
+      "recall": 0.8571,
+      "larger_targets": 52,
+      "larger_tp": 47
+    },
+    "trash can": {
+      "images": 116,
+      "targets": 62,
+      "predictions": 62,
+      "tp": 59,
+      "precision": 0.9516,
+      "recall": 0.9516,
+      "larger_targets": 62,
+      "larger_tp": 59
+    },
+    "storefront": {
+      "images": 116,
+      "targets": 53,
+      "predictions": 38,
+      "tp": 24,
+      "precision": 0.6316,
+      "recall": 0.4528,
+      "larger_targets": 53,
+      "larger_tp": 24
+    },
+    "entrance": {
+      "images": 116,
+      "targets": 73,
+      "predictions": 57,
+      "tp": 47,
+      "precision": 0.8246,
+      "recall": 0.6438,
+      "larger_targets": 66,
+      "larger_tp": 45
+    }
+  }
+}

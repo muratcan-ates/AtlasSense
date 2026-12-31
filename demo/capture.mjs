@@ -1,5 +1,6 @@
 import {fromDetection} from './space.mjs'
 import {loadVision} from './vision.js'
+import {localModels} from './live-models.mjs'
 import {paintDifference} from './visits.mjs'
 
 export function captureUI(onPoints, onFrameChange){
@@ -10,7 +11,15 @@ export function captureUI(onPoints, onFrameChange){
   const raw=document.createElement('canvas')
   const context=view.getContext('2d')
   let stream=null, engine, items=[], generation=0, working=false, ready=false, frameId, nextId=0
-  let highlight
+  let highlight,streetModels
+  function releaseStreet(){
+    streetModels?.close()
+    streetModels=null
+  }
+  by('streetPhoto').onchange=()=>{
+    if(!by('streetPhoto').checked)releaseStreet()
+    by('streetPhotoStatus').textContent=items.some(p=>!p.manual)?'Seçimin bir sonraki analizde uygulanacak.':''
+  }
   let selected, visible=new Set([0,1,2])
   function overlay(id=selected,filters=visible){
     selected=id; visible=filters
@@ -50,6 +59,7 @@ export function captureUI(onPoints, onFrameChange){
   }
   function controls(){
     by('detect').disabled=!ready||working
+    by('streetPhoto').disabled=working
     by('mark').disabled=!ready
     by('undoMark').disabled=!items.some(p=>p.manual)
     by('freeze').hidden=!stream
@@ -68,6 +78,8 @@ export function captureUI(onPoints, onFrameChange){
   }
   function clear(keepReference=false){
     generation++; stop();engine?.clearFrame()
+    releaseStreet()
+    by('streetPhotoStatus').textContent=''
     ready=false;items=[];raw.width=raw.height=view.width=view.height=1
     by('photo').value='';by('annotation').hidden=true
     by('detect').textContent=engine?'Analiz et':'Modeli yükle ve analiz et'
@@ -134,8 +146,15 @@ export function captureUI(onPoints, onFrameChange){
       engine??=await loadVision(msg=>{if(token===generation)status(msg)})
       if(token!==generation)return
       status('Bu karede nesneler ve derinlik inceleniyor…')
-      const results=await engine.detect(raw)
+      if(by('streetPhoto').checked){
+        streetModels??=localModels({street:true,photoEngine:engine,
+          streetStatus:value=>{if(token===generation)by('streetPhotoStatus').textContent=value}})
+        await streetModels.open()
+        if(token!==generation)return
+      }
+      const results=await (streetModels||engine).detect(raw)
       if(token!==generation)return
+      if(streetModels && !streetModels.streetActive)releaseStreet()
       const marks=items.filter(p=>p.manual)
       for(const p of marks) p.xyz=point(p.kind,p.u,p.v)?.xyz??null
       const detected=results.map(d=>fromDetection(d,frameId,'model-'+(++nextId),raw.width/raw.height)).filter(Boolean)

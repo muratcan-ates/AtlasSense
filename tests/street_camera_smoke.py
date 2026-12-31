@@ -1,0 +1,200 @@
+"""Offline integration of the optional street detector with camera, photo and AR.
+
+Simulate device input and model outputs. Keep real model orchestration, WebGL
+camera capture, layer rules, depth projection and the user confirmation flow.
+"""
+
+import os
+import re
+
+from playwright.sync_api import expect, sync_playwright
+
+from browser_smoke import make_image, serve
+from live_camera_smoke import CAMERA
+from recognition_xr_smoke import XR_DEVICE
+
+
+BASE = """
+export async function loadDetector(){
+  return {
+    name:'Base', dispose(){},
+    async detect(canvas){
+      probe.frame=canvas
+      return [{label:'person',score:.97,box:[.02,.30,.14,.40]}]
+    }
+  }
+}
+"""
+
+VISION = """
+import {loadDetector} from './live-detector.mjs'
+export async function loadRelativeDepth(){
+  return {
+    dispose(){},
+    async attach(canvas,items){
+      return items.map(d=>({...d,depth:1-d.box[0]}))
+    }
+  }
+}
+export async function loadVision(){
+  const model=await loadDetector()
+  return {...model,hasDepth:true,clearFrame(){},depthAt:u=>1-u}
+}
+"""
+
+STREET = """
+probe.imports++
+export async function loadStreetDetector(progress){
+  probe.opened++
+  return {
+    name:'AtlasSense',
+    dispose(){probe.closed++},
+    async detect(canvas){
+      if(probe.fail)throw Error('Synthetic detector failure')
+      if(canvas!==probe.frame)throw Error('Expected the same input as the primary model')
+      probe.frames.push([canvas.width,canvas.height])
+      return [
+        {label:'traffic cone',score:.96,box:[.42,.4,.16,.20]},
+        {label:'trash can',score:.93,box:[.20,.4,.16,.30]},
+        {label:'storefront',score:.90,box:[.44,.08,.48,.28]},
+        {label:'entrance',score:.88,box:[.75,.18,.14,.43]}
+      ]
+    }
+  }
+}
+"""
+
+LAYERS = {'Yaya': 0, 'Koni': 1, 'Çöp kutusu': 1, 'Mağaza cephesi': 2, 'Giriş': 2}
+METRES = re.compile(r'\d\s*m\b')
+
+
+def check_layers(rows):
+    expect(rows).to_have_count(len(LAYERS))
+    for label, layer in LAYERS.items():
+        expect(rows.filter(has_text=label)).to_have_attribute('data-layer', str(layer))
+
+
+def no_saved_stops(page):
+    expect(page.locator('#route strong')).to_have_count(0)
+    assert page.evaluate('localStorage.length + sessionStorage.length') == 0
+    assert page.evaluate('indexedDB.databases()') == []
+
+
+def camera(page):
+    page.click('#auto')
+    option = page.locator('#streetLive')
+    expect(option).not_to_be_checked()
+    page.evaluate('cam.deny=false')
+    page.click('#autoStart')
+    rows = page.locator('#scanList li')
+    expect(rows).to_have_text([re.compile('Yaya')])
+    assert page.evaluate('probe.imports') == 0
+    page.click('#autoStop')
+
+    option.check()
+    page.click('#autoStart')
+    expect(page.locator('#scanTiming')).to_contain_text('AtlasSense')
+    check_layers(rows)
+    expect(page.locator('#scanScale')).to_contain_text('Ölçeksiz')
+    assert not METRES.search(page.inner_text('#scanList'))
+    assert page.evaluate('probe.frames.at(-1)') == [640, 480]
+    no_saved_stops(page)
+
+    # Model failure must preserve the primary result and release the extension.
+    page.evaluate('probe.fail=true')
+    expect(page.locator('#streetLiveStatus')).to_contain_text('Temel modelle')
+    expect(rows).to_have_text([re.compile('Yaya')])
+    page.click('#autoStop')
+    assert page.evaluate('probe.closed===1 && cam.tracks.every(t=>t.readyState==="ended")')
+    page.evaluate('probe.fail=false')
+
+
+def photo(page):
+    page.click('#capture')
+    option = page.locator('#streetPhoto')
+    expect(option).not_to_be_checked()
+    make_image(page, 0)
+    option.check()
+    page.click('#detect')
+    rows = page.locator('#list button')
+    expect(rows).to_have_count(5)
+    assert page.evaluate('probe.frames.at(-1)') == [384, 288]
+    assert not METRES.search(page.inner_text('#list'))
+    for label, layer in LAYERS.items():
+        rows.filter(has_text=label).click()
+        expect(page.locator('#confirm')).to_be_visible(visible=layer == 2)
+    no_saved_stops(page)
+    option.uncheck()
+    page.click('#detect')
+    expect(rows).to_have_text([re.compile('Yaya')])
+    assert page.evaluate('probe.closed') == 2
+
+
+def xr(page):
+    page.click('#auto')
+    page.check('#streetLive')
+    page.click('#autoXR')
+    expect(page.locator('#xrAutoStatus')).to_contain_text('AtlasSense')
+    status = page.locator('#xrAutoStatus')
+    rows = page.locator('#xrList li')
+    buttons = rows.locator('button')
+
+    page.evaluate('testXR.step({depth:null})')
+    expect(status).to_contain_text('derinlik yok')
+    expect(rows).to_have_count(0)
+    assert not METRES.search(status.inner_text())
+    assert page.evaluate('probe.frames.at(-1)') == [320, 640]
+
+    # An unmeasured prediction cannot count towards a second observation.
+    page.evaluate('testXR.step()')
+    expect(status).to_contain_text('5 konum ölçümü')
+    check_layers(rows)
+    expect(rows.filter(has_text='Koni')).to_contain_text('2,0 m')
+    expect(buttons).to_have_count(0)
+    page.evaluate('testXR.step()')
+    expect(buttons).to_have_count(2)
+    for label in ('Mağaza cephesi', 'Giriş'):
+        expect(rows.filter(has_text=label).locator('button')).to_have_count(1)
+    no_saved_stops(page)
+
+    rows.filter(has_text='Giriş').locator('button').click()
+    expect(page.locator('#xrNotice')).to_contain_text('doğrulandı')
+    page.click('#xrExit')
+    page.wait_for_function('testXR.ended && testXR.released && probe.closed===3')
+    expect(page.locator('#route strong')).to_have_text([re.compile('Giriş')])
+    assert page.evaluate('localStorage.length + sessionStorage.length') == 0
+
+
+def javascript(body):
+    return lambda route: route.fulfill(body=body, content_type='text/javascript')
+
+
+def check(page):
+    page.set_default_timeout(7500)
+    page.route('**/*', serve)
+    for path, module in [('live-detector.mjs', BASE), ('vision.js', VISION),
+                         ('street-detector.mjs', STREET)]:
+        page.route('http://localhost/' + path, javascript(module))
+    page.add_init_script(CAMERA)
+    page.add_init_script(XR_DEVICE)
+    page.add_init_script('window.probe={imports:0,opened:0,closed:0,frames:[]}')
+    page.goto('http://localhost/')
+    camera(page)
+    photo(page)
+    xr(page)
+    assert page.evaluate('probe.opened===3 && probe.opened===probe.closed')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as runner:
+        browser = runner.chromium.launch(executable_path=os.getenv('CHROMIUM'),
+            args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        errors = []
+        try:
+            page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            check(page)
+            assert not errors, errors
+            print('Optional street detection camera, photo and AR checks passed.')
+        finally:
+            browser.close()

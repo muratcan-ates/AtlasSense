@@ -75,15 +75,15 @@ export function formatDetections(predictions, map = null) {
  * detect(canvas) snapshots the pixels once. Only one call may be active at a time.
  * Depth is comparable within that frame only (1 = nearer). It is never a distance.
  */
-async function runtime(onProgress) {
+export async function runtime(onProgress) {
   onProgress('Görüntü işleme motoru yükleniyor…');
-  const { env, pipeline, RawImage } = await import(MODULE);
+  const { env, pipeline, RawImage, AutoModel, Tensor } = await import(MODULE);
   env.allowLocalModels = false;
   env.backends.onnx.wasm.numThreads = 1;
   // Keep controls and screen-reader updates responsive during CPU inference.
   env.backends.onnx.wasm.proxy = typeof Worker !== 'undefined';
   const options = { device: 'wasm', dtype: 'q8' };
-  return {pipeline, RawImage, options};
+  return {pipeline, RawImage, AutoModel, Tensor, options};
 }
 
 async function depthModel(pipeline, options, size) {

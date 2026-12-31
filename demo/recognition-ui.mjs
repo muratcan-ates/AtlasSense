@@ -49,6 +49,8 @@ export function recognitionUI(startXR){
     hide('scanExample',state)
     hide('scanStream',!state)
     hide('autoConsent',state)
+    hide('streetLiveOption',state)
+    text('streetLiveStatus','')
   }
   function stop(message='Kamera kapatıldı. Geçici sonuçlar temizlendi.'){
     const session=current
@@ -119,7 +121,7 @@ export function recognitionUI(startXR){
   async function begin(){
     if(current||!active)return
     if(!navigator.mediaDevices?.getUserMedia){text('autoStatus',noCamera);return}
-    const session={canvas:document.createElement('canvas'),count:0}
+    const session={canvas:document.createElement('canvas'),count:0,street:by('streetLive').checked}
     current=session
     controls(true)
     blank()
@@ -141,7 +143,8 @@ export function recognitionUI(startXR){
     if(current!==session)return
     text('scanTiming','Model hazırlanıyor.')
     const progress=v=>{if(current===session)text('autoStatus',v)}
-    session.models=localModels({relative:true,progress})
+    session.models=localModels({relative:true,progress,street:session.street,
+      streetStatus:value=>{if(current===session)text('streetLiveStatus',value)}})
     try{await session.models.open()}
     catch{failure(session,'Model yüklenemedi. Kamera kapatıldı. Bağlantıyı kontrol et.');return}
     if(current!==session)return

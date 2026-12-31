@@ -1,4 +1,4 @@
-# AtlasSense 0.4.0 for Unity 6
+# AtlasSense 0.5.0 for Unity 6
 
 `AtlasSense.Runtime` includes camera projection, sparse 3D surface mapping, a local object store, classification and ordered landmark recall. Positions are in metres with positive X right, Y up, Z forward. Always give each person a temporary anonymous track ID.
 
@@ -51,7 +51,7 @@ if (result.HasValue)
     Debug.Log(result.Value.Kind);
 ```
 
-A detector must be supplied by the host app. Scores below 0.60 or above 1 are rejected. The suggested kind can be `Instant`, `Temporary` or `LandmarkCandidate`. Automatic observations use only transient storage. For a structure that the user explicitly confirms, supply a fresh ID and a matching measurement to `mapper.ObserveBox(newId, MemoryLayer.Persistent, rawBox, timestampNs)`. Only eligible, confirmed landmarks may enter the palace. Use anonymous per-observation IDs for people.
+A detector must be supplied by the host app. The new browser weights are not native Unity inference code. The bridge accepts `traffic cone` and `trash can` as temporary observations and `storefront` and `entrance` as landmark candidates. Scores below 0.60 or above 1 are rejected. The suggested kind can be `Instant`, `Temporary` or `LandmarkCandidate`. Automatic observations use only transient storage. For a structure that the user explicitly confirms, supply a fresh ID and a matching measurement to `mapper.ObserveBox(newId, MemoryLayer.Persistent, rawBox, timestampNs)`. Only eligible, confirmed landmarks may enter the palace. Use anonymous per-observation IDs for people.
 
 A null result means that the measurement was rejected. Give a new ID when a track changes layer. `SpatialScene.Observation` emits accepted updates. A pending landmark change keeps the last confirmed position. `ResetFrame()` invalidates local positions. Do not reuse stale detections or align a new session by matching names alone.
 

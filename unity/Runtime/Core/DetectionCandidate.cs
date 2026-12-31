@@ -22,7 +22,7 @@ namespace AtlasSense
         private static readonly HashSet<string> Candidates = new HashSet<string>
         {
             "traffic light", "fire hydrant", "hydrant", "stop sign", "parking meter", "bench",
-            "building", "building entrance", "entrance", "door", "gate", "corner", "building corner",
+            "storefront", "mağaza cephesi", "building", "building entrance", "entrance", "door", "gate", "corner", "building corner",
             "metro entrance", "subway entrance", "wall", "stairs", "staircase", "ramp", "bridge",
             "trafik ışığı", "yangın musluğu", "dur levhası", "parkmetre", "bank", "bina", "bina girişi",
             "giriş", "kapı", "bina köşesi", "metro girişi", "duvar", "merdiven", "rampa", "köprü"
