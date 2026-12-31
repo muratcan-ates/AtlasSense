@@ -3,6 +3,7 @@ import {classify,fromDetection} from './space.mjs'
 
 const duration=[2000,8000,30000]
 const maxAge=1200, capacity=20, firstNumber=25
+const repeatWindow=1500, repeatRadius=.2
 const vehicles=new Set(['car','truck','bus','train','bicycle','motorcycle'])
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
 const validTime=t=>Number.isFinite(t) && t>=0
@@ -140,12 +141,16 @@ function observe(point,previous,number,time){
     if(time-moving<duration[0])layer=0
   }
   const observed=xyz
-  const repeated=layer===2 && !!previous && time-previous.marker.seen<=1500 &&
-    distance(xyz,previous.marker.xyz)<=.2 && distance(xyz,previous.observed)<=.2
+  // Storefronts have already passed the separate two-frame gate before
+  // entering the map. The first displayed marker can be manually confirmed.
+  const shop=point.label==='storefront'
+  const repeated=shop || (layer===2 && !!previous && time-previous.marker.seen<=repeatWindow &&
+    distance(xyz,previous.marker.xyz)<=repeatRadius && distance(xyz,previous.observed)<=repeatRadius)
   // A bad initial measurement must not lock an unconfirmed landmark forever.
   // Keep the old anchor only for small corrections. A larger change also
   // invalidates the pending user confirmation tied to that anchor.
-  if(previous && ((layer===2 && distance(xyz,previous.marker.xyz)<=.2) ||
+  if(previous && (!shop || previous.marker.repeated) &&
+     ((layer===2 && distance(xyz,previous.marker.xyz)<=repeatRadius) ||
       (layer===1 && distance(xyz,previous.marker.xyz)<.08))){
     xyz=previous.marker.xyz
   }
@@ -153,19 +158,55 @@ function observe(point,previous,number,time){
   return {marker,origin,since,moving,observed}
 }
 
+// Keep an established marker in spatial memory during a gap, but revoke
+// confirmation until a new pair of consecutive measurements arrives.
+function disarmShop(track){
+  const p=track.marker
+  if(p.label!=='storefront' || !p.repeated)return track
+  return {...track,marker:Object.freeze({...p,repeated:false})}
+}
+
 export class SemanticMap{
   #tracks=[]
+  #shops=[]
+  #pending=0
   #clock=-Infinity
   #last=-Infinity
 
   clear(){
     this.#tracks=[]
+    this.#shops=[]
+    this.#pending=0
     this.#clock=this.#last=-Infinity
+  }
+
+  get pendingStorefronts(){return this.#pending}
+
+  interruptStorefronts(){
+    if(!this.#shops.length)return false
+    this.#shops=[]
+    this.#pending=0
+    this.#tracks=this.#tracks.map(disarmShop)
+    return true
+  }
+
+  // Match only against the preceding analysed frame. Do not use a stale
+  // display marker as evidence, or let a single box claim a display slot.
+  #verified(points,time){
+    const shops=points.filter(p=>p.label==='storefront')
+    const recent=time-this.#last<=repeatWindow?this.#shops:[]
+    const matches=associate(shops,recent,time)
+    const verified=new Set(shops.filter((p,i)=>matches[i] &&
+      distance(p.xyz,matches[i].marker.xyz)<=repeatRadius))
+    this.#shops=shops.map(({label,xyz})=>({marker:{label,xyz,seen:time}}))
+    return points.filter(p=>p.label!=='storefront'||verified.has(p))
   }
 
   #expire(now){
     if(!validTime(now)||now<this.#clock)return false
     this.#clock=now
+    // A second capture may still be in flight for up to maxAge.
+    if(now-this.#last>repeatWindow+maxAge)this.interruptStorefronts()
     this.#tracks=this.#tracks.filter(({marker:p})=>now-p.seen<duration[p.layer])
     return true
   }
@@ -173,11 +214,14 @@ export class SemanticMap{
   // All times are milliseconds on the XR clock. The caller must clear on
   // tracking reset and discard delayed callbacks from a previous session.
   ingest(snapshot,detections,now){
-    if(!this.#expire(now)||!snapshots.has(snapshot)||!Array.isArray(detections))return []
+    if(!this.#expire(now)||!snapshots.has(snapshot)||!Array.isArray(detections)||
+       snapshot.time<=this.#last || snapshot.time>now || now-snapshot.time>maxAge){
+      this.interruptStorefronts()
+      return []
+    }
     const {time}=snapshot
-    if(time<=this.#last || time>now || now-time>maxAge)return []
+    const points=this.#verified(observations(snapshot,detections),time)
     this.#last=time
-    const points=observations(snapshot,detections)
     const prior=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
     const matches=associate(points,prior,time)
     const updates=[],fresh=[]
@@ -188,7 +232,7 @@ export class SemanticMap{
     }
     // Give current observations priority over old, unseen ones. Marker
     // numbers are small, recyclable, session-local display slots only.
-    const unseen=prior.filter(track=>!matches.includes(track))
+    const unseen=prior.filter(track=>!matches.includes(track)).map(disarmShop)
       .sort((a,b)=>b.marker.seen-a.marker.seen).slice(0,capacity-updates.length-fresh.length)
     const used=new Set([...unseen,...updates].map(t=>t.marker.number))
     let number=firstNumber
@@ -197,6 +241,7 @@ export class SemanticMap{
       updates.push(observe(point,null,number++,time))
     }
     this.#tracks=[...updates,...unseen]
+    this.#pending=this.#shops.length-updates.filter(t=>t.marker.label==='storefront').length
     return updates.map(t=>t.marker)
   }
 

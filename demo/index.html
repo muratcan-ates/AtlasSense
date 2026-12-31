@@ -83,9 +83,14 @@
     <div id="cameraView" hidden><video playsinline muted autoplay></video><canvas id="image" role="img" aria-label="Güncel kamera karesi ve numaralı işaretler. Metin karşılıkları nesne listesinde." hidden></canvas></div>
     <div class="streetOption">
       <label class="check"><input type="checkbox" id="streetPhoto" aria-describedby="streetPhotoHelp" autocomplete="off">Deneysel sokak modelini de kullan</label>
-      <p id="streetPhotoHelp">Fotoğrafın tamamını ve dört yakın bölgeyi tarar. Analiz daha uzun sürebilir. Koni, çöp kutusu, mağaza cephesi ve giriş arar. Küçük nesneleri kaçırabilir, tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. İlk analizde yaklaşık 25 MB ek model dosyası indirilir.</p>
+      <p id="streetPhotoHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Tam kareyi ve dört sabit bölgeyi tarar. Küçük koniler için en fazla dört bölgeye daha yakından bakar. Bu işlem süreyi ve yanlış işaret sayısını artırabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. İlk analizde yaklaşık 25 MB ek model dosyası indirilir.</p>
     </div>
     <p class="streetStatus" id="streetPhotoStatus" role="status"></p>
+    <details id="focusAreas" hidden>
+      <summary id="focusTitle">Yakın tarama bölgeleri</summary>
+      <p>Kesik çizgiler modelin yakından incelediği alanları gösterir. Bu alanlarda koni bulunmayabilir.</p>
+      <ol id="focusList"></ol>
+    </details>
     <div class="row"><button class="primary" id="detect" disabled>Modeli yükle ve analiz et</button><button id="mark" disabled>Elle işaretle</button></div>
     <p id="visionStatus" role="status"></p>
     <form id="annotation" hidden>
@@ -193,6 +198,7 @@
       <div class="row">
         <button id="autoStart" class="primary">Kamerayı başlat</button>
         <button id="autoStop" hidden>Kamerayı kapat</button>
+        <button id="scanFreeze" hidden disabled aria-describedby="scanFreezeHelp">Kamerayı durdur ve kareyi incele</button>
         <button id="autoXR">3B AR ile tanı</button>
       </div>
     </div>
@@ -200,7 +206,7 @@
     <p id="autoConsent">Başlatınca model dosyaları indirilir. Görüntü cihazda işlenir. Normal kamera göreli derinlik tahmini yapar. AR için ek kamera izni ve uyumlu derinlik verisi gerekir.</p>
     <div class="streetOption" id="streetLiveOption">
       <label class="check"><input type="checkbox" id="streetLive" aria-describedby="streetLiveHelp" autocomplete="off">Deneysel sokak modelini de kullan</label>
-      <p id="streetLiveHelp">Kamera ve AR’de koni, çöp kutusu, mağaza cephesi ve giriş arar. Çok sayıda koniyi kaçırır ve tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. İlk kullanımda yaklaşık 25 MB ek model ve gerekirse çalışma dosyaları indirilir.</p>
+      <p id="streetLiveHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Normal kamerada süre yeterliyse koniler için bir bölgeyi büyütür. Mağaza işareti için normal kamerada iki tutarlı görüntü, AR’de iki tutarlı 3B ölçüm gerekir. Küçük konileri kaçırabilir, tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. İlk kullanımda yaklaşık 25 MB ek model ve gerekirse çalışma dosyaları indirilir.</p>
     </div>
     <p class="streetStatus" id="streetLiveStatus" role="status"></p>
     <div class="scanGrid">
@@ -220,7 +226,7 @@
         </div>
         <div id="scanStream" hidden>
           <video id="liveFeed" muted playsinline autoplay aria-label="Güncel kamera önizlemesi"></video>
-          <p>Canlı önizleme. Yukarıdaki kutular en son analiz edilen kareye ait. İşlem sırasında görüntü değişmiş olabilir.</p>
+          <p id="scanFreezeHelp">Dondurduğunda kamera kapanır. Yukarıda işlenen son kareyi fotoğraf modunda inceleyebilirsin. Canlı önizleme bu sırada değişmiş olabilir.</p>
         </div>
       </div>
       <div>
@@ -237,24 +243,24 @@
     </div>
     <details id="streetResults">
       <summary>Deneysel sokak modeli neleri kaçırıyor?</summary>
-      <p>İki sürümü aynı 242 gerçek fotoğrafta, canlı kameradaki gibi kare başına tek geçişle sınadık. Fiziksel telefon ve sokak denemeleri henüz yapılmadı.</p>
+      <p>Koni için incelenmiş 63 gerçek fotoğrafta 225 koni var. Her satırda farklı bir tarama biçiminin sonuçlarını görüyorsun. 213 küçük koni tüm konilere dâhil.</p>
       <table>
-        <caption>0.6 sürümünde tek geçiş</caption>
-        <thead><tr><th scope="col">Sınıf</th><th scope="col">Etiketli</th><th scope="col">Bulunan</th><th scope="col">Yanlış işaret</th></tr></thead>
+        <caption>Koni tespiti · Aynı görüntülerde karşılaştırma</caption>
+        <thead><tr><th scope="col">Tarama</th><th scope="col">Küçük koni</th><th scope="col">Toplam doğru</th><th scope="col">Yanlış işaret</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Koni</th><td>225</td><td>26</td><td>16</td></tr>
-          <tr><th scope="row">Çöp kutusu</th><td>88</td><td>25</td><td>30</td></tr>
-          <tr><th scope="row">Mağaza cephesi</th><td>318</td><td>55</td><td>115</td></tr>
-          <tr><th scope="row">Giriş</th><td>127</td><td>27</td><td>18</td></tr>
+          <tr><th scope="row">Tek geçiş</th><td>22</td><td>26</td><td>16</td></tr>
+          <tr><th scope="row">Kamera ve yakın tarama</th><td>48</td><td>52</td><td>36</td></tr>
+          <tr><th scope="row">Fotoğraf 0.6</th><td>33</td><td>40</td><td>42</td></tr>
+          <tr><th scope="row">Fotoğraf 0.7</th><td>66</td><td>73</td><td>75</td></tr>
         </tbody>
       </table>
-      <p>213 küçük koninin 0.5 sürümünde 7’si, 0.6 sürümünde 22’si bulundu. 191’i hâlâ kaçıyor. Bir kenarı görüntünün ilgili boyutunun %8’inden kısa olan konileri küçük saydık.</p>
-      <p>Mağaza bölgelerinde doğru işaret sayısı 32’den 55’e, yanlış işaret sayısı 100’den 115’e çıktı. Vitrin ve tabela aynı mağaza için birden çok işaret üretebilir.</p>
-      <p>Doğru sayılması için sınıfın eşleşmesi ve iki kutunun kesişiminin birleşim alanının en az yarısını kaplaması gerekiyor. Yanlış işaretler konum hatalarını ve yinelenen tahminleri de içeriyor. Model skoru yolun güvenli olduğunu göstermez.</p>
+      <p>Bu deneyde kamera süresi sınırlanmadı. Telefonda ilk analiz 700 milisaniyeyi aşarsa veya AR kullanılıyorsa yalnız tek geçiş yapılır. Küçük konilerin çoğu hâlâ kaçıyor. Fiziksel telefon ve sokak denemeleri yapılmadı.</p>
+      <p>31 fotoğraftan üretilen hareketli örneklerde ilk kareler hariç yanlış mağaza işaretleri 81’den 64’e, doğru işaretler 84’ten 70’e indi. Aynı görüntü tekrarlandığında kalıcı hatalar sürdü. Fotoğrafta mağaza için ikinci kare aranmaz.</p>
+      <p>Bir koninin genişliği veya yüksekliği görüntünün ilgili boyutunun %8’inden azsa küçük sayıldı. Doğru sayılması için sınıf eşleşmeli ve kutuların kesişimi birleşim alanının en az yarısını kaplamalı. Fazladan kutular ile yanlış konumlar da hatalara dâhil.</p>
     </details>
     <details id="scanHelp">
       <summary>Otomatik haritalama nasıl çalışır?</summary>
-      <p><strong>Normal kamerada</strong> aynı karedeki nesnelerin göreli yerleri karşılaştırılır. Derinlik tahmini yoksa nesneler yalnız görüntüde ve listede kalır.</p>
+      <p><strong>Normal kamerada</strong> aynı karedeki nesnelerin göreli yerleri karşılaştırılır. Mağaza için arka arkaya işlenen iki karede kutuların örtüşmesi gerekir. Telefon hızla dönerse bir işaret kaybolabilir. Derinlik tahmini yoksa nesneler yalnız görüntüde ve listede kalır.</p>
       <p><strong>3B AR ile tanı</strong> seçeneği, destekli bir cihazda kamera pozu ve derinliğiyle aynı anda ölçülen nesneleri yerel haritaya yerleştirir. Eksik veya gecikmiş ölçümler konuma dönüştürülmez. İşaretler önceki gözlemlerden kalabilir. Takip koparsa harita temizlenir.</p>
       <p>Yaya ve hayvanlar anlık, taşınabilir nesneler değişken, trafik ışığı gibi yapılar sabit adayıdır. Bir sabit adayını iki tutarlı ölçümden sonra AR listesinde doğrulayabilirsin. Yalnızca onayladığın durağın adı hafıza sarayına eklenir. Deneysel model vitrini veya tabelayı mağaza cephesi olarak algılayabilir. Bir girişin ya da mağazanın yerini doğrulamadan önce çevreni kontrol et.</p>
     </details>
@@ -299,7 +305,7 @@
     <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.6.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Sokak modeli CC BY-SA 4.0</a></footer>
+<footer>AtlasSense · 0.7.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Sokak modeli CC BY-SA 4.0</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

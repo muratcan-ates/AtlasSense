@@ -1,113 +1,76 @@
-# AtlasSense sokak modeli 0.6
+# AtlasSense sokak modeli 0.7
 
-**Masa başı araştırma prototipi.** Model bazı konileri kaçırır ve tabela ya da reklamları mağaza sanabilir. İşaret çıkmaması yolun açık olduğunu göstermez. Yürürken, engelden kaçınırken veya geçiş kararı verirken kullanmayın.
+Bu sürüm [0.6 ağırlıklarını](v0.6.md) kullanır. Yeni işlemler küçük koniler için hedefli görüntü kırpma ve canlı mağaza adayları için ardışık gözlem denetimidir. Eğitim veri kümesi ve sınıflar değişmedi.
 
-Tarayıcının **Kamera ve fotoğraf** bölümünde **Türkçe tabelalı örneği aç** ile iki mavi koni içeren bir sahne yükleyebilirsiniz. **Deneysel sokak modelini de kullan** seçeneğiyle analiz edin. Bu sabit test görseli eğitimden ayrılmıştır. Tarayıcıya görüntüyle birlikte hazır tahmin veya etiket verilmez. Kamera izni gerekmez. İlk analizde model dosyaları indirilir.
+**Masa başı araştırma prototipi.** İşaret çıkmaması yolun açık olduğunu göstermez. Model konileri kaçırabilir, turuncu dikmeleri koni ve tabelaları işletme sanabilir. Bir vitrinin kimliğini, kapının erişilebilirliğini veya geçiş güvenliğini belirlemez. Yürürken yönlendirme veya engellerden kaçınma amacıyla kullanmayın.
 
-## Neyin başarısını ölçüyoruz?
+## Küçük koniler
 
-Bir kutunun sınıfı doğruysa ve etiketle kesişim alanının birleşim alanına oranı en az 0,50 ise eşleşme kabul edilir. Her etiket en fazla bir kez sayılır. Yanlış işaretlere hatalı konumlar ve yinelenen kutular da girer. **Küçük koni**, genişliği kare genişliğinin %8’inden veya yüksekliği kare yüksekliğinin %8’inden az olan konidir. Bir uzaklık ölçümü yapılmaz.
+Modelin 32 × 32 hücredeki ham koni skorları yalnızca incelenecek bölgeyi seçer. En yüksek skorlu hücrenin çevresinde genişliği ve yüksekliği karenin ilgili kenarının %20’si olan bir bölge seçilir. Kenarlardaki bölgeler görüntünün içine kaydırılır. Komşu merkezlerde iki eksendeki fark da bölge boyutunun %60’ından azsa ikinci bölge atlanır. Seçilen bölge aynı kaynak kareden 224 × 224 piksele yeniden örneklenir.
 
-### 0.5 ile aynı 242 gerçek test fotoğrafı
+- **Normal kamera** süresi yeterliyse en fazla bir ek geçiş yapar. Hücre skoru en az 0,36 olmalıdır. Tam kare analizi başlatıldıktan sonra 700 ms geçtiyse yeni bir taramaya başlanmaz. 2 saniyeden eski sonuçlar gösterilmez. Kamerayı durdurup son işlenen kareyi fotoğraf modunda da inceleyebilirsiniz.
+- **Fotoğraf** tek görüntü ve dört örtüşen %57’lik bölgenin ardından en fazla dört küçük bölge işler. Ek tarama için hücre skoru en az 0,46 olmalıdır.
+- **AR** ek kırpma çalıştırmaz. Bir XR görüntüsünü, pozu ve o kareye ait derinliği eşleştirmeye devam eder. 1.200 ms’den geç gelen sonuç haritaya alınmaz.
 
-| Mod ve sınıf | Etiket | 0.5 doğru | 0.6 doğru | 0.5 yanlış | 0.6 yanlış | 0.6 yakalama | 0.6 kesinlik |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Canlı, küçük koni | 213 | 7 | 22 | — | — | %10,3 | — |
-| Canlı, tüm koniler | 225 | 11 | 26 | 17 | 16 | %11,6 | %61,9 |
-| Canlı, mağaza bölgesi | 318 | 32 | 55 | 100 | 115 | %17,3 | %32,4 |
-| Fotoğraf, küçük koni | 213 | 15 | 33 | — | — | %15,5 | — |
-| Fotoğraf, tüm koniler | 225 | 20 | 40 | 32 | 42 | %17,8 | %48,8 |
-| Fotoğraf, mağaza bölgesi | 318 | 57 | 91 | 197 | 161 | %28,6 | %36,1 |
+Ek geçişte yalnızca skoru en az 0,74 olan ve görüntüye geri taşındığında bir kenarı ilgili boyutun %8’inden kısa olan koniler kullanılır. Kırpmanın yapay kenarına %2’den yakın kutular elenir. Aynı sınıfta üst üste gelen kutulardan kesişim/birleşim oranı 0,35’i aşanlar en yüksek skorlu kutu lehine elenir. Diğer sınıfların kutuları ek taramadan gelmez. Skorlar olasılık olarak yorumlanmamalıdır.
 
-Küçük koniler tüm konilere dâhildir. Tek geçişte 213 küçük koninin 191’i hâlâ kaçıyor. Mağaza bölgelerinde aynı modda 23 ek doğru ve 15 ek yanlış işaret var. Fotoğraflarda doğru mağaza işaretleri 34 artarken yanlışlar 36 azaldı. Fotoğraf modunda konilerde 10 ek yanlış işaret oluştu.
+### Karşılaştırma
 
-Çöp kutusunda iki modda da 88 etiketten 25 doğru, 30 yanlış işaret var. Girişte 127 etiketten canlı modda 27 doğru, 18 yanlış, fotoğraf modunda 33 doğru, 11 yanlış işaret var. Bu iki sınıfın ağırlıkları ve seçim kuralları değişmedi.
+0.6 testindeki 242 gerçek kareden yalnız koni sınıfı için incelenmiş 63 LVIS görüntüsü kullanıldı. Bu alt kümede 225 koni var. Bir kenarı karenin ilgili boyutunun %8’inden kısa 213 koni küçük sayılır. Her gerçek kutu en çok bir tahminle eşleşebilir. Sınıfın aynı ve kesişim/birleşim oranının en az 0,50 olması gerekir. Konum hataları ve yinelenen kutular yanlış işaretlere dâhildir.
 
-**Yakalama oranı** bulunan etiketlerin tüm etiketlere oranıdır. **Kesinlik** doğru çıkan işaretlerin üretilen işaretlere oranıdır. Yanlış işaretlere hangi gerçek nesnenin ait olduğu bilinmediğinden küçük koniler için ayrı bir yanlış işaret sayısı vermiyoruz.
+| İşlem | Küçük koni | Tüm koniler | Yanlış işaret | Kesinlik | Yakalama |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tek geçiş | 22/213 | 26/225 | 16 | %61,9 | %11,6 |
+| Kamera, süre koşulu sağlandığında | 48/213 | 52/225 | 36 | %59,1 | %23,1 |
+| Fotoğraf 0.6 | 33/213 | 40/225 | 42 | %48,8 | %17,8 |
+| Fotoğraf 0.7 | 66/213 | 73/225 | 75 | %49,3 | %32,4 |
 
-LVIS’te yalnız ilgili sınıfın incelendiği kareler, CMP’de yalnız giriş ve mağaza bölgeleri sayılır. CMP’nin perspektifi düzeltilmiş görüntülerindeki vitrin, tabela ve reklamlar ayrı kutulardır. Tek işletme birden fazla kez görünebilir. Bir işletmenin kimliği, açık olup olmadığı veya kapının erişilebilirliği belirlenmez. Eski ölçümler [canlı](metrics.json) ve [fotoğraf](photo.json), yeni ölçümler [ayrıntı modeli](detail-metrics.json) dosyalarındadır.
+Küçük koni yakalama oranı, ek işleme süre olduğunda %10,3’ten %22,5’e, fotoğrafta %15,5’ten %31,0’a çıktı. Daha çok koni bulundu ve daha çok yanlış işaret üretildi. Büyük 12 konide tek geçişli sonuç 4, fotoğraf sonucu 7 doğru olarak kaldı.
 
-### Yeni fotoğraflardaki bağımsız kontrol
+[Ölçüm dosyası](focus-metrics.json) iki boyutlu tahminleri içerir. Süre koşulu sağlandığında 63 karenin 56’sında bir ek tarama seçildi. Fotoğraf modunda 50 kareye toplam 130 ek tarama yapıldı. Kamera süre sınırı, temel modelin kutuları, 20 sonuç sınırı, derinlik ve takip bu karşılaştırmaya dâhil değildir. Tarayıcıda görüntü ölçekleme ve sayısal hassasiyet de farklılık gösterebilir.
 
-| Tek geçiş | Kare | Etiket | 0.5 doğru | 0.6 doğru | 0.5 yanlış | 0.6 yanlış |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Türkiye, mağaza bölgesi | 11 | 38 | 1 | 6 | 4 | 5 |
-| ROD, büyük koni | 7 | 7 | 6 | 4 | 0 | 2 |
+**Süre kontrolü.** Buluttaki Chromium üzerinde, küçük koni içeren ilk 10 test fotoğrafı sırayla sokak modeline verildi. Bir karede ek tarama çalıştı, 8 karede süre yetmedi, 1 karede aday seçilmedi. Bu kısa çalışma tek bir ortamı temsil eder. Fiziksel bir telefonun hızı ölçülmedi.
 
-ROD örneklerinde performans düştü. Ana karşılaştırmadaki 12 büyük konide her iki sürüm de tek geçişte 4 doğru sonuç verdi.
+### Ayar seçimi
 
-Bu küçük gruplar eşik seçimine katılmadı. Aynı sokaktaki veya çekim dizisindeki benzer görüntüleri tek grupta tuttuk. Örnekler tüm Türkiye’yi, geceyi, yağmuru veya farklı telefonları temsil etmez. Türkiye testinde koni için incelenmiş kare yok. ROD testinde koniler büyük. Türkiye’deki küçük koniler için gerçek saha verisi toplamak gerekiyor.
+49 doğrulama karesinde 6 bölge boyutu, 4 aday eşiği ve 11 koni eşiği tarandı. Canlı için bir bölge, fotoğraf için 2, 4 veya 5 bölge denendi. 1.056 ayarın karşılaştırmasında F1 × kesinlik^0,35 ile birlikte işlem sayısını inceledik. Fotoğrafta en yüksek puanlı ayar 132 ek geçişle 60 doğru ve 36 yanlış işaret üretti. 93 ek geçişte 58 doğru ve 34 yanlış işaret veren dört bölgeli ayarı seçtik. Ayarlar sabitlendikten sonra ayrı test görüntüleri değerlendirildi. [Önceki ölçümler](detail-metrics.json) yeniden üretilmezse betik durur.
 
-Bu ölçümler Python’da aynı ağırlıklarla alınan **2B kutuları** karşılaştırır. Canlı mod burada tek geçişli çıkarım anlamına gelir. Tarayıcıda yeniden boyutlandırma, sayısal hassasiyet, temel modelle birleştirme ve 20 sonuç sınırı çıktıları değiştirebilir. Fiziksel telefon, derinlik doğruluğu, 3B takip ve görme engelli katılımcılarla saha doğrulaması bu ölçüme dâhil değildir. Sabit yer adayı kayıtlarında kişi onayı korunur.
+## Ardışık mağaza gözlemleri
 
-## Veri
+Normal kamerada bir mağaza kutusu ancak önceki kabul edilmiş karedeki kutuyla eşleştiğinde görünür. Aralık en çok 2 saniyedir. Çözünürlük aynı olmalı, örtüşme en az 0,40 ve iki kenarın küçük/büyük oranları en az 2/3 olmalıdır. Bir kutu iki ayrı adayı doğrulayamaz. Önceki kareden yalnızca en fazla 20 mağaza kutusunun koordinatları karşılaştırma için tutulur. Geç gelen sonuç veya kamera kapatma bu durumu temizler. Koni ve girişler bu filtreyi beklemez.
 
-| Kaynak | Eğitim | Doğrulama için ayrılan | Test için ayrılan |
-| --- | ---: | ---: | ---: |
-| LVIS v1 ve COCO 2017 | 494 | 117 | 132 |
-| CMP Facade Database | 396 | 100 | 110 |
-| İlk yapay sahneler | 534 | 0 | 116 |
-| Türkiye, Wikimedia Commons | 62 | 5 | 11 |
-| ROD v4, koni | 40 | 3 | 7 |
-| Türkçe tabelalı yapay sahneler | 385 | 0 | 65 |
-| LVIS eğitim görüntülerinden kompozitler | 250 | 0 | 0 |
+AR’de ardışık iki analizde birbirine en yakın ve ayırt edilebilir 3B ölçümler aranır. Araları en fazla 1,5 saniye ve 20 cm olabilir. Derinlik yoksa, analiz gecikirse veya takip kesilirse doğrulama zinciri kırılır. Daha önce eşleşmiş bir işaret son ölçümünden sonra 30 saniyeye kadar eski konumunda kalabilir. Kesintiden sonra yeni bir çift gelmeden kayda izin verilmez. Hafıza sarayına yalnızca açık kullanıcı onayıyla durak eklenir.
 
-- 2.827 farklı dosyanın 1.477’si gerçek, 1.100’ü yapay ve 250’si kompozit. 828 yeni dosyadan 737’si eğitimde. Eğitimdeki 2.161 görüntü ve 1.702 ek kırpma toplam 3.863 görünüm sağlar. 217 eski gerçek doğrulama karesi seçimi belirler. Yeni kaynaklardan ayrılan 8 doğrulama görüntüsü bu seçimde kullanılmaz. Yapay sahneler gerçek performans hesabına girmez.
-- Türkiye’deki 60 gruptan 78 fotoğrafta 271 vitrin veya tabela bölgesi, 41 giriş ve 1 koni işaretlendi. 75 kare mağaza sınıfı için incelendi, 12’sinde bu sınıf yok. Kutular önizlemelerden elle çizildi. İkinci bir insan etiketleyiciyle uzlaşma ölçülmedi.
-- ROD alt kümesi 14 çekim grubunda 50 farklı koni fotoğrafı içerir. Türkçe tabelalı 450 yapay sahnede 790 koni var. 752’sinin genişliği kare genişliğinin %2–8’i arasında. 41 sahnede hedef yok. Vitrinlerin yanı sıra kepenkler, apartman pencereleri ve koniyle karışabilecek dikmeler var.
-- 67 eğitim arka planı ve 81 koni maskesinden 250 kompozit üretildi. Eklenen 488 koni önceden etiketli nesnelerle örtüşmeyecek şekilde ölçeklendi. Donörler ve arka planlar eğitim bölümünden gelir. Bu görüntülerde fiziksel perspektif ve zemin temasında hata olabilir.
-- Bölümler kırpmadan önce kimlik veya grup özetiyle belirlenir. Dosya özeti ve kimlik tekrarları denetlenir. Farklı fotoğraflardaki tüm ortak yerler veya kodlayıcının ön eğitim verileriyle örtüşme bilinmiyor.
+### Yapay hareket deneyi
 
-## Model ve seçim
+Türkiye testinden 11 ve CMP testinden kimlik sırasına göre ilk 20 kare kullanıldı. Her fotoğraftan beş görünüm üretildi. Tekrarlanan sabit görüntü ve hafif kaydırmayla yakınlaşan görüntü dizileri ayrı denendi. Aralık 500 ms olarak modellendi. Her karedeki kutular yeniden sayıldı. 31 kaynak fotoğrafa dayanır. Gerçek video, bağımsız 155 sahne veya saha deneyi olarak yorumlanamaz.
 
-0.5’in sabit [DINOv2 Small q8 kodlayıcısı](https://huggingface.co/Xenova/dinov2-small/tree/c2bb04a51fab207c420665f1946016107bffc701) her 224 × 224 görüntüyü yalnız bir kez işler. 16 × 16 yama ızgarası 24 kanala indirgenip iki kat büyütülür. Aynı görüntünün 7 × 7 RGB bloklarından gelen 24 kanal eklenir. İki 3 × 3 evrişim katmanı 32 × 32 hücrede koni ve mağaza için ayrı skor, merkez ve boyut üretir. Giriş ve çöp kutusu için [0.5 katmanının](v0.5.md) sonuçları kullanılır. İki algılayıcı da aynı ana ait görüntüyü kullanır.
+| Dizi | Kare | Etiket | Doğru, önce → sonra | Yanlış, önce → sonra |
+| --- | ---: | ---: | ---: | ---: |
+| Hareketli, ilk kareler dâhil | 155 | 550 | 103 → 70 | 115 → 64 |
+| Hareketli, ilk kareler hariç | 124 | 438 | 84 → 70 | 81 → 64 |
+| Sabit, ilk kareler dâhil | 155 | 560 | 95 → 76 | 170 → 136 |
+| Sabit, ilk kareler hariç | 124 | 448 | 76 → 76 | 136 → 136 |
 
-Küçük konilerde merkez hatasının etkisi kutu küçüldükçe artar. Eğitimde en küçük kenar 0,24 hücre, en küçük alan 0,14 hücre karedir. İncelenmemiş sınıflara negatif örnek olarak 0,025 ağırlık verilir. Yapay çizimlerde kayıp 0,32 ile çarpılır. Kompozitler bu indirimden yararlanmaz.
-
-16 tur eğitimin 9. turu seçildi. Her sınıf için 0,60–0,94 arasında 0,02 adımlı eşikler tarandı. Ölçüt F1 × kesinlik^0,35, tur puanı iki sınıfın ortalamasıdır. Canlı mod eşikleri koni için 0,72 ve vitrin için 0,68. Seçimden sonra vitrin kutularının sınırları, aynı sınıftan en az 0,33 örtüşen kutuların skorlarının küpüyle ağırlıklandırılır. En yüksek skor korunur ve yinelenen kutular tekrar elenir. Bu işlem doğrulamada doğru sayısını 48’den 49’a çıkardı ve yanlış sayısını 83’ten 72’ye düşürdü. Koni kutuları kaydırılmaz. Fotoğrafta koni eşiği 0,74 ve vitrin eşiği 0,68 olarak belirlendi.
-
-Fotoğraf modunda tam kareye ek olarak dört örtüşen %57’lik bölge kullanılır. İç kırpma kenarına değen kutular elenir. Doğrulamada F1 değerini artıran sınıflarda bölgesel taramalar tutulur. Canlı modda bu dört ek geçiş yoktur. Skorlar güvenli geçiş olasılığı vermez.
+İlk gözlemde her mağaza bekletilir. Hareketli dizilerde ilk kareler hariç kesinlik %50,9’dan %52,2’ye yükselirken yakalama %19,2’den %16,0’a indi. Kalıcı yanlış işaretler aynı görüntü tekrarlanınca kaybolmadı. [Dizi ölçümleri](sequence-metrics.json) iki kaynağın sonuçlarını ayrıca verir. Bu deney 2B mağaza filtresini ölçer. AR eşleştirmesi sentetik derinlik ve konum testleriyle sınandı.
 
 ## Yeniden üretim
 
-Önce [0.5 ortam ve veri hazırlığını](v0.5.md#yeniden-üretim) izleyin. 0.5 eğitimini ve fotoğraf değerlendirmesini tamamlayın. Bu işlemler karşılaştırma için `ml/work/model` ve `ml/work/tiles` dizinlerini oluşturur. CPython 3.12, Linux CPU ve DejaVu Sans Bold 2.37 kullanıldı. Kütüphane, yazı tipi veya işlemci değişiklikleri sonuçları etkileyebilir.
-
-[ROD v4](https://www.kaggle.com/datasets/abtinzandi/obstacle-detection-dataset/versions/4) arşivini `ml/data/cones/ROD-Dataset/dataset/rename_map.csv` oluşacak şekilde açın. Wikimedia dosyalarının özeti değişirse görüntü ile kutuları tekrar kontrol edin. Arşivleri projeye eklemeyin.
+[0.5 ortamını](v0.5.md#yeniden-üretim) kurup LVIS ve CMP verilerini hazırlayın. Türkiye verisi için [0.6 hazırlığını](v0.6.md#yeniden-üretim) izleyin. Bu ölçümde yeniden eğitim gerekmez. Depodaki yarım hassasiyetli ağırlıklar ve sürümü sabitlenmiş DINOv2 q8 dosyası kullanılır. Node.js ve CPython gerekir.
 
 ```sh
-python ml/prepare_turkiye.py ml/data/turkiye --download
-python ml/prepare_cones.py ml/data/cones
-python ml/prepare_cones.py ml/data/objects --paste-to ml/data/paste
-python ml/turkiye_scenes.py ml/data/streets --count 450 --seed 600 --sample-module ml/work/street-sample.mjs
-
-for pair in streets:0 turkiye:2 cones:1 paste:0
-do
-  name=${pair%:*}
-  python ml/features.py ml/data/$name/data.jsonl --encoder ml/data/dino.onnx \
-    --output ml/work/$name --crops ${pair#*:}
-done
-
-python ml/detail_train.py --threads 5 --epochs 16 --cache ml/work/rgb --output ml/work/detail \
-  --data ml/data/objects/data.jsonl ml/work/objects \
-  --data ml/data/facades/data.jsonl ml/work/facades \
-  --data ml/data/synthetic/data.jsonl ml/work/synthetic \
-  --data ml/data/streets/data.jsonl ml/work/streets \
-  --data ml/data/turkiye/data.jsonl ml/work/turkiye \
-  --data ml/data/cones/data.jsonl ml/work/cones \
-  --data ml/data/paste/data.jsonl ml/work/paste
-
-python ml/detail_eval.py --model ml/work/detail --cache ml/work/rgb --tiles ml/work/tiles \
-  --data ml/data/objects/data.jsonl ml/work/objects \
-  --data ml/data/facades/data.jsonl ml/work/facades \
-  --baseline ml/work/model --extra ml/data/turkiye/data.jsonl ml/work/turkiye \
-  --extra ml/data/cones/data.jsonl ml/work/cones --test
+mkdir -p ml/work
+python ml/focus_eval.py --encoder ml/data/dino.onnx \
+  --objects ml/data/objects/data.jsonl --output ml/work/focus-metrics.json --test
+python ml/sequence_eval.py --encoder ml/data/dino.onnx \
+  --turkiye ml/data/turkiye/data.jsonl --facades ml/data/facades/data.jsonl \
+  --output ml/work/sequence-metrics.json
+python -m unittest discover -s tests -p 'test_*.py'
+node --test demo/*.test.*
 ```
 
-Geliştirme sırasında `--test` seçeneğini çıkarın. Son dağıtımda `detail-weights.mjs` ve `detail-photo.mjs` birlikte `demo/` dizinine, `detail-metrics.json` ise `ml/` dizinine alınır. Arayüzdeki değerleri de güncelleyin. PyTorch ve tarayıcı eşliği için [test planını](../tests/README.md) izleyin.
+Yalnızca doğrulama yapmak için koni ölçüm komutundaki `--test` seçeneğini çıkarın. Arama tablosu için aynı komuta `--sweep ml/work/search.json` ekleyin. Dizi testi Node içinde gerçek tarayıcı katmanını ve mağaza filtresini çalıştırır. [Tarayıcı ve cihaz test planı](../tests/README.md) ek denetimleri açıklar.
 
-## Atıflar ve lisanslar
+## Lisans ve atıf
 
-- Kaynak kod [MIT](../LICENSE). [Ayrıntı ağırlıkları](../demo/detail-weights.mjs) [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) kapsamında paylaşılır. Atıfta “AtlasSense 0.6, Muratcan Ateş, [proje ve model kartı](https://github.com/muratcan-ates/AtlasSense/tree/main/ml)” ile bu sayfadaki ve [önceki sürümdeki kaynakları](v0.5.md#kaynaklar-ve-lisanslar) koruyun.
-- [Türkiye fotoğraflarının atıfları ve kutuları](turkiye.jsonl) her görüntünün yazarını, Commons sayfasını, lisansını ve dosya özetini içerir. Özgün fotoğrafların lisansları CC BY, CC BY-SA ve CC0’dır. Yeni kutular normalize edilmiş koordinatlardır. Harici fotoğraflar dağıtıma eklenmedi.
-- Abtin Zandi, [Traffic Cone](https://universe.roboflow.com/abtin-zandi-fsruj/traffic-cone-cg3c7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Zandi ve diğerlerinin [ROD v4](https://www.kaggle.com/datasets/abtinzandi/obstacle-detection-dataset/versions/4) derlemesinden seçilen çekimlerde sınıf 18’in koordinatları dönüştürüldü.
-- Kompozitler [LVIS v1](https://www.lvisdataset.org/dataset) etiketlerinden ve [COCO fotoğraflarından](image-credits.csv) üretilir. Her üretim kaydında arka plan ve koni kaynakları bulunur. Yapay örnek `tr06-600-000024`, AtlasSense’in kendi çizim betiğinden gelir.
+Kod [MIT](../LICENSE) kapsamında paylaşılır. 0.7 aynı [0.6](v0.6.md#atıflar-ve-lisanslar) ve [0.5](v0.5.md#kaynaklar-ve-lisanslar) algılama ağırlıklarını kullanır. Ağırlıklar [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) kapsamındadır. Atıfta AtlasSense, Muratcan Ateş, [proje ve model kartı](https://github.com/muratcan-ates/AtlasSense/tree/main/ml) ve iki sürümde belirtilen özgün veri kaynaklarını koruyun. Fotoğraflar ve ön eğitimli kodlayıcı ayrı lisanslara tabidir.

@@ -159,3 +159,39 @@ test('closing waits for active inference and pending resources exactly once',asy
   assert.deepEqual(released.sort(),[1,2])
   await assert.rejects(models.detect({}))
 })
+
+test('XR reports actual shop measurements while waiting for a second consistent capture',async()=>{
+  const s=scene(()=>[box('storefront'),box('traffic cone')])
+  await s.auto.start()
+  await s.send(0)
+  assert.match(s.events.at(-1),/2 konum ölçümü.*1 mağaza adayı ikinci ölçümü bekliyor/)
+  assert.deepEqual(s.auto.visible(20).map(p=>p.label),['traffic cone'])
+  // A renderer callback skipped by throttling is not an analysed frame.
+  s.auto.capture(frame(180),null,null)
+  await s.send(250)
+  assert.doesNotMatch(s.events.at(-1),/bekliyor/)
+  const pin=s.auto.visible(270).find(p=>p.label==='storefront')
+  const map=new MotionMap()
+  map.update(frame(250))
+  assert.equal(map.pins.length,0)
+  assert.equal(map.confirmLandmark(pin,270),'added')
+})
+
+test('XR shop candidates cannot bridge an unavailable image, missing depth, reset or late result',async()=>{
+  for(const action of ['camera','depth','reset','late']){
+    const s=scene(()=>[box('storefront')])
+    await s.auto.start()
+    await s.send(0)
+    if(action==='camera')s.auto.capture(frame(200),depth,null)
+    if(action==='depth')await s.send(200,null)
+    if(action==='reset')s.auto.reset()
+    if(action==='late')await s.send(200,depth,0,1201)
+    await s.send(1450)
+    assert.deepEqual(s.auto.visible(1470),[])
+    assert.match(s.events.at(-1),/ikinci ölçümü bekliyor/)
+    await s.send(1700)
+    assert.equal(s.auto.visible(1720)[0].repeated,true)
+    await s.auto.close()
+    assert.deepEqual(s.auto.visible(1800),[])
+  }
+})

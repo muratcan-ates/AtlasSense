@@ -10,6 +10,13 @@ Depo kökünde `dotnet run --project tests/CoreTests.csproj -c Release` ve `node
 
 **Kamera ve fotoğraf** bölümünde **Türkçe tabelalı örneği aç** düğmesiyle iki mavi koninin ve kasap ile terzi tabelalarının olduğu görüntüyü yükleyin. Henüz tahmin görünmemeli. Deneysel sokak modelini açıp analiz başlatın. İşaretlerle görüntüyü karşılaştırın. Tahmin edilen her mağaza bölgesinin ayrı bir mağaza olduğu varsayılmamalı. Görüntüyü kaldırdığınızda açıklama, görüntü ve işaretler kaybolmalı.
 
+0.7 için yakın tarama ve mağaza doğrulamasını ayrıca sınayın.
+
+1. Yakın tarama bir alan seçtiğinde **Yakın tarama bölgeleri** bölümünü açın. Çizgiler ve merkezlerin yüzdelik konumları eşleşmeli. Paneli kapatınca çizgiler, görüntüyü kaldırınca panel de kaybolmalı.
+2. Normal kamerada ilk işlenen karede koni ve giriş görünebilir. Mağaza ikinci tutarlı kareyi beklemeli. Bağlantı kesilince veya çözünürlük değişince önceki adayla eşleşme yapılmamalı.
+3. **Kamerayı durdur ve kareyi incele** ile kamera akışının kapandığını, fotoğrafın işaretsiz olduğunu ve sonucun ayrıca analiz başlatana kadar boş kaldığını kontrol edin. Bu aktarım görüntüyü dosya olarak kaydetmez.
+4. AR’de yalnız ilk geçerli mağaza ölçümünü verin. Bekleme bilgisi görünmeli. Araya derinliksiz bir kare koyun. Sonraki tek ölçüm kayıt açmamalı. İki uyumlu ölçümün ardından onay düğmesi görünmeli.
+
 ### Uçtan uca tarayıcı kontrolü
 
 Python 3.9 veya üzeri bir sanal ortamda Playwright ve Chromium kurduktan sonra aşağıdaki beş testi çalıştırın. Özel Chromium yolu için `CHROMIUM` ortam değişkeni kullanılabilir. Testler yerel dosyaları ve üretilen görüntüleri kullanır. Kamera izni ve model ağırlıkları gerekmez.

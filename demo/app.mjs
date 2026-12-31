@@ -301,7 +301,10 @@ const motion=motionUI((stop,name)=>{
   route();sync()
   return true
 })
-const recognition=recognitionUI(()=>motion.recognize())
+const recognition=recognitionUI(()=>motion.recognize(),(canvas,street)=>{
+  source('capture')
+  capture.fromScan(canvas,street)
+})
 let mode='sample'
 function source(next){
   if(mode===next)return

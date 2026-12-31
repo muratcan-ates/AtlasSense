@@ -50,16 +50,21 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       if(closed || ticket!==generation)return
       const now=clock()
       if(!Number.isFinite(now) || now<time || now-time>1200){
+        const interrupted=map.interruptStorefronts()
         notice('Analiz gecikti. Bu kare haritaya eklenmedi.')
+        if(interrupted)changed()
         return
       }
       const found=imageResults(result,1)
-      const tracked=snapshot ? map.ingest(snapshot,result,now) : []
+      const tracked=map.ingest(snapshot,result,now)
+      const pending=map.pendingStorefronts
+      const measured=tracked.length+pending
       // Unlocated observations are text only, never projected with synthetic depth.
       const total=found.length
-      let summary=total+' tespit · '+tracked.length+' konum ölçümü'
+      let summary=total+' tespit · '+measured+' konum ölçümü'
+      if(pending)summary+=' · '+pending+' mağaza adayı ikinci ölçümü bekliyor'
       if(!snapshot)summary+=' · Uyumlu derinlik yok'
-      if(total && !tracked.length){
+      if(total && !measured){
         const names=found.slice(0,4).map(p=>p.name+' ('+layerNames[p.layer]+')')
         summary+=' · Yalnız görüntüde görülenler — '+names.join(', ')
       }
@@ -82,7 +87,16 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       }catch{unavailable('model')}
     },
     capture(sample,depth,canvas){
-      if(!canvas || !wants(sample.time))return
+      if(!wants(sample.time))return
+      // An eligible capture missed its camera image. Other skipped frames
+      // (throttle, one job in flight) do not break consecutive analyses.
+      if(!canvas){
+        if(map.interruptStorefronts()){
+          notice('Yeni kamera görüntüsü bekleniyor.')
+          changed()
+        }
+        return
+      }
       next=sample.time+200
       busy=true
       const snapshot=snapshotDepth(sample,depth)

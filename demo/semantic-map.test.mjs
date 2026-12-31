@@ -190,3 +190,69 @@ test('a noisy initial landmark range can recover with two consistent measurement
   close(third.xyz[2],-2.35)
   assert.equal(map.visible(530).length,1)
 })
+
+test('one shop capture occupies no slot, a second world-space match survives camera motion',()=>{
+  const map=new SemanticMap()
+  const world=[.1,0,-2],pose=testCamera({x:.5})
+  const seen=box('storefront')
+  const initial=map.ingest(snap(0),[seen,seen,box('entrance')],10)
+  assert.deepEqual(initial.map(p=>[p.label,p.number]),[['entrance',25]])
+  assert.equal(map.pendingStorefronts,1)
+  assert.deepEqual(map.visible(20),initial)
+  const [shop]=map.ingest(snap(250,pose),[project(world,pose,'storefront')],260)
+  assert.equal(shop.label,'storefront')
+  assert.equal(shop.number,26)
+  assert.ok(shop.repeated && shop.candidate && Object.isFrozen(shop))
+  same(shop.xyz,world)
+  assert.equal(map.pendingStorefronts,0)
+  assert.equal(map.visible(260).length,2)
+})
+
+test('shop evidence is lost on a miss, bad depth, replays, ambiguity or a capture gap',()=>{
+  const shot=[box('storefront')]
+  for(const interrupt of [
+    map=>map.ingest(snap(100),[],100),
+    map=>map.ingest(snap(100),[box('storefront',.5,.5,.59)],100),
+    map=>map.ingest(snap(100),[box('storefront',.5,.5,.9,.01)],100),
+    map=>map.ingest(null,shot,100),
+    map=>map.ingest(snap(0),shot,100),
+    map=>map.ingest(snap(100,testCamera(),depth(()=>2.25)),shot,100),
+    map=>map.ingest(snap(100),[-.14,.14].map(x=>project([x,0,-2],testCamera(),'storefront')),100),
+    map=>map.clear()
+  ]){
+    const map=new SemanticMap()
+    assert.deepEqual(map.ingest(snap(0),shot,0),[])
+    interrupt(map)
+    assert.deepEqual(map.ingest(snap(300),shot,300),[])
+    assert.equal(map.pendingStorefronts,1)
+    assert.deepEqual(map.visible(300),[])
+    assert.equal(map.ingest(snap(500),shot,500)[0].repeated,true)
+  }
+  const map=new SemanticMap()
+  map.ingest(snap(0),shot,0)
+  assert.deepEqual(map.ingest(snap(1501),shot,1501),[])
+  // Capture gap, not the second inference's completion time, controls matching.
+  assert.equal(map.ingest(snap(3001),shot,4201)[0].repeated,true)
+})
+
+test('a prior shop remains in memory but a single later observation cannot move or rearm it',()=>{
+  const map=new SemanticMap(),shot=[box('storefront')]
+  map.ingest(snap(0),shot,0)
+  const [shop]=map.ingest(snap(200),shot,200)
+  assert.equal(shop.repeated,true)
+  const shifted=time=>map.ingest(snap(time,testCamera({x:.3})),shot,time)
+  assert.deepEqual(shifted(400),[])
+  const [remembered]=map.visible(400)
+  assert.equal(remembered.seen,200)
+  assert.equal(remembered.xyz,shop.xyz)
+  assert.equal(remembered.repeated,false)
+  const [confirmed]=shifted(600)
+  assert.equal(confirmed.repeated,true)
+  same(confirmed.xyz,[.3,0,-2])
+  map.ingest(null,shot,700)
+  assert.equal(map.visible(700)[0].repeated,false)
+  assert.deepEqual(shifted(800),[])
+  assert.equal(map.visible(800)[0].seen,600)
+  assert.deepEqual(map.visible(30600),[])
+  assert.equal(map.pendingStorefronts,0)
+})

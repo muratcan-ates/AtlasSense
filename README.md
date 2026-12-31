@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.6.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.7.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -24,7 +24,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 **Kamera izni vermeden denemek için** Kamera ve fotoğraf bölümünde **Türkçe tabelalı örneği aç** düğmesine basın. **Deneysel sokak modelini de kullan** kutusunu işaretleyin ve **Modeli yükle ve analiz et** ile devam edin. Görüntüde soldaki iki mavi koniyi ve arkadaki iki tabelayı arayın. Sağdaki turuncu dikme koni sayılmıyor. Bu yapay sahne eğitimden ayrıldı. Uygulama yalnızca pikselleri yükler ve tahminleri cihazda hesaplar.
 
-0.6 sürümünde koni ve mağaza cephesi için aynı görüntünün renk ayrıntılarını kullanan bir algılayıcı eğittik. Veriye Türkiye’den 78 gerçek fotoğraf, 50 gerçek koni fotoğrafı, Türkçe tabelalı 450 yapay sahne ve 250 kompozit eklendi. Bu 828 görüntünün 737’si eğitime girdi. Çöp kutusu ve girişlerde 0.5 modelini koruduk. Unity paketi 0.5.0 sürümünde kaldı.
+**0.7 yenilikleri.** Koni olabilecek küçük bölgeler aynı görüntüde tekrar incelenir. Bir mağaza işareti için peş peşe iki tutarlı gözlem gerekir. Tek fotoğrafta ikinci gözlem aranmaz. [0.6 ağırlıkları ve eğitim verileri](ml/v0.6.md) aynıdır. Unity paketi 0.5.0 sürümündedir.
 
 **Canlı tanıma → Deneysel sokak modelini de kullan** kutusunu işaretleyip **Kamerayı başlat** veya **3B AR ile tanı** seçeneğine basın. **Kamera ve fotoğraf** bölümünde de aynı kutu var. Seçeneği ilk kez açınca yaklaşık 25 MB ek model ve gerekirse WebAssembly çalışma dosyaları indirilir. Ek model yüklenemediğinde temel tanıma çalışmaya devam eder. Yeni dört sınıfın algılanmadığı durum alanında belirtilir.
 
@@ -35,17 +35,28 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 | Mağaza cephesi | Sabit adayı | Vitrin, reklam ve tabela karışabilir. Marka veya işletme adı okunmaz |
 | Bina girişi | Sabit adayı | Kapının açık, ulaşılabilir veya geçişe uygun olduğu belirlenemez |
 
-Canlı mod her analizde tüm kareyi tek geçişte işler. Fotoğrafta ayrıca dört yakın bölgeyi inceler. Fotoğraftaki sabit adayları, elle doğrulanana kadar değişken katmanında kalır. AR modunda sabit adayını doğrulamak için iki tutarlı 3B ölçüm gerekir. Etiket doğruluğu, derinlik doğruluğu ve fiziksel geçiş güvenliği ayrı konulardır.
+### Yakın tarama
 
-**Aynı 242 gerçek test fotoğrafında** canlı modun tek geçişli tahminlerini ve daha yavaş fotoğraf analizini karşılaştırdık. Küçük koniler tüm konilerin içindedir. Bir kenarı görüntünün karşılık gelen boyutunun %8’inden kısa olan konileri küçük saydık.
+- **Normal kamera** tam kareyi 700 ms içinde analiz ederse koni olabilecek en güçlü bölgeye bir kez daha bakabilir. Süre yetmezse tek geçişle devam eder. AR tam karede çalışır.
+- **Kamerayı durdur ve kareyi incele** kamera akışını kapatır. Son işlenen görüntüyü fotoğraf bölümüne taşır. Ekrandaki işaretler taşınmaz. **Analiz et** ile aynı görüntüyü süre sınırı olmadan tekrar inceleyin.
+- **Fotoğraf** modunda tam kareye ve dört sabit bölgeye ek olarak en fazla dört küçük alan incelenir. **Yakın tarama bölgeleri** bölümünü açınca kesik çizgiler ve merkezlerin metin karşılıkları görünür. Bir bölgenin seçilmesi koni tespiti sayılmaz.
 
-| Hedef | Etiket | Canlı 0.5 → 0.6 | Fotoğraf 0.5 → 0.6 |
+**Aynı 63 gerçek test görüntüsünde** konilerin 213’ü küçük, 12’si büyük. Küçük koniler tüm konilere dâhildir. Bir kenarı görüntünün ilgili boyutunun %8’inden kısa olan konileri küçük sayıyoruz.
+
+| Analiz | Küçük koni doğru | Tüm koni doğru | Yanlış koni işareti |
 | --- | ---: | ---: | ---: |
-| Küçük koni | 213 | 7 → 22 | 15 → 33 |
-| Tüm koniler | 225 | 11 → 26 | 20 → 40 |
-| Vitrin ve tabela bölgeleri | 318 | 32 → 55 | 57 → 91 |
+| Tek geçiş | 22 | 26 | 16 |
+| Kamera, ek taramaya süre yettiğinde | 48 | 52 | 36 |
+| Fotoğraf 0.6 | 33 | 40 | 42 |
+| Fotoğraf 0.7 | 66 | 73 | 75 |
 
-Canlı modda yanlış koni işaretleri 17’den 16’ya indi, yanlış mağaza işaretleri 100’den 115’e çıktı. Fotoğrafta bu sayılar sırasıyla 32’den 42’ye ve 197’den 161’e değişti. Türkiye’den ayrılmış 11 ek karede 38 mağaza bölgesinin 6’sı bulundu. Ayrı bir 7 karelik büyük koni testinde doğru sayı 6’dan 4’e düştü. Bu sonuçlar sokakta güvenli kullanım için yetersizdir. [Model kartı, hatalar ve eğitim adımları](ml/README.md).
+Kamera karşılaştırması, cihaz süresi uygulanmadan yapılan 2B kutu ölçümüdür. Yavaş cihazlarda kazanım sınırlı olabilir. Yanlış işaretler arttı ve fotoğrafta 147 küçük koni hâlâ kaçıyor.
+
+### Mağaza cepheleri
+
+Normal kamera son iki işlenmiş karede benzer konum ve boyuttaki kutuları eşleştirir. Aday beklerken sayı gösterilir. AR için iki ayrı karede uyumlu 3B ölçüm gerekir. Görüntü değişirse doğrulama gecikebilir. Hafıza sarayına kayıt için kullanıcı onayı korunur.
+
+31 gerçek fotoğraftan üretilen kaydırma ve yakınlaştırma dizilerinde ilk kareler hariç yanlış mağaza işaretleri 81’den 64’e, doğru işaretler 84’ten 70’e indi. Sabit görüntülerde tekrarlanan hatalar sürdü. Bu sonuçlar gerçek video veya telefon performansını ölçmez. [Deneyler, sınırlar ve çalıştırma adımları](ml/README.md).
 
 ## Canlı tanıma
 
@@ -58,8 +69,8 @@ Canlı modda yanlış koni işaretleri 17’den 16’ya indi, yanlış mağaza i
 | Otomatik katman | Örnek | AR haritasında son ölçümden sonra en fazla |
 | --- | --- | --- |
 | Anlık | Yaya, hayvan, hareket ettiği tahmin edilen araç | 2 saniye |
-| Değişken | Otomobil, bisiklet, sandalye | 8 saniye |
-| Sabit adayı | Trafik ışığı, dur levhası, parkmetre, bank, yangın musluğu | Onaylanana kadar 30 saniye |
+| Değişken | Otomobil, bisiklet, sandalye, koni, çöp kutusu | 8 saniye |
+| Sabit adayı | Trafik ışığı, dur levhası, parkmetre, bank, yangın musluğu, mağaza, giriş | Onaylanana kadar 30 saniye |
 
 Kişilere kalıcı kimlik atanmaz. Sabit adayları ve değişken nesneler, sınıf ve 3B yakınlıkla eşleştirilir. Yakın iki eşleşme ayırt edilemiyorsa o ölçümle işaret güncellenmez. Araçlarda 1,5 saniyelik pencere içinde 40 cm üzerindeki yer değiştirme anlık katmana geçiş için deneysel bir ipucudur. Sensör hatası ve kutunun farklı bir yüzeye kayması yanlış hareket izlenimi verebilir. Bir nesnenin görünmemesi kaldırıldığı anlamına gelmez.
 

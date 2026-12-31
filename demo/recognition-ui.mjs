@@ -1,4 +1,5 @@
 import {localModels} from './live-models.mjs'
+import {StreetTemporal} from './street-temporal.mjs'
 import {imageResults} from './live-pipeline.mjs'
 import {drawScan,example} from './scan-render.mjs'
 
@@ -9,7 +10,7 @@ const stopTracks=stream=>stream?.getTracks().forEach(t=>t.stop())
 const wipe=canvas=>{canvas.width=canvas.height=1}
 const noCamera='Kamera açılamadı. HTTPS veya localhost üzerinden açıp izni kontrol et.'
 
-export function recognitionUI(startXR){
+export function recognitionUI(startXR,inspectFrame){
   const video=by('liveFeed')
   const display=by('scanImage'),original=document.createElement('canvas')
   const visible=new Set([0,1,2])
@@ -32,6 +33,7 @@ export function recognitionUI(startXR){
     paint()
   }
   function blank(){
+    by('scanFreeze').disabled=true
     wipe(original)
     display.width=880;display.height=560
     const ctx=display.getContext('2d')
@@ -46,6 +48,8 @@ export function recognitionUI(startXR){
     hide('autoStart',state)
     hide('autoXR',state)
     hide('autoStop',!state)
+    hide('scanFreeze',!state)
+    by('scanFreeze').disabled=true
     hide('scanExample',state)
     hide('scanStream',!state)
     hide('autoConsent',state)
@@ -61,6 +65,7 @@ export function recognitionUI(startXR){
       stopTracks(session.stream)
       video.pause()
       video.srcObject=null
+      session.temporal.reset()
       session.models?.close()
       wipe(session.canvas)
     }
@@ -81,22 +86,31 @@ export function recognitionUI(startXR){
     const {canvas}=session
     const age=performance.now()-started
     session.last=performance.now()
-    if(age>2000){
+    if(!Number.isFinite(age)||age<0||age>2000){
+      session.temporal.reset()
+      session.shown=undefined
       blank()
+      text('autoStatus','Son analiz zamanında tamamlanamadı. Yeni kare bekleniyor.')
       text('scanTiming','İşlem gecikti. Sonuç gösterilmedi.')
       return
     }
-    const objects=imageResults(items,canvas.width/canvas.height)
+    const accepted=session.temporal.update(items,{time:started,width:canvas.width,height:canvas.height})
+    const objects=imageResults(accepted.items,canvas.width/canvas.height)
     original.width=canvas.width;original.height=canvas.height
     original.getContext('2d').drawImage(canvas,0,0)
     frame={objects,sample:false}
     session.shown=started
+    by('scanFreeze').disabled=false
     text('scanSource','İşlenen kare')
-    text('scanTiming',session.models.name+' · '+Math.round(age)+' ms · Kare '+(++session.count))
+    const {scanned,reason}=session.models.focus??{}
+    const zoom=scanned?' · Koni için yakın tarama':reason==='budget'?' · Yalnız tam kare':''
+    text('scanTiming',session.models.name+zoom+' · '+Math.round(age)+' ms · Kare '+(++session.count))
     const depth=objects.filter(p=>p.xyz).length
-    text('autoStatus',objects.length?objects.length+' nesne algılandı. '+
+    const waiting=accepted.pending?accepted.pending+' mağaza adayı ikinci kareyi bekliyor.':''
+    const summary=objects.length?objects.length+' nesne algılandı. '+
       (depth?depth+' göreli konum.':'Derinlik yok. Yalnızca görüntü konumu gösteriliyor.'):
-      'Bu karede yeterli skora sahip nesne bulunamadı. Görüş alanında engel olabilir.')
+      waiting?'':'Bu karede yeterli skora sahip nesne bulunamadı. Görüş alanında engel olabilir.'
+    text('autoStatus',[summary,waiting].filter(Boolean).join(' '))
     paint()
   }
   async function next(session){
@@ -104,6 +118,7 @@ export function recognitionUI(startXR){
     const start=performance.now()
     try{
       if(video.readyState>=2 && video.videoWidth && video.videoHeight && video.currentTime!==session.videoTime){
+        if(video.currentTime<session.videoTime)session.temporal.reset()
         session.videoTime=video.currentTime
         const scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight))
         const canvas=session.canvas
@@ -121,7 +136,8 @@ export function recognitionUI(startXR){
   async function begin(){
     if(current||!active)return
     if(!navigator.mediaDevices?.getUserMedia){text('autoStatus',noCamera);return}
-    const session={canvas:document.createElement('canvas'),count:0,street:by('streetLive').checked}
+    const session={canvas:document.createElement('canvas'),count:0,street:by('streetLive').checked,
+      temporal:new StreetTemporal()}
     current=session
     controls(true)
     blank()
@@ -143,7 +159,7 @@ export function recognitionUI(startXR){
     if(current!==session)return
     text('scanTiming','Model hazırlanıyor.')
     const progress=v=>{if(current===session)text('autoStatus',v)}
-    session.models=localModels({relative:true,progress,street:session.street,
+    session.models=localModels({relative:true,focus:true,progress,street:session.street,
       streetStatus:value=>{if(current===session)text('streetLiveStatus',value)}})
     try{await session.models.open()}
     catch{failure(session,'Model yüklenemedi. Kamera kapatıldı. Bağlantıyı kontrol et.');return}
@@ -162,6 +178,25 @@ export function recognitionUI(startXR){
       }
     },150)
     next(session)
+  }
+  by('scanFreeze').onclick=()=>{
+    const session=current
+    if(!session || session.shown===undefined || !active || original.width<=1)return
+    if(performance.now()-session.shown>=2000){
+      session.shown=undefined
+      blank()
+      text('autoStatus','Kare eskidi. Yeni bir sonuç bekle.')
+      return
+    }
+    // Copy only the last published, unannotated pixels. Switching tabs
+    // terminates this camera session and discards any in-flight prediction.
+    const still=document.createElement('canvas')
+    still.width=original.width
+    still.height=original.height
+    try{
+      still.getContext('2d').drawImage(original,0,0)
+      inspectFrame(still,session.street)
+    }finally{wipe(still)}
   }
   by('autoStart').onclick=begin
   by('autoStop').onclick=()=>{stop();by('autoStart').focus({preventScroll:true})}

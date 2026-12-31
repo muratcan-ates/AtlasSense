@@ -97,7 +97,16 @@ def check(page):
     ])
     expect(page.locator("#scanScale")).to_contain_text("derinlik bekleniyor")
     assert not re.search(r"\d\s*m\b|Saat", page.inner_text("#scanList"))
-    page.click("#autoStop")
+    # Transfer the last published frame, never the overlaid canvas or a live stream.
+    page.click("#scanFreeze")
+    expect(page.locator("#capture")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#image")).to_have_attribute("width", "640")
+    expect(page.locator("#streetPhoto")).not_to_be_checked()
+    expect(page.locator("#detect")).to_be_focused()
+    expect(page.locator("#list button")).to_have_count(0)
+    assert page.evaluate("document.querySelector('#image').getContext('2d').getImageData(0,0,1,1).data[1]>70")
+    page.click("#auto")
+    expect(page.locator("#scanFreeze")).to_be_hidden()
     expect(page.locator("#scanSource")).to_have_text("Örnek sahne")
     assert page.evaluate("cam.closed === 1 && cam.tracks[0].readyState === 'ended' && !document.querySelector('#liveFeed').srcObject")
 

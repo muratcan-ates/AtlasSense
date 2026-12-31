@@ -25,7 +25,7 @@ function mergeLive(base,extra){
 // prediction must never update the next session or dispose a model mid-read.
 // A photo session borrows the existing YOLOS/depth engine from captureUI.
 export function localModels({relative=false,progress=()=>{},load=loadDetector,
-    backup=loadVision,depthLoader=loadRelativeDepth,street=false,streetLoader=loadStreet,
+    backup=loadVision,depthLoader=loadRelativeDepth,street=false,streetLoader=loadStreet,focus=false,
     streetStatus=progress,photoEngine}={}){
   let detector,depth,extension,opening,depthOpening,active,closing,ready=false,closed=false
   const report=value=>{if(!closed)progress(value)}
@@ -55,8 +55,9 @@ export function localModels({relative=false,progress=()=>{},load=loadDetector,
   async function infer(canvas){
     // Both detectors snapshot the same XR canvas before the first yield. Even
     // if the primary fails, don't dispose its partner mid-prediction.
+    const options={photo:Boolean(photoEngine),focus:focus&&relative,started:performance.now()}
     const [base,extra]=await Promise.allSettled([
-      predict(detector,canvas),extension?predict(extension,canvas,{photo:Boolean(photoEngine)}):[]
+      predict(detector,canvas),extension?predict(extension,canvas,options):[]
     ])
     if(closed)return []
     if(extra.status==='rejected' || !Array.isArray(extra.value)){
@@ -85,6 +86,7 @@ export function localModels({relative=false,progress=()=>{},load=loadDetector,
   }
   return {
     get name(){return [detector?.name,extension?.name].filter(Boolean).join(' + ')},
+    get focus(){return extension?.lastFocus},
     get streetActive(){return !closed && Boolean(extension)},
     open(){
       if(closed)throw new Error('Oturum kapalı.')

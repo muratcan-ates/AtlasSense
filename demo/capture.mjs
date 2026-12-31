@@ -1,3 +1,4 @@
+import {numberLayout} from './annotation-layout.mjs'
 import {fromDetection} from './space.mjs'
 import {loadVision} from './vision.js'
 import {localModels} from './live-models.mjs'
@@ -11,7 +12,21 @@ export function captureUI(onPoints, onFrameChange){
   const raw=document.createElement('canvas')
   const context=view.getContext('2d')
   let stream=null, engine, items=[], generation=0, working=false, ready=false, frameId, nextId=0
-  let highlight,streetModels
+  let highlight,streetModels,areas=[]
+  function showAreas(focus){
+    areas=focus?.areas??[]
+    const panel=by('focusAreas')
+    panel.open=false
+    panel.hidden=!areas.length
+    by('focusTitle').textContent='Yakın tarama bölgeleri ('+areas.length+')'
+    const descriptions=areas.map(([x,y,s])=>{
+      const item=document.createElement('li')
+      item.textContent='Merkez soldan %'+Math.round(100*(x+s/2))+', yukarıdan %'+Math.round(100*(y+s/2))+'.'
+      return item
+    })
+    by('focusList').replaceChildren(...descriptions)
+  }
+  by('focusAreas').ontoggle=()=>overlay()
   function releaseStreet(){
     streetModels?.close()
     streetModels=null
@@ -27,8 +42,23 @@ export function captureUI(onPoints, onFrameChange){
     if(!ready)return
     const w=view.width, h=view.height
     context.drawImage(raw,0,0)
+    if(areas.length&&by('focusAreas').open){
+      context.save()
+      context.setLineDash([8,6])
+      for(const [x,y,s] of areas){
+        for(const [color,width] of [['#071916',5],['#ffffff',2]]){
+          context.strokeStyle=color;context.lineWidth=width
+          context.strokeRect(x*w,y*h,s*w,s*h)
+        }
+      }
+      context.restore()
+      view.setAttribute('aria-label',defaultLabel+' Kesik çizgiler yakın tarama bölgelerini gösteriyor.')
+    }
     const size=Math.max(16,w/32)
     context.font='bold '+size+'px system-ui'
+    const shown=items.filter(p=>visible.has(p.layer))
+    const labels=numberLayout(shown.map(p=>p.box),w,h,size*1.7,size*1.45)
+    let index=0
     items.forEach((p,i)=>{
       if(!visible.has(p.layer))return
       const [x,y,width,height]=p.box
@@ -36,7 +66,7 @@ export function captureUI(onPoints, onFrameChange){
       context.lineWidth=p.id===id?5:2
       context.strokeStyle=color
       context.strokeRect(x*w,y*h,width*w,height*h)
-      const l=Math.min(w-size*1.7,x*w), top=Math.min(h-size*1.45,y*h)
+      const [l,top]=labels[index++]
       context.fillStyle=color
       context.fillRect(l,top,size*1.7,size*1.45)
       context.fillStyle='#071916'
@@ -80,6 +110,7 @@ export function captureUI(onPoints, onFrameChange){
   function clear(keepReference=false){
     generation++; stop();engine?.clearFrame()
     releaseStreet()
+    showAreas()
     by('streetPhotoStatus').textContent=''
     by('sampleInfo').hidden=true
     ready=false;items=[];raw.width=raw.height=view.width=view.height=1
@@ -159,6 +190,7 @@ export function captureUI(onPoints, onFrameChange){
   by('detect').onclick=async()=>{
     if(working||!ready)return
     const token=generation
+    showAreas()
     working=true;by('annotation').hidden=true;controls();changed();overlay()
     try{
       engine??=await loadVision(msg=>{if(token===generation)status(msg)})
@@ -173,6 +205,13 @@ export function captureUI(onPoints, onFrameChange){
       const results=await (streetModels||engine).detect(raw)
       if(token!==generation)return
       if(streetModels && !streetModels.streetActive)releaseStreet()
+      if(streetModels?.focus){
+        const focus=streetModels.focus
+        showAreas(focus)
+        const result=focus.reason==='failed'?'Ek tarama tamamlanamadı.':
+          focus.scanned?focus.scanned+' bölge yakından tarandı.':'Ek tarama için bölge seçilmedi.'
+        by('streetPhotoStatus').textContent='Deneysel sokak modeli açık. '+result+' Tahminler hatalı olabilir.'
+      }
       const marks=items.filter(p=>p.manual)
       for(const p of marks) p.xyz=point(p.kind,p.u,p.v)?.xyz??null
       const detected=results.map(d=>fromDetection(d,frameId,'model-'+(++nextId),raw.width/raw.height)).filter(Boolean)
@@ -234,5 +273,13 @@ export function captureUI(onPoints, onFrameChange){
     if(event)by('annotation').hidden=true
     overlay()
   }
-  return {clear,overlay,current,inspect}
+  function fromScan(canvas,street){
+    clear()
+    by('streetPhoto').checked=street
+    take(canvas,canvas.width,canvas.height)
+    status('Kamera kapatıldı. Son işlenen kare hazır. '+(street?
+      'Yakın tarama için analizi başlat.':'İstersen deneysel sokak modelini seçip analizi başlat.'))
+    by('detect').focus()
+  }
+  return {clear,overlay,current,inspect,fromScan}
 }

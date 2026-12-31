@@ -1,3 +1,4 @@
+import {numberLayout} from './annotation-layout.mjs'
 import {testCamera,measure} from './motion.mjs'
 import {streetscape} from './motion-view.mjs'
 import {SemanticMap,snapshotDepth} from './semantic-map.mjs'
@@ -141,12 +142,14 @@ export function drawScan(canvas,source,plot,list,frame,visible){
     const ctx=canvas.getContext('2d')
     ctx.drawImage(source,0,0)
     const r=Math.max(11,Math.min(w,h)*.041)
-    for(const p of items){
+    const padding=r*1.25+2
+    const labels=numberLayout(items.map(p=>p.box),w,h,2*padding,2*padding)
+    for(const [i,p] of items.entries()){
       const [x,y,bw,bh]=p.box
       for(const [color,width] of [[ink,5],[paint[p.layer],2.5]]){
         ctx.lineWidth=width;ctx.strokeStyle=color;ctx.strokeRect(x*w,y*h,bw*w,bh*h)
       }
-      badge(ctx,p,Math.max(r+4,Math.min(w-r-4,x*w+bw*w/2)),Math.max(r+4,y*h),r)
+      badge(ctx,p,labels[i][0]+padding,labels[i][1]+padding,r)
     }
   }
   radar(plot,items,frame.sample)

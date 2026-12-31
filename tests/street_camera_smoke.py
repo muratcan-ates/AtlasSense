@@ -49,7 +49,10 @@ export async function loadStreetDetector(progress){
   return {
     name:'AtlasSense',
     dispose(){probe.closed++},
-    async detect(canvas){
+    async detect(canvas,options){
+      if(probe.hold && probe.frames.length)await new Promise(resolve=>{probe.next=resolve})
+      this.lastFocus={areas:[[.2,.4,.2]],scanned:1,reason:'scanned'}
+      probe.mode=options
       if(probe.fail)throw Error('Synthetic detector failure')
       if(canvas!==probe.frame)throw Error('Expected the same input as the primary model')
       probe.frames.push([canvas.width,canvas.height])
@@ -92,9 +95,17 @@ def camera(page):
     page.click('#autoStop')
 
     option.check()
+    page.evaluate('probe.hold=true')
     page.click('#autoStart')
     expect(page.locator('#scanTiming')).to_contain_text('AtlasSense')
+    expect(page.locator('#autoStatus')).to_contain_text('1 mağaza adayı ikinci kareyi bekliyor')
+    expect(rows).to_have_count(4)
+    expect(rows.filter(has_text='Mağaza cephesi')).to_have_count(0)
+    assert page.evaluate('probe.mode.focus && !probe.mode.photo')
+    page.wait_for_function('Boolean(probe.next)')
+    page.evaluate('probe.hold=false;probe.next()')
     check_layers(rows)
+    expect(page.locator('#autoStatus')).not_to_contain_text('ikinci kareyi bekliyor')
     expect(page.locator('#scanScale')).to_contain_text('Ölçeksiz')
     assert not METRES.search(page.inner_text('#scanList'))
     assert page.evaluate('probe.frames.at(-1)') == [640, 480]
@@ -104,7 +115,12 @@ def camera(page):
     page.evaluate('probe.fail=true')
     expect(page.locator('#streetLiveStatus')).to_contain_text('Temel modelle')
     expect(rows).to_have_text([re.compile('Yaya')])
-    page.click('#autoStop')
+    page.click('#scanFreeze')
+    expect(page.locator('#streetPhoto')).to_be_checked()
+    expect(page.locator('#visionStatus')).to_contain_text('Kamera kapatıldı')
+    expect(page.locator('#list button')).to_have_count(0)
+    page.uncheck('#streetPhoto')
+    page.click('#discard')
     assert page.evaluate('probe.closed===1 && cam.tracks.every(t=>t.readyState==="ended")')
     page.evaluate('probe.fail=false')
 
@@ -126,6 +142,11 @@ def photo(page):
     rows = page.locator('#list button')
     expect(rows).to_have_count(5)
     assert page.evaluate('probe.frames.at(-1)') == [384, 288]
+    assert page.evaluate('probe.mode.photo && !probe.mode.focus')
+    expect(page.locator('#focusTitle')).to_contain_text('Yakın tarama bölgeleri (1)')
+    page.click('#focusTitle')
+    expect(page.locator('#focusList li')).to_have_text(['Merkez soldan %30, yukarıdan %50.'])
+    expect(page.locator('#image')).to_have_attribute('aria-label', re.compile('Kesik çizgiler'))
     assert not METRES.search(page.inner_text('#list'))
     for label, layer in LAYERS.items():
         rows.filter(has_text=label).click()
@@ -135,6 +156,7 @@ def photo(page):
     page.click('#detect')
     expect(rows).to_have_text([re.compile('Yaya')])
     assert page.evaluate('probe.closed') == 2
+    expect(page.locator('#focusAreas')).to_be_hidden()
 
 
 def xr(page):
@@ -151,14 +173,19 @@ def xr(page):
     expect(rows).to_have_count(0)
     assert not METRES.search(status.inner_text())
     assert page.evaluate('probe.frames.at(-1)') == [320, 640]
+    assert page.evaluate('!probe.mode.photo && !probe.mode.focus')
 
     # An unmeasured prediction cannot count towards a second observation.
     page.evaluate('testXR.step()')
     expect(status).to_contain_text('5 konum ölçümü')
-    check_layers(rows)
+    expect(status).to_contain_text('1 mağaza adayı ikinci ölçümü bekliyor')
+    expect(rows).to_have_count(4)
+    expect(rows.filter(has_text='Mağaza cephesi')).to_have_count(0)
     expect(rows.filter(has_text='Koni')).to_contain_text('2,0 m')
     expect(buttons).to_have_count(0)
     page.evaluate('testXR.step()')
+    check_layers(rows)
+    expect(status).not_to_contain_text('ikinci ölçümü bekliyor')
     expect(buttons).to_have_count(2)
     for label in ('Mağaza cephesi', 'Giriş'):
         expect(rows.filter(has_text=label).locator('button')).to_have_count(1)
