@@ -1,0 +1,243 @@
+{
+  "training": {
+    "epoch": 9,
+    "train_frames": {
+      "LVIS v1": 494,
+      "CMP Facade Database": 396,
+      "synthetic": 919,
+      "Türkiye": 62,
+      "ROD v4": 40,
+      "LVIS cone composite": 250
+    },
+    "train_views": 3863,
+    "validation_frames": 217,
+    "thresholds": [
+      0.72,
+      0.68
+    ],
+    "validation": {
+      "traffic cone": {
+        "images": 49,
+        "targets": 194,
+        "predictions": 27,
+        "tp": 13,
+        "precision": 0.4815,
+        "recall": 0.067,
+        "larger_targets": 2,
+        "larger_tp": 1,
+        "fp": 14,
+        "small_targets": 192,
+        "small_tp": 12
+      },
+      "storefront": {
+        "images": 100,
+        "targets": 288,
+        "predictions": 131,
+        "tp": 48,
+        "precision": 0.3664,
+        "recall": 0.1667,
+        "larger_targets": 73,
+        "larger_tp": 38,
+        "fp": 83,
+        "small_targets": 215,
+        "small_tp": 10
+      }
+    }
+  },
+  "photo_settings": {
+    "zoom": [
+      true,
+      true
+    ],
+    "thresholds": [
+      0.74,
+      0.68
+    ]
+  },
+  "validation": {
+    "frames": 217,
+    "live": {
+      "traffic cone": {
+        "images": 49,
+        "targets": 194,
+        "predictions": 27,
+        "tp": 13,
+        "precision": 0.4815,
+        "recall": 0.067,
+        "larger_targets": 2,
+        "larger_tp": 1,
+        "fp": 14,
+        "small_targets": 192,
+        "small_tp": 12
+      },
+      "storefront": {
+        "images": 100,
+        "targets": 288,
+        "predictions": 121,
+        "tp": 49,
+        "precision": 0.405,
+        "recall": 0.1701,
+        "larger_targets": 73,
+        "larger_tp": 39,
+        "fp": 72,
+        "small_targets": 215,
+        "small_tp": 10
+      }
+    },
+    "photo": {
+      "traffic cone": {
+        "images": 49,
+        "targets": 194,
+        "predictions": 55,
+        "tp": 29,
+        "precision": 0.5273,
+        "recall": 0.1495,
+        "larger_targets": 2,
+        "larger_tp": 2,
+        "fp": 26,
+        "small_targets": 192,
+        "small_tp": 27
+      },
+      "storefront": {
+        "images": 100,
+        "targets": 288,
+        "predictions": 196,
+        "tp": 81,
+        "precision": 0.4133,
+        "recall": 0.2812,
+        "larger_targets": 73,
+        "larger_tp": 48,
+        "fp": 115,
+        "small_targets": 215,
+        "small_tp": 33
+      }
+    }
+  },
+  "test": {
+    "frames": 242,
+    "live": {
+      "traffic cone": {
+        "images": 63,
+        "targets": 225,
+        "predictions": 42,
+        "tp": 26,
+        "precision": 0.619,
+        "recall": 0.1156,
+        "larger_targets": 12,
+        "larger_tp": 4,
+        "fp": 16,
+        "small_targets": 213,
+        "small_tp": 22
+      },
+      "storefront": {
+        "images": 110,
+        "targets": 318,
+        "predictions": 170,
+        "tp": 55,
+        "precision": 0.3235,
+        "recall": 0.173,
+        "larger_targets": 80,
+        "larger_tp": 42,
+        "fp": 115,
+        "small_targets": 238,
+        "small_tp": 13
+      }
+    },
+    "photo": {
+      "traffic cone": {
+        "images": 63,
+        "targets": 225,
+        "predictions": 82,
+        "tp": 40,
+        "precision": 0.4878,
+        "recall": 0.1778,
+        "larger_targets": 12,
+        "larger_tp": 7,
+        "fp": 42,
+        "small_targets": 213,
+        "small_tp": 33
+      },
+      "storefront": {
+        "images": 110,
+        "targets": 318,
+        "predictions": 252,
+        "tp": 91,
+        "precision": 0.3611,
+        "recall": 0.2862,
+        "larger_targets": 80,
+        "larger_tp": 46,
+        "fp": 161,
+        "small_targets": 238,
+        "small_tp": 45
+      }
+    }
+  },
+  "additional_test": {
+    "Türkiye": {
+      "frames": 11,
+      "v05": {
+        "storefront": {
+          "images": 11,
+          "targets": 38,
+          "predictions": 5,
+          "tp": 1,
+          "precision": 0.2,
+          "recall": 0.0263,
+          "larger_targets": 35,
+          "larger_tp": 1,
+          "fp": 4,
+          "small_targets": 3,
+          "small_tp": 0
+        }
+      },
+      "v06": {
+        "storefront": {
+          "images": 11,
+          "targets": 38,
+          "predictions": 11,
+          "tp": 6,
+          "precision": 0.5455,
+          "recall": 0.1579,
+          "larger_targets": 35,
+          "larger_tp": 6,
+          "fp": 5,
+          "small_targets": 3,
+          "small_tp": 0
+        }
+      }
+    },
+    "ROD v4": {
+      "frames": 7,
+      "v05": {
+        "traffic cone": {
+          "images": 7,
+          "targets": 7,
+          "predictions": 6,
+          "tp": 6,
+          "precision": 1.0,
+          "recall": 0.8571,
+          "larger_targets": 7,
+          "larger_tp": 6,
+          "fp": 0,
+          "small_targets": 0,
+          "small_tp": 0
+        }
+      },
+      "v06": {
+        "traffic cone": {
+          "images": 7,
+          "targets": 7,
+          "predictions": 6,
+          "tp": 4,
+          "precision": 0.6667,
+          "recall": 0.5714,
+          "larger_targets": 7,
+          "larger_tp": 4,
+          "fp": 2,
+          "small_targets": 0,
+          "small_tp": 0
+        }
+      }
+    }
+  }
+}

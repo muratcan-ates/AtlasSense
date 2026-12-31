@@ -4,6 +4,12 @@
 
 Depo kökünde `dotnet run --project tests/CoreTests.csproj -c Release` ve `node --test demo/*.test.*` çalıştırın. C# testleri Unity çalıştırıcısını gerektirmez. Derinlik düzlemleri, kamera iç parametreleri, zaman aşımı, çoklu gözlem, gizlilik, karar katmanları ve hafıza sarayının JSON dönüşümü kontrol edilir. Node testleri tarayıcı mantığını örnek ölçümlerle sınar.
 
+### Sokak modelini sınama
+
+[Model ortamını](../ml/README.md) kurduktan sonra `python -m unittest discover -s tests -p 'test_*.py'` çalıştırın. Ağ gerekmez. PyTorch ve Node aynı girdi üzerinde 10.240 ham çıktıyı karşılaştırır. Denetimler ayrıca küçük kutu etiketlerini, görüntü kimliklerini, yalnız eğitimde yapılan kırpmaları, Türkçe sokak üreticisini ve ikili ağırlıkları kapsar. Testler gerçek sokak performansını ölçmez.
+
+**Kamera ve fotoğraf** bölümünde **Türkçe tabelalı örneği aç** düğmesiyle iki mavi koninin ve kasap ile terzi tabelalarının olduğu görüntüyü yükleyin. Henüz tahmin görünmemeli. Deneysel sokak modelini açıp analiz başlatın. İşaretlerle görüntüyü karşılaştırın. Tahmin edilen her mağaza bölgesinin ayrı bir mağaza olduğu varsayılmamalı. Görüntüyü kaldırdığınızda açıklama, görüntü ve işaretler kaybolmalı.
+
 ### Uçtan uca tarayıcı kontrolü
 
 Python 3.9 veya üzeri bir sanal ortamda Playwright ve Chromium kurduktan sonra aşağıdaki beş testi çalıştırın. Özel Chromium yolu için `CHROMIUM` ortam değişkeni kullanılabilir. Testler yerel dosyaları ve üretilen görüntüleri kullanır. Kamera izni ve model ağırlıkları gerekmez.

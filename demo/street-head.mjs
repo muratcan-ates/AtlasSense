@@ -3,7 +3,7 @@
 export const streetLabels=Object.freeze(['traffic cone','trash can','storefront','entrance'])
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 
-function half(n){
+export function half(n){
   const sign=n&32768?-1:1, exponent=(n>>10)&31, fraction=n&1023
   if(exponent===31)throw Error('Geçersiz model ağırlığı.')
   return sign*(exponent===0?fraction*2**-24:(1024+fraction)*2**(exponent-25))
@@ -64,7 +64,7 @@ export function predictHead(model,features){
   return raw
 }
 
-function overlap([x,y,w,h],[a,b,s,t]){
+export function overlap([x,y,w,h],[a,b,s,t]){
   const common=Math.max(0,Math.min(x+w,a+s)-Math.max(x,a))*
                Math.max(0,Math.min(y+h,b+t)-Math.max(y,b))
   return common/(w*h+s*t-common)
@@ -89,10 +89,10 @@ export function decodeStreet(raw,thresholds){
 
 // Apply the common .60 floor and cap before per-class thresholds, exactly as
 // in the validation pipeline. Keep landmark and doorway boxes independent.
-function suppress(candidates){
+export function suppress(candidates,limit=.35){
   const kept=[]
   for(const candidate of candidates.sort((a,b)=>b.score-a.score)){
-    if(!kept.some(prev=>prev.label===candidate.label && overlap(prev.box,candidate.box)>.35))kept.push(candidate)
+    if(!kept.some(prev=>prev.label===candidate.label && overlap(prev.box,candidate.box)>limit))kept.push(candidate)
     if(kept.length===20)break
   }
   return kept

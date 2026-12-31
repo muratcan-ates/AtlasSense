@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Araştırma sürümü 0.5.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.6.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -22,6 +22,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 ## AtlasSense sokak modeli
 
+**Kamera izni vermeden denemek için** Kamera ve fotoğraf bölümünde **Türkçe tabelalı örneği aç** düğmesine basın. **Deneysel sokak modelini de kullan** kutusunu işaretleyin ve **Modeli yükle ve analiz et** ile devam edin. Görüntüde soldaki iki mavi koniyi ve arkadaki iki tabelayı arayın. Sağdaki turuncu dikme koni sayılmıyor. Bu yapay sahne eğitimden ayrıldı. Uygulama yalnızca pikselleri yükler ve tahminleri cihazda hesaplar.
+
+0.6 sürümünde koni ve mağaza cephesi için aynı görüntünün renk ayrıntılarını kullanan bir algılayıcı eğittik. Veriye Türkiye’den 78 gerçek fotoğraf, 50 gerçek koni fotoğrafı, Türkçe tabelalı 450 yapay sahne ve 250 kompozit eklendi. Bu 828 görüntünün 737’si eğitime girdi. Çöp kutusu ve girişlerde 0.5 modelini koruduk. Unity paketi 0.5.0 sürümünde kaldı.
+
 **Canlı tanıma → Deneysel sokak modelini de kullan** kutusunu işaretleyip **Kamerayı başlat** veya **3B AR ile tanı** seçeneğine basın. **Kamera ve fotoğraf** bölümünde de aynı kutu var. Seçeneği ilk kez açınca yaklaşık 25 MB ek model ve gerekirse WebAssembly çalışma dosyaları indirilir. Ek model yüklenemediğinde temel tanıma çalışmaya devam eder. Yeni dört sınıfın algılanmadığı durum alanında belirtilir.
 
 | Model etiketi | Katman | Sınır |
@@ -33,7 +37,15 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 Canlı mod her analizde tüm kareyi tek geçişte işler. Fotoğrafta ayrıca dört yakın bölgeyi inceler. Fotoğraftaki sabit adayları, elle doğrulanana kadar değişken katmanında kalır. AR modunda sabit adayını doğrulamak için iki tutarlı 3B ölçüm gerekir. Etiket doğruluğu, derinlik doğruluğu ve fiziksel geçiş güvenliği ayrı konulardır.
 
-**Sınırlar belirgin.** Eğitim ve eşik seçiminden ayrılan 242 gerçek fotoğrafta tek geçişte 225 koninin 11’i, 88 çöp kutusunun 25’i, vitrin ve tabela dâhil 318 mağaza bölgesinin 32’si ve 127 girişin 27’si doğru konumlandı. Sınıf ve kutu örtüşmesi birlikte değerlendirildi. Bu sonuçlar sokakta güvenli kullanım için yetersizdir. [Model kartı, hatalar ve eğitim adımları](ml/README.md) iki modu ve sınıf başına yanlış işaretleri karşılaştırır.
+**Aynı 242 gerçek test fotoğrafında** canlı modun tek geçişli tahminlerini ve daha yavaş fotoğraf analizini karşılaştırdık. Küçük koniler tüm konilerin içindedir. Bir kenarı görüntünün karşılık gelen boyutunun %8’inden kısa olan konileri küçük saydık.
+
+| Hedef | Etiket | Canlı 0.5 → 0.6 | Fotoğraf 0.5 → 0.6 |
+| --- | ---: | ---: | ---: |
+| Küçük koni | 213 | 7 → 22 | 15 → 33 |
+| Tüm koniler | 225 | 11 → 26 | 20 → 40 |
+| Vitrin ve tabela bölgeleri | 318 | 32 → 55 | 57 → 91 |
+
+Canlı modda yanlış koni işaretleri 17’den 16’ya indi, yanlış mağaza işaretleri 100’den 115’e çıktı. Fotoğrafta bu sayılar sırasıyla 32’den 42’ye ve 197’den 161’e değişti. Türkiye’den ayrılmış 11 ek karede 38 mağaza bölgesinin 6’sı bulundu. Ayrı bir 7 karelik büyük koni testinde doğru sayı 6’dan 4’e düştü. Bu sonuçlar sokakta güvenli kullanım için yetersizdir. [Model kartı, hatalar ve eğitim adımları](ml/README.md).
 
 ## Canlı tanıma
 
@@ -148,7 +160,7 @@ python3 scripts/build_demo.py dist/AtlasSense.html
 
 ## Lisans ve üçüncü taraf bileşenleri
 
-AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. Eğitilmiş [sokak modeli ağırlıkları](demo/street-weights.mjs) ayrı olarak [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda [model kartı ve atıfları](ml/README.md) koruyun. Harici model ve araçların kendi lisansları vardır. Eğitim fotoğrafları ve büyük ön eğitimli modeller depoda tutulmaz.
+AtlasSense kaynak kodu [MIT](LICENSE) lisanslıdır. Eğitilmiş [temel sokak ağırlıkları](demo/street-weights.mjs) ve [ayrıntı ağırlıkları](demo/detail-weights.mjs) ayrı olarak [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda [model kartı ve atıfları](ml/README.md) koruyun. Harici model ve araçların kendi lisansları vardır. Eğitim fotoğrafları ve büyük ön eğitimli modeller depoda tutulmaz.
 
 - [MediaPipe Tasks Vision 0.10.35](https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs) ve [nesne algılama kılavuzu](https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector/web_js)
 - [EfficientDet-Lite0](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0) ve [int8 v1 ağırlıkları](https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite)

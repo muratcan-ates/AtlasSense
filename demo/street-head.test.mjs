@@ -117,3 +117,20 @@ test('still photos remap tile detections, filter seams and use the full-frame bi
   assert.equal(found.score,.8)
   assert.deepEqual(found.box.map(n=>Math.round(1000*n)),[544,601,114,228])
 })
+
+test('discard cancels remaining photo tiles before releasing the active encoder',async()=>{
+  const log=[]
+  let finish
+  const pending=new Promise(resolve=>{finish=resolve})
+  const models=localModels({street:true,photoEngine:model(()=>[]),streetLoader:()=>({
+    detect:()=>pending,cancel:()=>log.push('cancel'),dispose:()=>log.push('dispose')
+  })})
+  await models.open()
+  const result=models.detect({})
+  const closed=models.close()
+  assert.deepEqual(log,['cancel'])
+  finish([b('storefront')])
+  assert.deepEqual(await result,[])
+  await closed
+  assert.deepEqual(log,['cancel','dispose'])
+})

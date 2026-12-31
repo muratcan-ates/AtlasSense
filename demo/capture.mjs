@@ -60,6 +60,7 @@ export function captureUI(onPoints, onFrameChange){
   function controls(){
     by('detect').disabled=!ready||working
     by('streetPhoto').disabled=working
+    by('sampleStreet').disabled=working
     by('mark').disabled=!ready
     by('undoMark').disabled=!items.some(p=>p.manual)
     by('freeze').hidden=!stream
@@ -80,6 +81,7 @@ export function captureUI(onPoints, onFrameChange){
     generation++; stop();engine?.clearFrame()
     releaseStreet()
     by('streetPhotoStatus').textContent=''
+    by('sampleInfo').hidden=true
     ready=false;items=[];raw.width=raw.height=view.width=view.height=1
     by('photo').value='';by('annotation').hidden=true
     by('detect').textContent=engine?'Analiz et':'Modeli yükle ve analiz et'
@@ -97,6 +99,22 @@ export function captureUI(onPoints, onFrameChange){
     frameId='capture-'+Date.now()+'-'+generation
     status(engine?'Kare hazır.':'Kare hazır. İlk analiz için yaklaşık 60 MB indirme gerekebilir.')
     controls();changed();overlay()
+  }
+  by('sampleStreet').onclick=async()=>{
+    if(working)return
+    clear()
+    const token=generation
+    try{
+      const {scene}=await import('./street-sample.mjs')
+      if(token!==generation)return
+      const image=new Image()
+      image.src=scene
+      await image.decode()
+      if(token!==generation)return
+      take(image,image.naturalWidth,image.naturalHeight)
+      by('sampleInfo').hidden=false
+      status('Yapay örnek hazır. Henüz analiz yapılmadı. İlk analizde model dosyaları indirilir.')
+    }catch{if(token===generation)status('Örnek açılamadı. Başka bir görüntü seç.')}
   }
   by('photo').onchange=async event=>{
     const file=event.target.files[0]

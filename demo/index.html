@@ -75,9 +75,11 @@
     <p>Fotoğrafı seç veya arka kameradan bir kare al. İlk analizde model dosyaları indirilir. Hesaplama cihazda yapılır. Uygulama fotoğrafları kaydetmez.</p>
     <div class="row">
       <label class="upload">Fotoğraf seç<input id="photo" type="file" accept="image/*"></label>
+      <button id="sampleStreet">Türkçe tabelalı örneği aç</button>
       <button id="camera">Kamerayı aç</button><button id="freeze" hidden>Kareyi al</button>
       <button id="discard" hidden>Görüntüyü kaldır</button>
     </div>
+    <p id="sampleInfo" hidden>Bu yapay sahnede solda iki küçük mavi koni ve bir çöp kutusu, arkada kasap ve terzi tabelaları, sağda turuncu bir dikme var. Tahminlerle karşılaştırmak için deneysel sokak modelini işaretleyip analiz et.</p>
     <div id="cameraView" hidden><video playsinline muted autoplay></video><canvas id="image" role="img" aria-label="Güncel kamera karesi ve numaralı işaretler. Metin karşılıkları nesne listesinde." hidden></canvas></div>
     <div class="streetOption">
       <label class="check"><input type="checkbox" id="streetPhoto" aria-describedby="streetPhotoHelp" autocomplete="off">Deneysel sokak modelini de kullan</label>
@@ -235,17 +237,19 @@
     </div>
     <details id="streetResults">
       <summary>Deneysel sokak modeli neleri kaçırıyor?</summary>
-      <p>242 ayrı test fotoğrafında, canlı kameradaki gibi her kareyi bir kez analiz ettik. Fiziksel telefon ve sokak denemeleri henüz yapılmadı.</p>
+      <p>İki sürümü aynı 242 gerçek fotoğrafta, canlı kameradaki gibi kare başına tek geçişle sınadık. Fiziksel telefon ve sokak denemeleri henüz yapılmadı.</p>
       <table>
-        <caption>Doğru konumlanan nesne sayıları</caption>
+        <caption>0.6 sürümünde tek geçiş</caption>
         <thead><tr><th scope="col">Sınıf</th><th scope="col">Etiketli</th><th scope="col">Bulunan</th><th scope="col">Yanlış işaret</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Koni</th><td>225</td><td>11</td><td>17</td></tr>
+          <tr><th scope="row">Koni</th><td>225</td><td>26</td><td>16</td></tr>
           <tr><th scope="row">Çöp kutusu</th><td>88</td><td>25</td><td>30</td></tr>
-          <tr><th scope="row">Mağaza cephesi</th><td>318</td><td>32</td><td>100</td></tr>
+          <tr><th scope="row">Mağaza cephesi</th><td>318</td><td>55</td><td>115</td></tr>
           <tr><th scope="row">Giriş</th><td>127</td><td>27</td><td>18</td></tr>
         </tbody>
       </table>
+      <p>213 küçük koninin 0.5 sürümünde 7’si, 0.6 sürümünde 22’si bulundu. 191’i hâlâ kaçıyor. Bir kenarı görüntünün ilgili boyutunun %8’inden kısa olan konileri küçük saydık.</p>
+      <p>Mağaza bölgelerinde doğru işaret sayısı 32’den 55’e, yanlış işaret sayısı 100’den 115’e çıktı. Vitrin ve tabela aynı mağaza için birden çok işaret üretebilir.</p>
       <p>Doğru sayılması için sınıfın eşleşmesi ve iki kutunun kesişiminin birleşim alanının en az yarısını kaplaması gerekiyor. Yanlış işaretler konum hatalarını ve yinelenen tahminleri de içeriyor. Model skoru yolun güvenli olduğunu göstermez.</p>
     </details>
     <details id="scanHelp">
@@ -295,7 +299,7 @@
     <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.5.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Sokak modeli CC BY-SA 4.0</a></footer>
+<footer>AtlasSense · 0.6.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Sokak modeli CC BY-SA 4.0</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

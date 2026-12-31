@@ -1,9 +1,12 @@
 // The q8 encoder is shared with Python by model revision. Its position
 // embeddings expect exactly 224 x 224 pixels. Keep the full camera frustum.
 import {runtime} from './vision.js'
-import {decodeStreet,mergePhoto,photoCrops,predictHead,unpack} from './street-head.mjs'
+import {decodeStreet,photoCrops,predictHead,unpack} from './street-head.mjs'
 import {packed,revision,thresholds} from './street-weights.mjs'
 
+import {unpackDetail,predictDetail,decodeDetail,combineStreet} from './detail-head.mjs'
+import {detailWeights,liveCuts} from './detail-weights.mjs'
+import {detailPhoto} from './detail-photo.mjs'
 import {photoSettings} from './street-photo.mjs'
 
 const length=224*224
@@ -20,7 +23,7 @@ export function pixelTensor(rgba){
 
 export async function loadStreetDetector(progress=()=>{}){
   const {AutoModel,Tensor,options}=await runtime(progress)
-  const head=unpack(packed)
+  const head=unpack(packed),detail=unpackDetail(detailWeights)
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=224
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -37,34 +40,52 @@ export async function loadStreetDetector(progress=()=>{}){
     const pixels=ctx.getImageData(0,0,224,224).data
     ctx.clearRect(0,0,224,224)
     const data=pixelTensor(pixels)
+    const rgb=new Uint8Array(length*3)
+    for(let i=0;i<length;i++){
+      rgb[3*i]=pixels[4*i]
+      rgb[3*i+1]=pixels[4*i+1]
+      rgb[3*i+2]=pixels[4*i+2]
+    }
     pixels.fill(0)
-    return data
+    return {data,rgb}
   }
-  async function infer(data,cutoffs){
+  async function infer({data,rgb},photo){
     const input=new Tensor('float32',data,[1,3,224,224])
     let output
     try{
       output=await encoder({pixel_values:input})
-      if(closed)return []
+      if(closed)return null
       const patches=output.last_hidden_state
       if(patches?.dims?.join(',')!=='1,257,384')throw Error('Beklenmeyen görüntü özellikleri.')
       // Index zero is the class token, the 256 patches are row-major.
-      return decodeStreet(predictHead(head,patches.data.subarray(384)),cutoffs)
+      const features=patches.data.subarray(384)
+      return {
+        base:decodeStreet(predictHead(head,features),photo?[.6,.6,.6,.6]:thresholds),
+        detail:decodeDetail(predictDetail(detail,features,rgb),photo?undefined:liveCuts)
+      }
     }finally{
       input.dispose()
       if(output)for(const tensor of Object.values(output))tensor?.dispose?.()
     }
   }
   async function scan(source,photo){
-    const frame=snapshot(source,[0,0,1])
-    if(!photo)return infer(frame,thresholds)
-    const inputs=photoCrops.map(crop=>snapshot(source,crop))
-    const views=[]
-    for(const data of [frame,...inputs]){
-      if(closed)return []
-      views.push(await infer(data,[.6,.6,.6,.6]))
+    const inputs=[],views=[]
+    try{
+      inputs.push(snapshot(source,[0,0,1]))
+      if(photo)for(const crop of photoCrops)inputs.push(snapshot(source,crop))
+      for(const frame of inputs){
+        if(closed)return []
+        const view=await infer(frame,photo)
+        if(closed || !view)return []
+        views.push(view)
+      }
+      return combineStreet(views,photo?{base:photoSettings,detail:detailPhoto}:null)
+    }finally{
+      for(const {data,rgb} of inputs){
+        rgb.fill(0)
+        if(data.byteLength)data.fill(0)
+      }
     }
-    return mergePhoto(views,photoSettings)
   }
   return {
     name:'AtlasSense',
@@ -73,6 +94,7 @@ export async function loadStreetDetector(progress=()=>{}){
       active=scan(source,photo)
       try{return await active}finally{active=null}
     },
+    cancel(){closed=true},
     dispose(){
       closed=true
       canvas.width=canvas.height=1

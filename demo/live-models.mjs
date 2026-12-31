@@ -101,6 +101,8 @@ export function localModels({relative=false,progress=()=>{},load=loadDetector,
     close(){
       closed=true
       return closing??=(async()=>{
+        // Stop pending photo crops without releasing an in-flight encoder.
+        extension?.cancel?.()
         await Promise.allSettled([opening,depthOpening,active])
         await disposeModels(photoEngine?null:detector,depth,extension)
         detector=depth=extension=null
