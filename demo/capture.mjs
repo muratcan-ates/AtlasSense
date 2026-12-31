@@ -1,16 +1,20 @@
 import {fromDetection} from './space.mjs'
 import {loadVision} from './vision.js'
+import {paintDifference} from './visits.mjs'
 
-export function captureUI(onPoints){
+export function captureUI(onPoints, onFrameChange){
   const by=id=>document.getElementById(id)
   const status=message=>{by('visionStatus').textContent=message}
   const video=document.querySelector('video'), view=by('image')
+  const defaultLabel=view.getAttribute('aria-label')
   const raw=document.createElement('canvas')
   const context=view.getContext('2d')
   let stream=null, engine, items=[], generation=0, working=false, ready=false, frameId, nextId=0
+  let highlight
   let selected, visible=new Set([0,1,2])
   function overlay(id=selected,filters=visible){
     selected=id; visible=filters
+    view.setAttribute('aria-label',defaultLabel)
     if(!ready)return
     const w=view.width, h=view.height
     context.drawImage(raw,0,0)
@@ -29,6 +33,13 @@ export function captureUI(onPoints){
       context.fillStyle='#071916'
       context.fillText(String(i+1),l+size*.15,top+size)
     })
+    if(highlight && (!highlight.event.after || highlight.event.after.id===id)){
+      const {event,alignment}=highlight
+      paintDifference(context,event,alignment,w,h)
+      const old=event.before?' Kesik daire önceki işareti gösteriyor.':''
+      const now=event.after?' Düz daire yeni işareti gösteriyor.':''
+      view.setAttribute('aria-label',event.name+'.'+old+now)
+    }
     if(!by('annotation').hidden){
       const x=w*by('u').value/100,y=h*by('v').value/100
       for(const [color,thick] of [['black',5],['white',2]]){
@@ -40,6 +51,7 @@ export function captureUI(onPoints){
   function controls(){
     by('detect').disabled=!ready||working
     by('mark').disabled=!ready
+    by('undoMark').disabled=!items.some(p=>p.manual)
     by('freeze').hidden=!stream
     by('discard').hidden=!ready&&!stream
     by('cameraView').hidden=!ready&&!stream
@@ -50,14 +62,18 @@ export function captureUI(onPoints){
     stream?.getTracks().forEach(t=>t.stop())
     stream=null;video.srcObject=null
   }
-  function clear(){
+  function changed(reset=false){
+    highlight=null
+    onFrameChange(reset)
+  }
+  function clear(keepReference=false){
     generation++; stop();engine?.clearFrame()
     ready=false;items=[];raw.width=raw.height=view.width=view.height=1
     by('photo').value='';by('annotation').hidden=true
     by('detect').textContent=engine?'Analiz et':'Modeli yükle ve analiz et'
     by('u').value=by('v').value=50
     by('horizontal').textContent=by('vertical').textContent='50%'
-    controls();status('');onPoints([])
+    controls();status('');changed(!keepReference);onPoints([])
   }
   function take(source,w,h){
     if(!w||!h) {status('Kamera henüz hazır değil.');return}
@@ -68,12 +84,12 @@ export function captureUI(onPoints){
     stop();ready=true
     frameId='capture-'+Date.now()+'-'+generation
     status(engine?'Kare hazır.':'Kare hazır. İlk analiz için yaklaşık 60 MB indirme gerekebilir.')
-    controls();overlay()
+    controls();changed();overlay()
   }
   by('photo').onchange=async event=>{
     const file=event.target.files[0]
     if(!file)return
-    clear()
+    clear(true)
     const token=generation
     if(!file.type.startsWith('image/')||file.type.includes('svg')||file.size>20000000){
       status('20 MB altında bir JPG, PNG veya WebP fotoğraf seç.');return
@@ -87,7 +103,7 @@ export function captureUI(onPoints){
     finally{URL.revokeObjectURL(url)}
   }
   by('camera').onclick=async()=>{
-    clear()
+    clear(true)
     const token=generation
     if(!navigator.mediaDevices?.getUserMedia){status('Kamera için HTTPS veya localhost gerekiyor. Fotoğraf seçebilirsin.');return}
     try{
@@ -101,9 +117,9 @@ export function captureUI(onPoints){
     }
   }
   by('freeze').onclick=()=>take(video,video.videoWidth,video.videoHeight)
-  by('discard').onclick=clear
+  by('discard').onclick=()=>clear()
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)clear()})
-  window.addEventListener('pagehide',()=>{if(ready||stream)clear()})
+  window.addEventListener('pagehide',()=>clear())
   function point(kind,u,v){
     const obj=fromDetection({label:kind,score:1,box:[u-.02,v-.02,.04,.04],depth:engine?.depthAt(u,v)??null},
       frameId,++nextId,raw.width/raw.height)
@@ -113,7 +129,7 @@ export function captureUI(onPoints){
   by('detect').onclick=async()=>{
     if(working||!ready)return
     const token=generation
-    working=true;by('annotation').hidden=true;controls();overlay()
+    working=true;by('annotation').hidden=true;controls();changed();overlay()
     try{
       engine??=await loadVision(msg=>{if(token===generation)status(msg)})
       if(token!==generation)return
@@ -122,7 +138,13 @@ export function captureUI(onPoints){
       if(token!==generation)return
       const marks=items.filter(p=>p.manual)
       for(const p of marks) p.xyz=point(p.kind,p.u,p.v)?.xyz??null
-      const detected=results.map((d,i)=>fromDetection(d,frameId,'model-'+i,raw.width/raw.height)).filter(Boolean)
+      const detected=results.map(d=>fromDetection(d,frameId,'model-'+(++nextId),raw.width/raw.height)).filter(Boolean)
+      // A different detection may occupy the same array index after a retry.
+      // Carry a confirmed ID only for the same label and box in this exact image.
+      for(const p of detected){
+        const prior=items.find(o=>!o.manual && o.name===p.name && o.box.every((n,i)=>n===p.box[i]))
+        if(prior){p.id=prior.id;p.layer=prior.layer}
+      }
       items=detected.concat(marks)
       onPoints(items)
       by('detect').textContent='Yeniden analiz et'
@@ -130,7 +152,7 @@ export function captureUI(onPoints){
         (engine.hasDepth && engine.depthAt(.5,.5)!==null?'Konumlar sadece bu karede karşılaştırılabilir.':'Derinlik yok. Yalnızca görüntü konumları gösteriliyor.'))
     }catch{
       if(token===generation)status('Model çalıştırılamadı. İnterneti ve tarayıcı desteğini kontrol et. Elle işaretleme kullanılabilir.')
-    }finally{working=false;controls()}
+    }finally{working=false;controls();changed()}
   }
   by('mark').onclick=()=>{
     by('annotation').hidden=!by('annotation').hidden
@@ -155,8 +177,25 @@ export function captureUI(onPoints){
     if(!ready)return
     const p=point(by('kind').value,by('u').value/100,by('v').value/100)
     if(!p)return
-    items.push(p);by('annotation').hidden=true;onPoints(items,p.id)
+    items.push(p);by('annotation').hidden=true;controls();changed();onPoints(items,p.id)
     status(p.name+' işaretlendi. '+(p.candidate?'Sabit noktaları nesne ayrıntılarında doğrulayabilirsin.':''))
   }
-  return {clear,overlay}
+  by('undoMark').onclick=()=>{
+    const index=items.findLastIndex(p=>p.manual)
+    if(index<0)return
+    const [removed]=items.splice(index,1)
+    controls();changed();onPoints(items)
+    status(removed.name+' işareti geri alındı. Kaydettiğin duraklara dokunulmadı.')
+    if(by('undoMark').disabled)by('kind').focus()
+  }
+  function current(){
+    return {id:ready?frameId:null,items,busy:working,
+      read:()=>raw.getContext('2d').getImageData(0,0,raw.width,raw.height)}
+  }
+  function inspect(event,alignment){
+    highlight=event?{event,alignment}:null
+    if(event)by('annotation').hidden=true
+    overlay()
+  }
+  return {clear,overlay,current,inspect}
 }

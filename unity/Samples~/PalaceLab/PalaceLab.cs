@@ -3,7 +3,7 @@ using Point = System.Numerics.Vector3;
 
 namespace AtlasSense.Samples
 {
-    // Attach to an empty GameObject. All observations belong to a single simulated instant.
+    // Attach to an empty GameObject. Both observations share one simulated coordinate frame.
     public sealed class PalaceLab : MonoBehaviour
     {
         private const string Frame = "demo-square";
@@ -14,17 +14,55 @@ namespace AtlasSense.Samples
             ("metro", "Metro girişi", "Kart geçiş turnikeleri", new Point(3, 0, 5))
         };
 
-        private readonly SpatialMemory memory = new SpatialMemory();
+        private SpatialMemory memory;
+        private PalaceReview review;
+        private PalaceDifference[] differences;
         private MemoryPalace palace;
         private PalaceLocus[] order;
         private Vector2 scroll;
         private int step;
         private bool reverse, revealed;
 
-        private void Awake()
+        private void StartReview()
         {
+            // Each rehearsal starts a fresh clock. Never reuse the second view as a baseline.
+            memory = new SpatialMemory();
+            palace = new MemoryPalace("Meydan", Frame);
             memory.Observe("track-1", DetectionClassifier.Classify("Yaya"), new Point(-1, 0, 2), 0);
             memory.Observe("cone", DetectionClassifier.Classify("Koni"), new Point(1, -1, 2), 0);
+            foreach (var stop in Stops) Remember(stop.Id, stop.Label, stop.Memo, stop.Position);
+            review = new PalaceReview(palace, Frame, memory.Export(0), 0);
+            differences = null;
+            BeginExercise(false);
+        }
+
+        private void CompareViews()
+        {
+            memory.Observe("cone", DetectionClassifier.Classify("Koni"), new Point(-1, -1, 2), 1);
+            memory.Observe("barrier", DetectionClassifier.Classify("Bariyer"), new Point(3, -1, 4), 1);
+            if (!review.TryCompare(Frame, memory.Export(1), 1, out differences))
+                differences = null;
+        }
+
+        private void DrawReview()
+        {
+            GUILayout.Space(12);
+            if (differences == null)
+            {
+                if (GUILayout.Button("İkinci gözlemi karşılaştır", GUILayout.MinHeight(44)))
+                    CompareViews();
+                return;
+            }
+
+            GUILayout.Label("İkinci gözlem • Durakların çevresinde neler değişti?");
+            foreach (var change in differences)
+            {
+                var stop = System.Array.Find(Stops, s => s.Id == change.LocusId);
+                string item = change.TrackId == "cone" ? "Koni" : "Bariyer";
+                string action = change.Kind == PalaceChange.TemporaryMoved ? "yer değiştirdi" : "ilk kez görüldü";
+                GUILayout.Label($"{stop.Label} • {item} {action}.");
+            }
+            GUILayout.Label("Kayıtlı durakların sırası korunuyor.");
         }
 
         private void Remember(string id, string label, string memo, Point position)
@@ -58,18 +96,15 @@ namespace AtlasSense.Samples
 
         private void DrawPreview()
         {
+            GUILayout.Label("İlk gözlem");
             GUILayout.Label("Anlık • Yaya soldan geçiyor.");
-            GUILayout.Label("Geçici • Sağ önde bir koni var.");
+            GUILayout.Label("Değişken • Bina girişinin sağında bir koni var.");
             GUILayout.Label("Kalıcı • Meydandaki üç durağı sırasıyla öğren.");
             GUILayout.Space(12);
             for (int i = 0; i < Stops.Length; i++)
                 GUILayout.Label($"{i + 1}. {Stops[i].Label} — {Stops[i].Memo}");
             GUILayout.Space(12);
-            if (!GUILayout.Button("Üç durağı onayla ve çalış", GUILayout.MinHeight(44))) return;
-
-            palace = new MemoryPalace("Meydan", Frame);
-            foreach (var stop in Stops) Remember(stop.Id, stop.Label, stop.Memo, stop.Position);
-            BeginExercise(false);
+            if (GUILayout.Button("Üç durağı onayla ve çalış", GUILayout.MinHeight(44))) StartReview();
         }
 
         private void DrawExercise()
@@ -92,6 +127,7 @@ namespace AtlasSense.Samples
 
             if (GUILayout.Button(reverse ? "Gidiş sırasını çalış" : "Dönüş sırasını çalış", GUILayout.MinHeight(44)))
                 BeginExercise(!reverse);
+            DrawReview();
             if (GUILayout.Button("Durakları tekrar incele", GUILayout.MinHeight(44))) palace = null;
         }
     }

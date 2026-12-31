@@ -1,10 +1,10 @@
 {
   "name": "com.muratcanates.atlassense",
   "displayName": "AtlasSense",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "unity": "6000.0",
   "license": "MIT",
-  "description": "Three-layer object memory, camera projection and ordered recall. Experimental research prototype.",
+  "description": "Three-layer object memory, camera projection, landmark change review and ordered recall. Experimental research prototype.",
   "author": {
     "name": "muratcan-ates"
   },

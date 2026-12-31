@@ -1,3 +1,5 @@
+import {compareObjects} from './differences.mjs'
+
 // +x right, +y up, +z forward. Camera captures use relative units, never metres.
 export const tiers = ['Anlık', 'Değişken', 'Sabit']
 const live = new Set(['person','bird','cat','dog','sheep','cow','horse','bear','elephant','giraffe','zebra'])
@@ -18,7 +20,7 @@ const dictionary = {
   scissors:'Makas', 'teddy bear':'Oyuncak ayı', 'hair drier':'Saç kurutma makinesi', toothbrush:'Diş fırçası',
   couch:'Kanepe', backpack:'Sırt çantası', suitcase:'Valiz', umbrella:'Şemsiye', book:'Kitap',
   bottle:'Şişe', 'potted plant':'Saksı', 'cell phone':'Telefon', cup:'Bardak', table:'Masa', 'dining table':'Masa',
-  tv:'Televizyon', laptop:'Bilgisayar', 'traffic cone':'Koni', 'trash can':'Çöp kutusu', door:'Kapı',
+  tv:'Televizyon', laptop:'Bilgisayar', 'traffic cone':'Koni', barrier:'Bariyer', 'trash can':'Çöp kutusu', door:'Kapı',
   corner:'Bina köşesi', stairs:'Merdiven', entrance:'Giriş', building:'Bina', bridge:'Köprü'
 }
 export function classify(label, moving = false, confirmed = false) {
@@ -70,18 +72,16 @@ export function sample(step=0, coneZ=2) {
     points[4][3]=[.6,-.8,-2.35]
     points.push(['barrier','Bariyer',1,[-1.1,-.4,4.2]])
   }
-  return points.map(([id,name,layer,xyz])=>({id,name,layer,xyz,frame:'sample',relative:false}))
+  const labels=['visitor','cone','arch','corner','stairs','bin','barrier']
+  return points.map(([id,name,layer,xyz])=>({id,name,layer,xyz,number:labels.indexOf(id)+1,frame:'sample',relative:false}))
 }
 
 // A simulation only. This is never called with independently captured photos.
 export function changes(previous, next) {
-  const alerts=[]
-  for (const obj of next.filter(o=>o.frame==='sample' && o.layer===1)) {
-    const old=previous.find(p=>p.id===obj.id && p.frame===obj.frame)
-    if (!old) alerts.push(obj.name+' eklendi.')
-    else if (Math.hypot(...obj.xyz.map((n,i)=>n-old.xyz[i]))>=.75) alerts.push(obj.name+' yer değiştirdi.')
-  }
-  return alerts
+  if(previous[0]?.frame!=='sample' || next[0]?.frame!=='sample')return []
+  return compareObjects(previous,next,{ok:true,dx:0,dy:0})
+    .filter(event=>event.after?.layer===1)
+    .map(event=>event.name+(event.type==='appeared'?' eklendi.':' yer değiştirdi.'))
 }
 
 export function remember(list, point, name, memo) {

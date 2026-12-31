@@ -1,5 +1,8 @@
-import {tiers, location as relative, sample, changes, remember, restore, placeLabel} from './space.mjs'
+import {tiers, location as relative, sample, remember, restore, placeLabel} from './space.mjs'
 import {captureUI} from './capture.mjs'
+import {visitControls} from './visits.mjs'
+import {compareObjects} from './differences.mjs'
+import {drawHistory, renderReport, relatedStopId} from './review.mjs'
 
 const by = id => document.getElementById(id)
 const text = (id,value) => { by(id).textContent=value }
@@ -31,7 +34,12 @@ const svg = (tag,attrs) => {
 const format = n => n.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})
 const filters=new Set([0,1,2])
 let simulated=true, step=0, selected='cone', points=sample(), lastDetail, loci=[]
-let rotation=0, tilted=false, reversed=false
+let rotation=0, tilted=false, reversed=false, comparison=null
+const firstObservation=sample()
+const sameMap={ok:true,dx:0,dy:0}
+function activeEvents(){
+  return simulated ? compareObjects(firstObservation,points,sameMap) : comparison?.events||[]
+}
 const key='atlassense.palace.v1'
 try {
   const saved=localStorage.getItem(key)
@@ -102,10 +110,40 @@ function linkStops(visible,range){
   text('linkText',by('linkStops').checked && names.length ? names.join(' · ')+'. Çizgiler hatırlama sırasıdır. Geçiş güvenliği değerlendirilmez.' : '')
 }
 by('linkStops').onchange=draw
+function inspect(item){
+  if(item.after){
+    const layer=item.after.layer
+    filters.add(layer)
+    document.querySelector('.filters button[data-layer="'+layer+'"]').setAttribute('aria-pressed','true')
+    selected=item.after.id
+  }
+  draw()
+  if(simulated){
+    const target=[...by('targets').children].find(b=>b.dataset.key===selected)
+    target?.focus({preventScroll:true})
+    by('plot').scrollIntoView({block:'center'})
+  }else{
+    capture.inspect(item,comparison.alignment)
+    by('image').setAttribute('tabindex','-1')
+    by('image').focus({preventScroll:true})
+    by('cameraView').scrollIntoView({block:'center'})
+  }
+}
 function draw(){
+  const events=activeEvents()
+  const changed=new Map(events.filter(e=>e.after).map(e=>[e.after.id,e.type]))
   const visible=points.filter(p=>filters.has(p.layer))
   const range=simulated?6:1.2
   linkStops(visible,range)
+  drawHistory(by('ghosts'),simulated?events:[],rotation,filters)
+  renderReport({events,simulation:simulated,rotation,points,loci,inspect,alignment:comparison?.alignment})
+  for(const button of by('visits').children)button.setAttribute('aria-pressed',String(+button.dataset.step===step))
+  for(const line of by('route').querySelectorAll('[data-locus]')){
+    const relevant=events.filter(e=>relatedStopId(e,points)===line.dataset.locus)
+    const label=simulated?'Yakınında fark var':'Fotoğrafta olası fark'
+    line.textContent=relevant.length?label+' · '+relevant.map(e=>e.name).join(', '):''
+    line.hidden=!relevant.length
+  }
   const scale=tilted ? .58 : 1
   by('plane').setAttribute('transform','scale(1 '+scale+')')
   by('north').setAttribute('y',tilted?-132:-172)
@@ -127,9 +165,10 @@ function draw(){
   text('count',visible.length+' görünür · '+mapped+' radarda')
   if(!visible.length) list.append(make('li',!filters.size?'Bir katman seç.':!simulated?'Görüntüyü analiz et veya bir nokta işaretle.':'Bu katmanda nesne yok.'))
   visible.forEach(p=>{
-    const n=points.indexOf(p)+1
+    const n=p.number??(points.indexOf(p)+1)
     const [dir,dist]=info(p)
-    const alt=n+'. '+p.name+', '+tiers[p.layer]+', '+dir+', '+dist
+    const flag=({appeared:'Yeni gözlem',shifted:'Konum farkı',uncertain:'Belirsiz'})[changed.get(p.id)]
+    const alt=n+'. '+p.name+', '+tiers[p.layer]+', '+dir+', '+dist+(flag?', '+flag:'')
     function pick(){ selected=p.id; draw() }
     const item=make('li'), row=btn('',pick,alt)
     row.dataset.key=p.id
@@ -137,6 +176,7 @@ function draw(){
     row.setAttribute('aria-pressed',String(p===active))
     const left=make('span'), right=make('span','','side')
     left.append(make('strong',p.name),make('span',tiers[p.layer],'sub'))
+    if(flag)left.append(make('span',flag,'note sub'))
     right.append(make('span',dir),make('span',dist,'sub'))
     row.append(badge(n),left,right)
     item.append(row); list.append(item)
@@ -168,6 +208,7 @@ function draw(){
     target.setAttribute('aria-label',alt)
     target.setAttribute('aria-pressed',String(p===active))
     target.dataset.layer=p.layer
+    target.dataset.change=changed.get(p.id)||""
     target.style.left=(50+coords[0]/3.8)+'%'
     target.style.top=(50+coords[1]/3.8)+'%'
   })
@@ -217,19 +258,23 @@ by('yaw').oninput=()=>{rotation=+by('yaw').value;draw()}
 by('depth').oninput=()=>{
   points=sample(step,+by('depth').value)
   if(filters.has(1))selected='cone'
-  text('change','Koni yer değiştirdi. Diğer referanslar aynı yerde.')
+  text('change','Koninin öndeki konumu '+format(+by('depth').value)+' m. Diğer referanslar aynı yerde.')
   draw()
 }
-by('step').onclick=()=>{
-  if(step===2){ restart();return }
-  const next=sample(++step,+by('depth').value)
-  const msg=changes(points,next).join(' ')
-  points=next
-  text('change',step===1?'İkinci gözlem · Yaya hareket etti. '+msg:'Üçüncü gözlem · '+msg+' Girişin yakınında yeni bir engel var.')
-  selected=step===1?'bin':'barrier'
-  if(step===2)text('step','İlk ana dön')
+function visit(index){
+  step=index
+  points=sample(step,+by('depth').value)
+  selected=['cone','bin','barrier'][step]
+  text('change',[
+    'İlk gözlem · İşaretler ve liste aynı numaraları kullanır.',
+    'İkinci gözlem · Çöp kutusu yer değiştirdi.',
+    'Üçüncü gözlem · Bariyer eklendi. Çarşı girişinin yakınında yeni bir engel var.'
+  ][step])
+  text('step',step===2?'İlk ana dön':'Sonraki an')
   draw()
 }
+by('step').onclick=()=>visit((step+1)%3)
+for(const b of by('visits').children)b.onclick=()=>visit(Number(b.dataset.step))
 for(const button of document.querySelectorAll('.filters button'))button.onclick=()=>{
   const layer=+button.dataset.layer
   if(filters.has(layer))filters.delete(layer)
@@ -241,13 +286,19 @@ const capture=captureUI((items,id)=>{
   if(simulated)return
   points=items;selected=id||items[0]?.id
   route();draw()
+}, reset=>visits.refresh(reset))
+const visits=visitControls(capture,result=>{
+  comparison=result
+  if(simulated)return
+  capture.inspect(null)
+  draw()
 })
 function source(useSample){
   if(simulated===useSample)return
   simulated=useSample; rotation=0; show('input',!simulated)
   by('sample').setAttribute('aria-pressed',String(simulated))
   by('capture').setAttribute('aria-pressed',String(!simulated))
-  for(const id of ['simulation','step','reset'])show(id,simulated)
+  for(const id of ['simulation','step','reset','visits'])show(id,simulated)
   text('source',simulated?'Simülasyon':'Tek kare')
   text('scale',simulated?'Merkez sensin · Halkalar 2, 4 ve 6 m':'Merkez kamera · Görüş alanı yalnızca ön taraf. Halkalar göreli uzaklığı gösterir.')
   if(simulated){capture.clear();restart()}
@@ -263,6 +314,7 @@ by('confirm').onclick=()=>{
   const p=points.find(o=>o.id===selected)
   if(!p?.candidate || p.layer!==1)return
   p.layer=2;filters.add(2)
+  visits.refresh()
   document.querySelector('.filters button[data-layer="2"]').setAttribute('aria-pressed','true')
   draw();by('title').focus()
 }
@@ -292,6 +344,9 @@ function route(){
     const li=make('li'), words=make('div')
     words.append(make('strong',(i+1)+'. '+p.name),make('p',p.memo||'İpucu eklenmedi.'),
       make('span',p.relative?'Kullanıcı onaylı kare':'Örnek sokak','sub'))
+    const note=make('span','','relation sub')
+    note.dataset.locus=p.id
+    words.append(note)
     const controls=make('div','','row')
     const move=delta=>{
       const j=i+delta

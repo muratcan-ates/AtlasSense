@@ -18,7 +18,7 @@
 </header>
 <main>
   <div class="intro">
-    <div><h1>Çevre haritası</h1><p>Yönü keşfet, sabit durakları seç ve sırayla hatırla.</p></div>
+    <div><h1>Çevre haritası</h1><p>Çevreni tanı, değişiklikleri incele ve duraklarını hatırla.</p></div>
     <div class="modes" role="group" aria-label="Veri kaynağı">
       <button id="sample" aria-pressed="true">Örnek sokak</button>
       <button id="capture" aria-pressed="false">Kamera ve fotoğraf</button>
@@ -26,27 +26,47 @@
   </div>
   <div class="notice"><strong>Deneysel sürüm</strong> · Yürürken kullanma. Boş görünen alanlarda engel olabilir.</div>
   <section id="input" hidden aria-labelledby="sourceTitle">
-    <h2 id="sourceTitle">Tek kare incelemesi</h2>
-    <p>Fotoğrafı seç veya arka kameradan bir kare al. İlk analizde model dosyaları indirilir. Hesaplama cihazda yapılır. Görüntü kaydedilmez.</p>
+    <h2 id="sourceTitle">Görüntü incelemesi</h2>
+    <p>Fotoğrafı seç veya arka kameradan bir kare al. İlk analizde model dosyaları indirilir. Hesaplama cihazda yapılır. Uygulama fotoğrafları kaydetmez.</p>
     <div class="row">
       <label class="upload">Fotoğraf seç<input id="photo" type="file" accept="image/*"></label>
       <button id="camera">Kamerayı aç</button><button id="freeze" hidden>Kareyi al</button>
       <button id="discard" hidden>Görüntüyü kaldır</button>
     </div>
-    <div id="cameraView" hidden><video playsinline muted autoplay></video><canvas id="image" hidden></canvas></div>
+    <div id="cameraView" hidden><video playsinline muted autoplay></video><canvas id="image" role="img" aria-label="Güncel kamera karesi ve numaralı işaretler. Metin karşılıkları nesne listesinde." hidden></canvas></div>
     <div class="row"><button class="primary" id="detect" disabled>Modeli yükle ve analiz et</button><button id="mark" disabled>Elle işaretle</button></div>
     <p id="visionStatus" role="status"></p>
     <form id="annotation" hidden>
-      <label>Nesne<select id="kind"><option value="door">Kapı</option><option value="stairs">Merdiven</option><option value="corner">Bina köşesi</option><option value="entrance">Giriş</option><option value="traffic cone">Koni</option><option value="trash can">Çöp kutusu</option><option value="person">Yaya</option></select></label>
-      <p>Görüntüye dokun veya konumu aşağıdan seç. Derinlik ölçülmeden bu işaret radara yerleştirilmez.</p>
+      <label>Nesne<select id="kind"><option value="door">Kapı</option><option value="stairs">Merdiven</option><option value="corner">Bina köşesi</option><option value="entrance">Giriş</option><option value="traffic cone">Koni</option><option value="barrier">Bariyer</option><option value="trash can">Çöp kutusu</option><option value="person">Yaya</option></select></label>
+      <p>Görüntüye dokun veya konumu aşağıdan seç. Derinlik olmadan işaret yalnızca fotoğrafta ve listede görünür.</p>
       <label>Soldan konum <output id="horizontal">50%</output><input type="range" min="2" max="98" value="50" id="u"></label>
       <label>Üstten konum <output id="vertical">50%</output><input type="range" min="2" max="98" value="50" id="v"></label>
-      <button>İşaret ekle</button>
+      <button>İşaret ekle</button> <button type="button" id="undoMark" disabled>Son işareti geri al</button>
     </form>
+    <div class="revisit">
+      <div class="between">
+        <h3>İki görüntüyü karşılaştır</h3>
+        <span class="flag" id="visitPhase">İlk kare</span>
+      </div>
+      <p id="howToCompare">Önce bir kareyi analiz et veya nesneleri elle işaretle. İkinci kareyi aynı yerden ve aynı açıyla çek.</p>
+      <div class="row">
+        <button id="pin" disabled>İlk kareyi referans al</button>
+        <button id="compare" class="primary" hidden>Karşılaştır</button>
+        <button id="unpin" hidden>Referansı sil</button>
+      </div>
+      <p class="sub" id="retention">Referans için küçük bir gri görüntü ve işaretler geçici olarak bellekte tutulur. Görüntüde kişiler olabilir. Referansı silmek, güncel kareyi ekrandan kaldırmaz.</p>
+      <p id="visitStatus" role="status" aria-atomic="true"></p>
+    </div>
+    <div id="photoReport"></div>
   </section>
   <div class="columns">
     <section id="map" aria-labelledby="mapTitle">
       <div class="between"><h2 id="mapTitle">Yön radarı</h2><span class="flag" id="source">Simülasyon</span></div>
+      <div id="visits" class="visits" role="group" aria-label="Örnek sokak gözlemleri">
+        <button data-step="0" aria-pressed="true">İlk gözlem</button>
+        <button data-step="1" aria-pressed="false">2. gözlem</button>
+        <button data-step="2" aria-pressed="false">3. gözlem</button>
+      </div>
       <div class="view-mode" role="group" aria-label="Harita açısı">
         <button id="top" aria-pressed="true">Üstten</button>
         <button id="tilt" aria-pressed="false">3B görünüm</button>
@@ -61,7 +81,7 @@
           </g>
           <g id="ticks" stroke="#608e87"/>
           <g id="rings"></g>
-          <g id="sequence"></g><g id="spots"></g></g>
+          <g id="ghosts"></g><g id="sequence"></g><g id="spots"></g></g>
           <g fill="#d6e8e3" text-anchor="middle" font-size="15" font-weight="600">
             <text id="north" y="-172">12</text><text x="180" y="5">3</text><text id="south" y="185">6</text><text x="-180" y="5">9</text>
           </g>
@@ -86,7 +106,14 @@
         <label>Telefon yönü <output id="angle">0°</output><input id="yaw" type="range" min="-180" max="180" value="0" step="5"></label>
         <label>Koninin öndeki konumu <output id="distance">2,0 m</output><input id="depth" type="range" min=".5" max="5" value="2" step=".1"></label>
       </div>
-      <p id="change" role="status">İlk gözlem · Nokta nesnenin konumunu, numara listedeki yerini gösterir.</p>
+      <p id="change" role="status">İlk gözlem · İşaretler ve liste aynı numaraları kullanır.</p>
+      <div id="sampleReport">
+        <div id="review" hidden>
+          <div class="between"><h3 id="reviewTitle">Değişiklikler</h3><span class="flag" id="reviewCount"></span></div>
+          <p id="reviewHint" class="sub"></p>
+          <ul id="events" aria-label="Gözlemler arasındaki farklar"></ul>
+        </div>
+      </div>
     </section>
     <section id="objects" aria-labelledby="objectTitle">
       <div class="between"><h2 id="objectTitle">Nesneler</h2><span class="flag" id="count"></span></div>
@@ -124,7 +151,7 @@
     <p id="feedback" role="status"></p>
   </section>
 </main>
-<footer>AtlasSense · 0.1.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · MIT</footer>
+<footer>AtlasSense · 0.2.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · MIT</footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

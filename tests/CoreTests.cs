@@ -17,7 +17,8 @@ internal static class CoreTests
         {
             StableLayerIds, InstantPrivacy, ExpiryBoundaries, TemporaryMovement, LandmarkCorroboration,
             ConflictingEvidence, BadObservations, ListenerRotation, VerticalAndCoincident, ProjectCone, InvalidDepth
-        }.Concat(PalaceTests.Cases).Concat(ClassifierTests.Cases).Concat(DepthTests.Cases).ToArray();
+        }.Concat(PalaceTests.Cases).Concat(ClassifierTests.Cases).Concat(DepthTests.Cases)
+         .Concat(PalaceReviewTests.Cases).ToArray();
         foreach (var test in tests)
         {
             test();
