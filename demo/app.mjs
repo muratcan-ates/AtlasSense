@@ -1,4 +1,5 @@
-import {tiers, location as relative, sample, remember, restore, placeLabel} from './space.mjs'
+import {palaceStorage} from './palace-store.mjs'
+import {tiers, location as relative, sample, remember, placeLabel} from './space.mjs'
 import {recognitionUI} from './recognition-ui.mjs'
 import {motionUI} from './motion-ui.mjs'
 import {captureUI} from './capture.mjs'
@@ -43,11 +44,9 @@ const sameMap={ok:true,dx:0,dy:0}
 function activeEvents(){
   return simulated ? compareObjects(firstObservation,points,sameMap) : comparison?.events||[]
 }
-const key='atlassense.palace.v1'
-try {
-  const saved=localStorage.getItem(key)
-  if(saved) { loci=restore(saved); by('persist').checked=true }
-} catch { by('persist').disabled=true }
+const {initial,sync}=palaceStorage({by,readList:()=>loci,
+  replaceList(next){loci=next;route();draw()}})
+loci=initial
 
 function info(p){
   if(!p.xyz) return [p.u<.4?'Solda':p.u>.6?'Sağda':'Ortada','Derinlik yok']
@@ -219,6 +218,8 @@ function draw(){
   redrawDetail(active)
   text('angle',rotation===0?'0°':Math.abs(rotation)+'° '+(rotation>0?'sağa':'sola'))
   text('distance',format(+by('depth').value)+' m')
+  by('yaw').setAttribute('aria-valuetext',by('angle').textContent.replace('°',' derece'))
+  by('depth').setAttribute('aria-valuetext',format(+by('depth').value)+' metre')
   by('wave').disabled=!mapped
   if(!simulated) capture.overlay(selected,filters)
 }
@@ -342,21 +343,6 @@ by('confirm').onclick=()=>{
   document.querySelector('#objects .filters button[data-layer="2"]').setAttribute('aria-pressed','true')
   draw();by('title').focus()
 }
-function sync(){
-  const keep=by('persist').checked
-  try{
-    if(keep) localStorage.setItem(key,JSON.stringify({version:1,loci}))
-    else localStorage.removeItem(key)
-    text('privacy',keep?'Bu tarayıcıda yalnızca seçtiğin duraklar saklanıyor. İşareti kaldırırsan kayıt silinir.':'Kayıt kapalı. Sayfa kapanınca duraklar silinir.')
-  }catch{ text('privacy','Tarayıcı depolamasına erişilemedi. Kayıt veya silme işlemi doğrulanamadı.') }
-}
-by('persist').onchange=sync
-window.addEventListener('storage',event=>{
-  if((event.key===key||event.key===null) && event.newValue===null){
-    by('persist').checked=false
-    text('privacy','Kayıt başka bir sekmede kapatıldı. Bu listedeki duraklar yalnızca bellekte.')
-  }
-})
 function route(){
   reversed=false
   const ol=by('route')
@@ -441,4 +427,3 @@ let lastWidth=by('plot').clientWidth
 new ResizeObserver(()=>{
   if(lastWidth!==by('plot').clientWidth){lastWidth=by('plot').clientWidth;draw()}
 }).observe(by('plot'))
-if(by('persist').checked)text('privacy','Kayıt açık. Yalnızca seçtiğin duraklar bu tarayıcıda saklanıyor.')

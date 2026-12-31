@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadCompactDetector,loadMobileDetector} from './mobile-detector.mjs'
+import {loadCompactDetector,loadConeDetector,loadMobileDetector} from './mobile-detector.mjs'
 import {decodeMobile as decodeGrid} from './mobile-head.mjs'
 
 const frame={width:640,height:480}
@@ -36,7 +36,7 @@ function fixture(t,side=256){
   const create=t.mock.fn(async()=>session)
   const ort={env:{wasm:{}},Tensor,InferenceSession:{create}}
   const decodeMobile=t.mock.fn(()=>boxes)
-  const open=mobileSide=>loadMobileDetector(undefined,async()=>({
+  const open=(mobileSide,loader=loadMobileDetector)=>loader(undefined,async()=>({
     ort,decodeMobile,mobileWeights:'AAD/',mobileCuts:cuts,mobileSide
   }))
   return {draws,rgba,cuts,ctx,canvas,raw,session,create,ort,decodeMobile,open}
@@ -263,4 +263,75 @@ test('compact mode uses its own weights, status and thresholds with the common d
   assert.equal(session.release.mock.callCount(),1)
   await assert.rejects(loadCompactDetector(undefined,async()=>{throw Error('offline')}),
     /AtlasSense Mobil 0.10 yüklenemedi/)
+})
+
+test('only the opt-in 384 cone mode runs two photo crops and never rereads XR textures',async t=>{
+  const {open,draws,create,session,rgba,decodeMobile}=fixture(t,384)
+  await assert.rejects(open(256,loadConeDetector),/yüklenemedi/)
+  assert.equal(create.mock.callCount(),0)
+  const ordinary=await open(384)
+  await ordinary.detect(frame,{photo:true,focus:true})
+  assert.equal(draws.length,1)
+  assert.equal(ordinary.lastFocus,undefined)
+  await ordinary.dispose()
+  const detector=await open(384,loadConeDetector)
+  assert.equal(detector.name,'AtlasSense Mobil 0.11')
+  const photo=await detector.detect(frame,{photo:true})
+  assert.equal(photo.length,3)
+  assert.deepEqual(draws.slice(1),[
+    [frame,0,0,640,480,0,0,384,384],
+    [frame,0,144,320,240,0,0,384,384],
+    [frame,320,144,320,240,0,0,384,384]
+  ])
+  assert.equal(detector.lastFocus.scanned,2)
+  assert.ok(rgba.every(v=>v===0))
+  for(const call of session.run.mock.calls){
+    const [{rgb}]=call.arguments
+    assert.ok(rgb.data.every(v=>v===0))
+    assert.equal(rgb.dispose.mock.callCount(),1)
+  }
+  decodeMobile.mock.mockImplementationOnce(()=>[{...boxes[0],label:'trash can',score:.71}])
+  const pending=detector.detect(frame)
+  assert.equal(draws.length,5)
+  assert.deepEqual(await pending,[])
+  assert.equal(draws.length,5)
+  assert.equal(detector.lastFocus,null)
+  await detector.dispose()
+})
+
+test('a live cone scan alternates sides when only one extra pass fits in time',async t=>{
+  const {open,draws}=fixture(t,384)
+  const detector=await open(384,loadConeDetector)
+  const times=[500,1001,501,500,1001]
+  t.mock.method(performance,'now',()=>times.shift())
+  for(const expected of [1,0,1]){
+    await detector.detect(frame,{focus:true,started:0})
+    assert.equal(detector.lastFocus.scanned,expected)
+    assert.equal(detector.lastFocus.reason,'budget')
+  }
+  assert.deepEqual(draws.filter(d=>d[3]===320).map(d=>d[1]),[0,320])
+  await detector.dispose()
+})
+
+test('disposal mid-crop waits for WASM, clears pixels and blocks the second region',async t=>{
+  const {open,session,raw,draws}=fixture(t,384)
+  const detector=await open(384,loadConeDetector)
+  const entered=Promise.withResolvers(),gate=Promise.withResolvers()
+  session.run.mock.mockImplementation(async()=>{
+    if(draws.length===2){entered.resolve();await gate.promise}
+    return {raw}
+  })
+  const result=detector.detect(frame,{photo:true})
+  await Promise.race([entered.promise,result.then(()=>assert.fail('expected crop'))])
+  await assert.rejects(detector.detect(frame),/hazır değil/)
+  detector.cancel()
+  const closing=detector.dispose()
+  assert.equal(session.release.mock.callCount(),0)
+  gate.resolve()
+  assert.deepEqual(await result,[])
+  await closing
+  assert.equal(session.release.mock.callCount(),1)
+  assert.equal(draws.length,2)
+  assert.equal(detector.lastFocus,null)
+  assert.ok(session.run.mock.calls[1].arguments[0].rgb.data.every(v=>v===0))
 })

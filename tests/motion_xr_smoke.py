@@ -155,9 +155,11 @@ def check(page):
     assert page.locator("#route li").count()==1
     assert page.evaluate("localStorage.length + sessionStorage.length") == 0
     page.check("#persist")
+    expect(page.locator("#privacy")).to_contain_text("Kayıt açık")
     data = page.evaluate("JSON.parse(localStorage.getItem('atlassense.palace.v1'))")
     assert set(data["loci"][0].keys()) == {"name","memo","relative","id","layer"}
     page.uncheck("#persist")
+    expect(page.locator("#privacy")).to_contain_text("Cihazdaki kayıt silindi")
     page.click("#sample")
     expect(page.locator("#targets button")).to_have_count(6)
     assert page.evaluate("localStorage.length + sessionStorage.length") == 0

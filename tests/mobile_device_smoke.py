@@ -49,13 +49,26 @@ def run(args):
             page.add_init_script("""window.cameraRequests=0
               if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=async()=>{
                 window.cameraRequests++; throw Error('No camera')
+              }
+              // Count actual secondary inputs. Timing a single pass with the
+              // new label would otherwise pass all the shape and text checks.
+              window.cropInputs=[]
+              const draw=CanvasRenderingContext2D.prototype.drawImage
+              CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+                if(this.canvas.width===384 && source instanceof HTMLCanvasElement &&
+                   args.length===8 && args[2]<source.width && args[6]===384){
+                  const [x,y,w,h]=args
+                  cropInputs.push([x/source.width,y/source.height,w/source.width,h/source.height])
+                }
+                return draw.call(this,source,...args)
               }""")
             page.goto(args.html.as_uri() if args.html else LOCAL)
             page.click("#auto")
             assert not page.is_checked("#streetLive")
             assert not any(url.startswith(ORT) or url.endswith("-weights.mjs") for url in requests)
             assert page.locator("#sampleResults").is_hidden()
-            for trial, mode in enumerate(("compact", "mobile")):
+            titles = {"compact": "Mobil 0.10", "mobile": "Mobil 0.9", "cones": "Mobil 0.11"}
+            for trial, (mode, title) in enumerate(titles.items()):
                 page.select_option("#timeMode", mode)
                 assert page.locator("#sampleResults").is_hidden()
                 before = len(requests)
@@ -63,17 +76,20 @@ def run(args):
                 page.wait_for_function("!document.querySelector('#timeMobile').disabled", timeout=120000)
                 result = page.inner_text("#timeStatus")
                 assert "10 denemede" in result and " ms." in result, (result, errors)
-                title = "Mobil 0.10" if not trial else "AtlasSense Mobil 0.9"
                 assert title in result, result
                 if not args.html:
                     requested = [url for url in requests[before:] if url.endswith("-weights.mjs")]
-                    assert requested == [LOCAL+mode+"-weights.mjs"], requested
+                    # v0.11 reuses the already loaded v0.9 graph.
+                    assert requested == ([] if mode == "cones" else [LOCAL+mode+"-weights.mjs"]), requested
+                    assert (LOCAL+"mobile-cones.mjs" in requests) == (mode == "cones")
+                expected = [[0, .30, .50, .50], [.50, .30, .50, .50]]*11 if mode == "cones" else []
+                assert page.evaluate("cropInputs") == expected
                 if not page.locator("#sampleResults").evaluate("el=>el.open"):
                     page.click("#sampleResults summary")
                 assert page.locator("#timeHistory").is_visible() == bool(trial)
                 if trial:
-                    assert "Mobil 0.10" in page.inner_text("#compactTime")
-                    assert "0.9" in page.inner_text("#mobileTime")
+                    for key in list(titles)[:trial+1]:
+                        assert titles[key] in page.inner_text("#"+key+"Time")
                 review = page.locator("#sampleReview")
                 assert review.locator("canvas").is_visible(), (result, errors)
                 assert review.locator("canvas").get_attribute("width") == "640"
@@ -99,13 +115,18 @@ def run(args):
                     page.fill("#review"+edge, str(round(100*value, 4)))
                 page.click("#reviewSave")
             page.check('#photoReview input[value="traffic cone"]')
-            page.click("#reviewCompare")
-            page.wait_for_function("!document.querySelector('#reviewCompare').disabled", timeout=120000)
-            result = page.locator("#reviewComparison tbody tr").evaluate_all(
-                "rows=>rows.map(r=>Array.from(r.querySelectorAll('td'),cell=>Number(cell.textContent)))")
-            assert len(result) == 2 and all(tp+fn == 2 and fp >= 0 for tp, fp, fn in result), (result, errors)
-            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-            print("Paired photo, compact then mobile", result)
+            for i, mode in enumerate(("compact", "cones")):
+                page.select_option("#reviewProfile", mode)
+                assert not page.locator("#reviewComparison table").count()
+                page.click("#reviewCompare")
+                page.wait_for_function("!document.querySelector('#reviewCompare').disabled", timeout=120000)
+                result = page.locator("#reviewComparison tbody tr").evaluate_all(
+                    "rows=>rows.map(r=>Array.from(r.querySelectorAll('td'),cell=>Number(cell.textContent)))")
+                assert len(result) == 2 and all(tp+fn == 2 and fp >= 0 for tp, fp, fn in result), (result, errors)
+                assert f"Mobil 0.{10+i}" in page.inner_text("#reviewComparison")
+                assert page.evaluate("cropInputs.length") == 22+2*i
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                print("Paired photo", mode, result)
             page.click("#discard")
             assert not page.locator("#reviewComparison table").count()
             assert not page.evaluate("window.cameraRequests")

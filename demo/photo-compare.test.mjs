@@ -86,3 +86,21 @@ test('restarting on a new photo waits for cancelled model cleanup, including ski
   await Promise.all([old,superseded,fresh])
   assert.deepEqual([opened,active,peak,reports],[3,0,1,1])
 })
+
+test('the 0.11 photo option requires both crops and compares against 0.9',async()=>{
+  const published=[],modes=[]
+  let scanned=1
+  const runner=photoComparison({
+    load:async mode=>({lastFocus:{scanned},detect:(_,opts)=>{
+      modes.push([mode,opts.photo])
+      return [detected]
+    },dispose(){}}),
+    notify(){},report:(results,mode)=>published.push([mode,results.length])
+  })
+  await runner.run({},data,'cones')
+  assert.deepEqual(published,[])
+  scanned=2
+  await runner.run({},data,'cones')
+  assert.deepEqual(modes,[['cones',true],['cones',true],['mobile',true]])
+  assert.deepEqual(published,[['cones',2]])
+})

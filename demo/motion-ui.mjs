@@ -147,17 +147,18 @@ export function motionUI(saveStop){
       'Yüzey hazır · '+meters(measure(target,pose).distance)
     by('xrCount').textContent=surface.length+(depthPoints.length?' derinlik noktası':' yüzey noktası')+' · '+pins.length+' işaret'
     const list=by('xrList')
+    const wasFocused=list.contains(document.activeElement)
     for(const [i,p] of pins.entries()){
       let row=list.children[i]
       if(!row){row=document.createElement('li');list.append(row)}
       const d=measure(p.xyz,pose)
       row.dataset.layer=p.layer
       const layer=p.automatic?' · '+layerNames[p.layer]+' · %'+Math.round(100*p.score):''
-      const old=p.automatic && map.time-p.seen>1200?' · Önceki ölçüm':''
-      const s=p.number+'. '+p.name+layer+' · '+meters(d.distance)+' · '+bearing(d)+' · '+where(d)+old
+      const old=p.automatic && (!p.current || sampleTime()-p.seen>1200)
+      const s=p.number+'. '+p.name+layer+' · '+meters(d.distance)+' · '+bearing(d)+' · '+(old?'Son görülen konum':where(d))
       if(!row.firstChild)row.append(document.createElement('span'))
       if(row.firstChild.textContent!==s)row.firstChild.textContent=s
-      const canSave=p.repeated && d.screen && sampleTime()-p.seen<=1200 && !map.full
+      const canSave=p.current && p.repeated && d.screen && sampleTime()-p.seen<=1200 && !map.full
       let button=row.querySelector('button')
       // Recycled numbers are not identities. Only reuse the control for the
       // exact frozen position object belonging to this same candidate track.
@@ -173,6 +174,8 @@ export function motionUI(saveStop){
       }
     }
     while(list.children.length>pins.length)list.lastChild.remove()
+    if(wasFocused&&!list.contains(document.activeElement)&&!overlay.hidden)
+      by('xrExit').focus({preventScroll:true})
   }
   function confirmCandidate(anchor){
     const now=sampleTime()

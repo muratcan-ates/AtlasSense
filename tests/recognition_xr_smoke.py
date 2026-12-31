@@ -92,7 +92,7 @@ XR_DEVICE = """
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,640,1280,0,gl.RGBA,gl.UNSIGNED_BYTE,data)
       gl.bindTexture(gl.TEXTURE_2D,null)
     }
-    getCameraImage(){return this.texture}
+    getCameraImage(){return device.noImage?null:this.texture}
   }})
 })()
 """
@@ -108,6 +108,12 @@ export async function loadDetector(){
       device.lag=device.nextLag||0
       device.captures.push([w,h,rgb(0,0),rgb(w-1,0),rgb(0,h-1)])
       if(device.hold)await new Promise(resolve=>device.resume=resolve)
+      if(device.empty)return []
+      if(device.structures)return [
+        {label:'entrance',score:.94,box:[.08,.4,.2,.2]},
+        {label:'bench',score:.94,box:[.4,.4,.2,.2]},
+        {label:'storefront',score:.94,box:[.72,.4,.2,.2]}
+      ]
       if(device.narrow)return [{label:'entrance',score:.84,box:[.26,.89,.04,.10]}]
       return [
         {label:'person',score:.96,box:[.08,.4,.2,.2]},
@@ -118,6 +124,51 @@ export async function loadDetector(){
   }
 }
 """
+
+
+def stale_approval(page, markers, status):
+    """A missing frame must revoke even a click already waiting on the UI."""
+    buttons = markers.locator("button")
+    page.evaluate("testXR.structures=true")
+    for loss in ("detections", "depth", "image"):
+        page.evaluate("testXR.step()")
+        expect(status).to_contain_text("ikinci ölçümü bekliyor")
+        expect(buttons).to_have_count(0)
+        page.evaluate("testXR.step()")
+        expect(buttons).to_have_count(3)
+        expect(markers).not_to_contain_text("Son görülen konum")
+        buttons.nth(1).focus()
+        page.evaluate("testXR.previous = [...document.querySelectorAll('#xrList button')]")
+        if loss == "image":
+            page.evaluate("testXR.noImage=true;testXR.step();testXR.noImage=false")
+            expect(status).to_contain_text("Yeni kamera görüntüsü")
+        elif loss == "depth":
+            # Do not wait until a slow model has returned to revoke the button.
+            page.evaluate("testXR.hold=true;testXR.step({depth:null})")
+            page.wait_for_function("!!testXR.resume")
+        else:
+            page.evaluate("testXR.empty=true;testXR.step()")
+            expect(status).to_contain_text("0 tespit")
+            page.evaluate("testXR.empty=false")
+        expect(buttons).to_have_count(0)
+        expect(markers.locator("li").filter(has_text="Son görülen konum")).to_have_count(3)
+        expect(markers).not_to_contain_text("Kadrajda")
+        expect(page.locator("#xrExit")).to_be_focused()
+        page.evaluate("testXR.previous.forEach(el=>el.click())")
+        expect(page.locator("#xrNotice")).to_contain_text("artık doğrulanamıyor")
+        expect(page.locator("#route li")).to_have_count(1)
+        if loss == "depth":
+            page.evaluate("testXR.hold=false;testXR.release()")
+            expect(status).to_contain_text("derinlik yok")
+    # Re-observing exactly the old coordinates must not reauthorize old controls.
+    page.evaluate("testXR.step()")
+    expect(status).to_contain_text("ikinci ölçümü bekliyor")
+    expect(buttons).to_have_count(0)
+    page.evaluate("testXR.step()")
+    expect(buttons).to_have_count(3)
+    page.evaluate("testXR.previous.forEach(el=>el.click());testXR.structures=false;testXR.reset()")
+    expect(page.locator("#route li")).to_have_count(1)
+    expect(markers.locator("li")).to_have_count(0)
 
 
 def check(page):
@@ -189,6 +240,8 @@ def check(page):
     page.evaluate("testXR.narrow=false;testXR.reset()")
     expect(markers.locator("li")).to_have_count(0)
 
+    stale_approval(page, markers, status)
+
     # A missing depth frame can list predictions but cannot inherit a prior
     # measurement. A manual surface hit in the same session still works.
     page.evaluate("testXR.step({depth:null,hit:true})")
@@ -201,6 +254,12 @@ def check(page):
     page.click("#xrExit")
     expect(overlay).to_be_hidden()
     page.wait_for_function("testXR.ended && testXR.released && testXR.disposed")
+    expect(page.locator("#autoXR")).to_be_focused()
+    expect(page.locator("#autoStatus")).to_contain_text("Geçici 3B harita temizlendi")
+    expect(page.locator("#scanList li")).to_have_count(0)
+    expect(page.locator("#openExample")).to_be_visible()
+    expect(page.locator("#scanExample")).to_be_hidden()
+    expect(page.locator("#scanSource")).to_contain_text("Kamera kapalı")
     expect(page.locator("#route li")).to_have_count(1)
     expect(page.locator("#route")).to_contain_text("Dur levhası")
     expect(page.locator("#route")).not_to_contain_text("Yaya")

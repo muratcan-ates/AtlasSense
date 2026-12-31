@@ -272,3 +272,74 @@ test('crowded narrow detections bound extra depth reads and never oversample a 4
   for(const t of [500,750])assert.equal(await depthPass(s,t,{width:48,height:48}),coarse)
   assert.deepEqual(s.auto.visible(s.time),[])
 })
+
+test('XR revokes stale approval after a miss for all structures, including old marker references',async()=>{
+  for(const label of ['entrance','bench','storefront','stop sign']){
+    for(const lost of ['missing','depth','camera','malformed','reset']){
+      let items=[box(label)]
+      const s=scene(()=>items),map=new MotionMap()
+      await s.auto.start()
+      await s.send(0)
+      await s.send(250)
+      const [first]=s.auto.visible(270)
+      assert.ok(first.repeated && first.current)
+      map.update(frame(500))
+      if(lost==='missing')items=[]
+      if(lost==='malformed')items=[{...box(label),box:[.5,.5,.01,.01]}]
+      if(lost==='camera')s.auto.capture(frame(500),depth,null)
+      else if(lost==='reset')s.auto.reset()
+      else await s.send(500,lost==='depth'?null:depth,0,10)
+      assert.equal(map.confirmLandmark(first,515),'stale')
+      if(lost!=='reset'){
+        const [old]=s.auto.visible(515)
+        assert.equal(old.current,false)
+        assert.equal(old.repeated,false)
+        assert.equal(old.seen,250)
+        assert.equal(map.confirmLandmark(old,515),'stale')
+      }
+      items=[box(label)]
+      await s.send(750)
+      assert.ok(!s.auto.visible(770)[0]?.repeated)
+      await s.send(1000)
+      map.update(frame(1000))
+      const [current]=s.auto.visible(1020)
+      assert.ok(current.repeated && current.current)
+      assert.notEqual(current.xyz,first.xyz)
+      assert.equal(map.confirmLandmark(first,1020),'stale')
+      assert.equal(map.confirmLandmark(current,1020),'added')
+      await s.auto.close()
+      assert.equal(map.confirmLandmark(current,1020),'stale')
+    }
+  }
+})
+
+test('XR reports a displaced cone without pretending it moved after one measurement',async()=>{
+  const s=scene(()=>[box('traffic cone')])
+  await s.auto.start()
+  await s.send(0)
+  await s.send(250)
+  await s.send(500,depth,.3)
+  assert.match(s.events.at(-1),/1 konum farkı yeniden ölçüm bekliyor/)
+  assert.equal(s.auto.visible(520)[0].seen,250)
+  await s.send(750,depth,.3)
+  assert.doesNotMatch(s.events.at(-1),/yeniden ölçüm/)
+  assert.equal(s.auto.visible(770)[0].xyz[0],.3)
+})
+
+test('missing depth disarms approval before a slow detector returns',async()=>{
+  const delayed=hold(),map=new MotionMap()
+  let calls=0
+  const s=scene(()=>++calls===3?delayed.promise:[bench])
+  await s.auto.start()
+  await s.send(0)
+  await s.send(250)
+  const [candidate]=s.auto.visible(270)
+  assert.equal(candidate.repeated,true)
+  map.update(frame(500))
+  const pending=s.send(500,null)
+  assert.equal(s.auto.visible(515)[0].current,false)
+  assert.equal(map.confirmLandmark(candidate,515),'stale')
+  delayed.resolve([bench])
+  await pending
+  assert.equal(s.auto.visible(520)[0].repeated,false)
+})

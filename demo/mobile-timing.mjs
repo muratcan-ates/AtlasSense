@@ -16,6 +16,7 @@ async function prepare(){
 }
 async function load(mode){
   const api=await import('./mobile-detector.mjs')
+  if(mode==='cones')return api.loadConeDetector()
   return mode==='compact'?api.loadCompactDetector():api.loadMobileDetector()
 }
 
@@ -47,7 +48,8 @@ export function mobileTiming(button,status,{source=prepare,open=load,clock=()=>p
       run.model=await open(run.mode)
       if(active!==run)return
       status.textContent='Örnek görüntü işleniyor…'
-      await run.model.detect(run.canvas)
+      const options=run.mode==='cones'?{photo:true}:{}
+      await run.model.detect(run.canvas,options)
       const times=[]
       let predictions
       for(let i=0;i<10;i++){
@@ -55,14 +57,15 @@ export function mobileTiming(button,status,{source=prepare,open=load,clock=()=>p
         await pause()
         if(active!==run)return
         const start=clock()
-        predictions=await run.model.detect(run.canvas)
+        predictions=await run.model.detect(run.canvas,options)
         times.push(clock()-start)
+        if(run.mode==='cones' && run.model.lastFocus?.scanned!==2)throw Error('Eksik yakın tarama')
       }
       if(!times.every(t=>Number.isFinite(t)&&t>=0))throw Error('Zaman ölçülemedi.')
       if(active!==run)return
       times.sort((a,b)=>a-b)
       const ms=Math.round((times[4]+times[5])/2)
-      const name=run.mode==='compact'?'Mobil 0.10':'AtlasSense Mobil 0.9'
+      const name=run.mode==='cones'?'Mobil 0.11':run.mode==='compact'?'Mobil 0.10':'AtlasSense Mobil 0.9'
       result=name+' · 10 denemede ortanca süre '+ms+' ms. En yavaş deneme '+Math.round(times[9])+' ms.'
       measured(run.mode,name,ms)
       // Rendering happens outside of the timing interval. Use only the last

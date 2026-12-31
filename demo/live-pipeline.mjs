@@ -52,7 +52,7 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       if(closed || ticket!==generation)return
       const now=clock()
       if(!Number.isFinite(now) || now<time || now-time>1200){
-        const interrupted=map.interruptStorefronts()
+        const interrupted=map.interrupt()
         notice('Analiz gecikti. Bu kare haritaya eklenmedi.')
         if(interrupted)changed()
         return
@@ -61,11 +61,13 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       hints=depthHints(snapshot,found)
       const tracked=map.ingest(snapshot,result,now)
       const pending=map.pendingStorefronts
-      const measured=tracked.length+pending
+      const jumps=map.pendingRelocations
+      const measured=tracked.length+pending+jumps
       // Unlocated observations are text only, never projected with synthetic depth.
       const total=found.length
       let summary=total+' tespit · '+measured+' konum ölçümü'
       if(pending)summary+=' · '+pending+' mağaza adayı ikinci ölçümü bekliyor'
+      if(jumps)summary+=' · '+jumps+' konum farkı yeniden ölçüm bekliyor'
       if(!snapshot)summary+=' · Uyumlu derinlik yok'
       if(total && !measured){
         const names=found.slice(0,4).map(p=>p.name+' ('+layerNames[p.layer]+')')
@@ -95,7 +97,7 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       // (throttle, one job in flight) do not break consecutive analyses.
       if(!canvas){
         hints=null
-        if(map.interruptStorefronts()){
+        if(map.interrupt()){
           notice('Yeni kamera görüntüsü bekleniyor.')
           changed()
         }
@@ -105,6 +107,9 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       busy=true
       const snapshot=snapshotDepth(sample,depth,hints)
       hints=null
+      // Missing depth is known before the detector yields. A click while the
+      // next image is being analysed must not use the previous evidence.
+      if(!snapshot && map.interrupt())changed()
       try{return run(models.detect(canvas),snapshot,sample.time,generation)}
       catch{busy=false;unavailable('model')}
     },

@@ -67,6 +67,14 @@ export const labels=Object.freeze([
 const life=[2000,300000,Infinity]
 const MAX_PINS=24
 
+// A frozen marker may outlive its observation in a queued click. Only the
+// current semantic snapshot can grant eligibility, never a cached object.
+const eligibleLandmarks=new WeakSet()
+export function setLandmarkEligibility(marker,eligible){
+  if(eligible)eligibleLandmarks.add(marker)
+  else eligibleLandmarks.delete(marker)
+}
+
 // A sparse trace of measured surface intersections. Never interpolate between
 // hits. Evict old cells, keep no pictures and do not expose a persistence API.
 export class MotionMap{
@@ -165,7 +173,7 @@ export class MotionMap{
   // The caller verifies the live candidate identity and asks the user first.
   confirmLandmark(p,now){
     if(!this.#pose || !Number.isFinite(now) || now<this.#time || now-this.#time>200 ||
-       !p?.automatic || p.layer!==2 || !p.candidate || !p.repeated || !finite(p.xyz,3) ||
+       !eligibleLandmarks.has(p) || !p?.automatic || p.layer!==2 || !p.candidate || !p.repeated || !finite(p.xyz,3) ||
        !Number.isFinite(p.seen) || p.seen>this.#time || now-p.seen>1200 ||
        !measure(p.xyz,this.#pose).screen)return 'stale'
     return this.#add({name:p.name,layer:2},p.xyz)

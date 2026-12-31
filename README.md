@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.10.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.11.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -24,11 +24,11 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 **Kamera izni vermeden denemek için** Kamera ve fotoğraf bölümünde **Türkçe tabelalı örneği aç** düğmesine basın. **Deneysel sokak modelini de kullan** kutusunu işaretleyin ve **Modeli yükle ve analiz et** ile devam edin. Görüntüde soldaki iki mavi koniyi ve arkadaki iki tabelayı arayın. Sağdaki turuncu dikme koni sayılmıyor. Bu yapay sahne eğitimden ayrıldı. Uygulama yalnızca pikselleri yükler ve tahminleri cihazda hesaplar.
 
-**0.10 ile üç seçenek var.** Canlı tanıma, AR ve fotoğraflarda daha fazla nesne yakalayan **v0.7 Ayrıntılı** seçilidir. Tek geçiş için **Mobil 0.10** (256 piksel) veya **AtlasSense Mobil 0.9** (384 piksel) seçin. Üç seçenek de yalnızca **Deneysel sokak modelini de kullan** kutusu işaretlendiğinde otomatik tanımaya eklenir. Kullanıcı **Kamerayı başlat** veya **3B AR ile tanı** düğmesine basmadan önce seçimini değiştirebilir. Kamera kapatılıp görüntü fotoğraf bölümüne aktarıldığında tercih korunur. Unity paketi 0.5.0 sürümündedir.
+**0.11 ile dört seçenek var.** Sokak modeli başlangıçta kapalıdır. Açıldığında **v0.7 Ayrıntılı** seçilidir. Tek tarama için **Mobil 0.9** (384 piksel) veya **Mobil 0.10** (256 piksel) seçin. **Mobil 0.11 · Koni yakın taraması** aynı 0.9 modelini kullanır, yeni ağırlık indirmez. Yakın tarama daha uzun sürer ve daha fazla yanlış koni işareti üretebilir. Canlı kamerayı durdurup fotoğraf incelemesine geçerseniz model seçiminiz korunur. Unity paketi 0.5.0 sürümündedir.
 
-**Telefonda hız ölçümü** için **Canlı tanıma → Kamerasız hız testi** altında bir model seçip **Mobil modeli bu cihazda ölç** düğmesine basın. İkinci modeli de ölçtüğünüzde süreleri birlikte görebilirsiniz. Kamera açılmaz. Aynı örnek görüntü bir ısınmanın ardından 10 kez işlenir. Ortanca ve en uzun süre gösterilir. Bu ölçümde temel tanıma, derinlik veya AR çalışmaz. İlk yükleme için internet gerekir.
+**Telefonda hız ölçümü** için **Canlı tanıma → Kamerasız hız testi** altında bir model seçip **Mobil modeli bu cihazda ölç** düğmesine basın. En az iki seçenek denediğinizde sürelerini birlikte görebilirsiniz. Mobil 0.11 testte iki bölgeyi de büyütür. Kamera açılmaz. Aynı örnek görüntü bir ısınmanın ardından 10 kez işlenir. Ortanca ve en uzun süre gösterilir. Bu ölçümde temel tanıma, derinlik veya AR çalışmaz. İlk yükleme için internet gerekir.
 
-Mobil modeller kareyi bir kez işler. Her model için ONNX verisi yaklaşık 0,70 MB, Base64 içeren modül 0,93 MB, WebAssembly çalışma dosyaları toplam yaklaşık 12 MB tutar. Ayrıntılı, yaklaşık 25 MB ek model ve gerekirse kendi çalışma dosyalarını indirir. Bunlar sıkıştırma ve tarayıcı önbelleği öncesi değerlerdir. Seçilen sokak modeli açılamazsa yalnızca temel tanıma devam eder. Uygulama diğer sokak modelini kendiliğinden indirmez.
+İki ayrı mobil modelin her biri için ONNX verisi yaklaşık 0,70 MB, Base64 içeren modül 0,93 MB, WebAssembly çalışma dosyaları toplam yaklaşık 12 MB tutar. Ayrıntılı, yaklaşık 25 MB ek model ve gerekirse kendi çalışma dosyalarını indirir. Bunlar sıkıştırma ve tarayıcı önbelleği öncesi değerlerdir. Seçilen sokak modeli açılamazsa yalnızca temel tanıma devam eder. Uygulama diğer sokak modelini kendiliğinden indirmez.
 
 | Model etiketi | Katman | Sınır |
 | --- | --- | --- |
@@ -37,36 +37,34 @@ Mobil modeller kareyi bir kez işler. Her model için ONNX verisi yaklaşık 0,7
 | Mağaza cephesi | Sabit adayı | Vitrin, reklam ve tabela karışabilir. Marka veya işletme adı okunmaz |
 | Bina girişi | Sabit adayı | Kapının açık, ulaşılabilir veya geçişe uygun olduğu belirlenemez |
 
-### Mobil 0.10 sonuçları
+### Mobil 0.11 ile küçük konileri arama
 
-Python ile çalışan ONNX testinde iki modeli aynı 242 gerçek fotoğraftaki 758 etiketle karşılaştırdık. Bu testte Mobil 0.9 daha fazla nesne buldu ve daha az yanlış işaret üretti. Sokak tanıma isteğe bağlıdır. Varsayılan model Ayrıntılı 0.7 olarak kaldı. Kamera ve AR işlem süreleri bu ölçüme dahil değildir.
+**Kamera ve fotoğraf** altında fotoğrafı seçin, **Deneysel sokak modelini de kullan** seçeneğini işaretleyin. **Mobil 0.11 · Koni yakın taraması** ile analiz başlatın. **Yakın tarama bölgeleri** işlenen alanları gösterir. Gerçek bir nesnenin her zaman bulunacağı anlamına gelmez.
 
-| Ölçü | Mobil 0.9 | Mobil 0.10 |
+| Chromium, 242 fotoğraf ve 758 etiket | Mobil 0.9 | Mobil 0.11 |
 | --- | ---: | ---: |
-| Doğru tespit | 117 | 96 |
-| Yanlış işaret | 99 | 121 |
-| Kaçırılan nesne | 641 | 662 |
-| Küçük koni, 213 etiket | 18 | 17 |
-| Çöp kutusu, 88 etiket | 9 | 9 |
-| Kesinlik | %54,2 | %44,2 |
-| Yakalama | %15,4 | %12,7 |
-| Masaüstü Chromium · ayrı oturumlarda ortanca süre | 204,2 ms | 279,75 ms |
-| Masaüstü Chromium · aynı karede peş peşe ortanca süre | 167,3 ms | 94,4 ms |
+| Doğru tespit | 112 | 116 |
+| Yanlış işaret | 103 | 91 |
+| Kaçırılan nesne | 646 | 642 |
+| Bulunan küçük koni, toplam 213 | 17 | 32 |
+| Yanlış koni işareti | 13 | 26 |
+| Bulunan çöp kutusu, toplam 88 | 8 | 6 |
+| Bulunan mağaza bölgesi, toplam 318 | 50 | 41 |
+| Bulunan giriş, toplam 127 | 34 | 34 |
+| Sokak modeli ortanca süresi | 72,3 ms | 224,7 ms |
 
-**Türkiye, önceki 11 kare** · İncelenen 38 mağaza bölgesi ve 7 giriş arasında Mobil 0.9 toplam 1 doğru ve 5 yanlış işaret üretti. Mobil 0.10 ise 7 mağaza bölgesini ve 2 girişi buldu, 16 yanlış işaret üretti.
+Masaüstü Chromium’da iki ek taramanın da tamamlandığı koşulu ölçtük. Normal kamerada süreye göre iki, bir veya sıfır ek tarama yapılır. AR’de ek tarama yapılmaz. Bu süreye kamera, temel tanıma, konum ve derinlik işlemleri girmez. Aynı kareler Python ile doğrudan işlenince doğru tespit 117’den 115’e, yanlış işaret 99’dan 81’e değişti. Küçük koni sayısı 18’den 34’e yükseldi. [Model kartı](ml/README.md) iki ölçümü ve [önceki sürümü](ml/v0.10.md) ayrı verir.
 
-**Türkiye, bağımsız 8 kare** · İncelenen 60 mağaza bölgesi ve 8 giriş arasında Mobil 0.9 toplam 0 doğru ve 3 yanlış işaret üretti. Mobil 0.10 ise 1 mağaza bölgesini ve 1 girişi buldu, 6 yanlış işaret üretti.
+**Türkiye fotoğrafları** · Tarayıcıda 11 fotoğraftaki 45 etiketten yalnız biri bulundu. Ayrı 8 fotoğraftaki 68 etiketin tümü kaçtı. Mağaza ve giriş tanıma bu görüntülerde güvenilir değil.
 
-**Tarayıcıda doğrulama** · Aynı 242 fotoğrafı Chromium’da önce 640 piksele kadar küçülterek işledik. Mobil 0.9 ile 112 doğru ve 103 yanlış, Mobil 0.10 ile 98 doğru ve 119 yanlış işaret çıktı. Bağımsız 8 Türkiye fotoğrafında Mobil 0.10 yine 68 etiketten 2’sini buldu. Görüntü boyutlandırma adımları farklı olduğu için Python ve tarayıcı ölçümlerini ayrı raporluyoruz.
-
-Türkiye sonuçları küçük örneklerle sınırlı. Masaüstü süreleri paylaşımlı bulut makinesindeki aynı 10 görüntünün üçer tekrarını kapsıyor. Modeller aynı karede peş peşe çalıştığında Mobil 0.10, 30 çiftin 28 tanesinde daha hızlıydı. Ayrı oturumlarda ortanca süreler ters yönde değişti. Telefonda hız ve saha doğruluğu ölçülmedi. [Model kartı](ml/README.md) sınıf bazında yanlış işaretleri, veri ayrımını ve eğitim koşullarını içerir.
+**İkinci kareyi bekleme** · Normal kamerada küçük, düşük skorlu koni ve çöp kutusu işaretleri için isteğe bağlıdır. 132 fotoğraftan oluşturulan 660 yapay hareket karesinde 0.11 ile yanlış işaretler 140’tan 135’e düşerken doğru işaretler de 211’den 205’e düştü. Üç koni tamamen kaçtığı için bu seçenek başlangıçta kapalıdır.
 
 ### Kendi fotoğrafında karşılaştır
 
 1. **Kamera ve fotoğraf** bölümünden kendi dosyanı seç ve **Fotoğrafı etiketle** bölümünü aç. Elle etiketleme için model gerekmez.
 2. Fotoğrafta nesnenin karşılıklı iki köşesine dokun veya yüzdeleri yaz. Türünü seçip kutuyu kaydet. Modeli önceden çalıştırdıysan önerileri onaylayabilir, düzeltebilir veya silebilirsin.
 3. Yalnızca tamamını kontrol ettiğin türleri işaretle. Boş bıraktığın türler değerlendirme dışı kalır. İşaretlediğin türün kutusu yoksa o türün fotoğrafta bulunmadığını belirtmiş olursun.
-4. **İki mobil modeli karşılaştır** ile aynı fotoğrafta iki modelin doğru, yanlış ve kaçan nesne sayılarını gör. Bu adımda ilk kullanımda çalışma dosyaları gerekir. Sonuçlar haritaya eklenmez.
+4. Mobil 0.9 ile karşılaştırmak için Mobil 0.10 veya 0.11 seç. **İki mobil modeli karşılaştır** ile aynı fotoğrafta iki modelin doğru, yanlış ve kaçan nesne sayılarını gör. Bu adımda ilk kullanımda çalışma dosyaları gerekir. Sonuçlar haritaya eklenmez.
 5. İstersen **Etiketleri indir (JSON)** ile yalnız etiketleri kaydet. Uygulama fotoğrafı yüklemez ve eğitim başlatmaz. Görüntüyü değiştirince düzenlemeler silinir.
 
 ### Yakın tarama · v0.7 Ayrıntılı
@@ -94,11 +92,11 @@ Ayrıntılı modelde 31 gerçek fotoğraftan üretilen kaydırma ve yakınlaşt�
 
 ## Canlı tanıma
 
-**Canlı tanıma** sekmesi önce çevrim dışı bir sokak örneği gösterir. Telefon konumunu kaydırın ve katmanları tek tek kapatın. Bu sahne önceden tanımlanmış kutularla ve yapay derinlikle çalışır. Gerçek kamera iki ayrı düğmeyle açılır. Telefonda HTTPS veya cihaz üzerinde localhost kullanın.
+**Canlı tanıma** sekmesi önce çevrim dışı bir sokak örneği gösterir. Telefon konumunu kaydırın ve katmanları tek tek kapatın. Bu sahne önceden tanımlanmış kutularla ve yapay derinlikle çalışır. Kamera iznini reddettiğinizde veya bağlantı kesildiğinde nesne listesi temizlenir. Örnek mesafeleri ancak **Örneği aç** ile yeniden gösterilir. Gerçek kamera iki ayrı düğmeyle açılır. Telefonda HTTPS veya cihaz üzerinde localhost kullanın.
 
 - **Kamerayı başlat** arka kamerayı tercih eder. Model nesneleri cihazda tanır. Çerçeveler son işlenen karenin üzerine çizilir, canlı önizleme ayrıca gösterilir. Göreli derinlik modeli yüklenince aynı karedeki nesneler üç boyutlu bir kadrana yerleşir. Ölçek her karede değişebilir. Metre ölçülmez, ayrı kareler birleştirilmez. Derinlik yoksa yalnızca görüntü konumu ve etiketler gösterilir.
 - **3B AR ile tanı** aynı WebXR karesinin görüntüsünü, derinlik örneklerini ve kamera konumunu kullanır. Aşağıdaki AR özelliklerine ek olarak [ham kamera erişimi](https://immersive-web.github.io/raw-camera-access/) ve görüntüyle uyumlu [CPU derinliği](https://immersive-web.github.io/depth-sensing/) gerekir. Görüntü alınamıyorsa elle işaretlemeyi kullanın. Yalnızca görüntü varsa modelin buldukları metinle özetlenir. Uygulama bunlara 3B konum atamaz.
-- **Doğrula ve durağa ekle** seçeneği kadrajdaki sabit adayının en fazla 1,5 saniye aralıklı iki ölçümü 20 cm içinde uyuştuğunda görünür. İşaret aynı kesintisiz AR oturumunda sabit kalır. Hafıza sarayına yalnızca onaylanmış durak adı ve kayıt bilgisi aktarılır. Oturumu kapatıp açınca aynı fiziksel noktayı bulma desteği yoktur.
+- **Doğrula ve durağa ekle** seçeneği kadrajdaki sabit adayının en fazla 1,5 saniye aralıklı iki ölçümü 20 cm içinde uyuştuğunda görünür. Konum bilgisi eskidiğinde veya son analizde görüntü, tespit ya da derinlik eksikse onay kaldırılır. **Son görülen konum** geçmiş bir gözlemdir. Yeniden onay için iki yeni uyumlu ölçüm gerekir. Hafıza sarayına yalnızca onaylanmış durak adı ve kayıt bilgisi aktarılır. Oturumu kapatıp açınca aynı fiziksel noktayı bulma desteği yoktur.
 
 | Otomatik katman | Örnek | AR haritasında son ölçümden sonra en fazla |
 | --- | --- | --- |
@@ -117,6 +115,12 @@ Canlı model **EfficientDet-Lite0** için ilk yüklemede kod ve ağırlıklar ya
 ## Telefon hareket ederken konum takibi
 
 **Canlı 3B → Hareketi oynat** ile kamerasız başlayın. Telefon yana ve öne hareket eder, döner, sonra ilk konumuna geri gelir. Çarşı girişini seçip haritadaki XYZ konumuyla telefona göre yönünü karşılaştırın. Giriş başlangıçta 5 m öndedir. Telefon 1 m ileri gittiğinde mesafe 4 m olur. 180° dönünce giriş kadrajdan çıkar ve radarın arkasında kalır. Bu senaryo yapay ölçüm kullanır.
+
+### Hareket ve kesintiler
+
+Sabit adaylarında ve koni, çöp kutusu, bariyer gibi nesnelerde son 1,5 saniyeden en fazla beş uyumlu konum arasından diğerlerine toplam uzaklığı düşük bir ölçüm seçilir. Yerleşmiş işaretin 20 cm üzerindeki ani kayması ikinci gözlemle kontrol edilir. Gerçekten taşınan bir nesne veya aynı yöndeki ikinci bir nesne bu yüzden daha geç görünebilir. İnsanlar bu konum filtresinden geçmez. Dönen derinlik görüntüsünde örnekleme adımı sensör eksenleriyle birlikte ayarlanır.
+
+[100 karelik yapay deneyde](tests/xr-stability.json) kamera hareket ederken 12 ölçüme ek hata verildi. Girişin 3B konum hatası (RMSE) 24,70 cm’den 3,26 cm’ye, konininki 24,93 cm’den 3,26 cm’ye indi. Her iki dizide de yeni sürüm 88 konumu güncelledi, 12 karede geçmiş konumu tuttu. Bu deney geliştirmede kullanıldı. Gerçek bir telefonun hassasiyetini göstermez.
 
 ### Telefonla deneyin
 
@@ -187,6 +191,10 @@ Canlı tanıma sırasında uygulama mikrofon istemez. Algılama için gereken ka
 Güncel görüntü ve derinlik verisi kare değiştirilene veya kapatılana kadar bellekte tutulur. Karşılaştırma için seçtiğiniz ilk karenin küçük gri kopyası (uzun kenarı en fazla 192 piksel) ve anlık olmayan nesne işaretleri bellekte kalır. Görüntüde kişiler bulunabilir. Referansı silmek, görüntüyü kaldırmak, örnek sokağa dönmek veya sayfadan ayrılmak bu geçici kaydı temizler. Uygulama pikselleri bir analiz servisine yüklemez. İndirilen üçüncü taraf kod ve modeller için jsDelivr, storage.googleapis.com, Hugging Face ve dosya dağıtım sunucularıyla bağlantı kurulur. Model dosyaları tarayıcı önbelleğinde kalabilir.
 
 Durakları saklamak varsayılan olarak kapalıdır. Seçerseniz aynı tarayıcıdaki yerel depoya durak adı, ipucu, tanımlayıcı, katman ve kaynak türü yazılır. Görsel, kişi kaydı ve XYZ yazılmaz. Saklama kutusunun işaretini kaldırarak tarayıcı kaydını silin. Ortak cihazlarda hassas adres ve kişisel bilgi girmeyin.
+
+**Birden fazla sekmede kayıt** · Geçici bir sekmede yapılan düzenleme kalıcı kayda dokunmaz. Açık kayıtlar tarayıcının Web Locks desteğiyle sırayla güncellenir. Eşzamanlı eklemeler, önceki sıra ve ipuçları değişmemişse birleştirilir. Sıra, içerik, silme veya kapasite çakışmasında cihazdaki liste korunur. Yerel düzenleme sekme kapanana kadar kalır. **Kayıtlı listeyi aç** bu sekmedeki listeyi cihazdakiyle değiştirir. Eski kayıtlara uyumluluk korunur. Tüm sekmelerde güncel sürümü kullanın. Eski sürümler kilidi kullanmaz.
+
+Tarayıcı yazmaya izin vermezse uygulama hata bildirir ve yeniden deneme sunar. Web Locks yoksa cihazdaki kayıt değiştirilmez. Dosya adresinden çalışırken kalıcı depoya erişim tarayıcıya bağlıdır. Kalıcılık deneyi için aynı HTTPS veya localhost adresini kullanın.
 
 ## Geliştirme ve test
 

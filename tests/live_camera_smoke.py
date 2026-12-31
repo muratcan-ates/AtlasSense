@@ -65,7 +65,14 @@ def check(page):
 
     page.click("#autoStart")
     expect(page.locator("#autoStatus")).to_contain_text("Kamera açılamadı")
-    expect(page.locator("#scanSource")).to_have_text("Örnek sahne")
+    expect(page.locator("#scanSource")).to_have_text("Kamera kapalı")
+    expect(page.locator("#scanList li")).to_have_count(0)
+    expect(page.locator("#scanList")).to_have_attribute("aria-label", "Kamera kapalı. Canlı ölçüm yok.")
+    expect(page.locator("#autoStart")).to_be_focused()
+    expect(page.locator("#scanExample")).to_be_hidden()
+    page.click("#openExample")
+    expect(page.locator("#scanList")).to_have_attribute("aria-label", "Örnek sahnedeki nesneler")
+    expect(page.locator("#scanList li")).to_have_count(3)
     page.evaluate("cam.deny = false")
     page.click("#autoStart")
     expect(page.locator("#scanTiming")).to_have_text(re.compile(r"Test .* Kare (?:[2-9]|\d{2,})$"))
@@ -107,7 +114,11 @@ def check(page):
     assert page.evaluate("document.querySelector('#image').getContext('2d').getImageData(0,0,1,1).data[1]>70")
     page.click("#auto")
     expect(page.locator("#scanFreeze")).to_be_hidden()
-    expect(page.locator("#scanSource")).to_have_text("Örnek sahne")
+    expect(page.locator("#scanSource")).to_have_text("Kamera kapalı")
+    expect(page.locator("#scanList li")).to_have_count(0)
+    expect(page.locator("#scanList")).to_have_attribute("aria-label", "Kamera kapalı. Canlı ölçüm yok.")
+    expect(page.locator("#autoStart")).to_be_focused()
+    expect(page.locator("#scanExample")).to_be_hidden()
     assert page.evaluate("cam.closed === 1 && cam.tracks[0].readyState === 'ended' && !document.querySelector('#liveFeed').srcObject")
 
     # A late result from the second stream must not repopulate a hidden panel.

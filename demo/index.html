@@ -46,10 +46,10 @@
         </div>
         <p id="motionHint">Telefonun konumunu değiştir. İşaretler kadrajdan çıksa da haritadaki yerleri korunur. Başlangıçta X sağa, Y yukarı, eksi Z ileri uzanır.</p>
         <div class="motionSliders">
-          <label>Yatay konum <output id="xValue"></output><input id="mx" type="range" min="-1.5" max="1.5" step=".05" value="0"></label>
-          <label>İleri ve geri <output id="fValue"></output><input id="mf" type="range" min="-1" max="1.5" step=".05" value="0"></label>
-          <label>Telefon yönü <output id="yawValue"></output><input id="myaw" type="range" min="-180" max="180" step="1" value="0"></label>
-          <label>Dikey eğim <output id="pitchValue"></output><input id="mpitch" type="range" min="-30" max="30" step="1" value="0"></label>
+          <label for="mx">Yatay konum <span class="reading" aria-hidden="true" id="xValue"></span><input id="mx" type="range" min="-1.5" max="1.5" step=".05" value="0"></label>
+          <label for="mf">İleri ve geri <span class="reading" aria-hidden="true" id="fValue"></span><input id="mf" type="range" min="-1" max="1.5" step=".05" value="0"></label>
+          <label for="myaw">Telefon yönü <span class="reading" aria-hidden="true" id="yawValue"></span><input id="myaw" type="range" min="-180" max="180" step="1" value="0"></label>
+          <label for="mpitch">Dikey eğim <span class="reading" aria-hidden="true" id="pitchValue"></span><input id="mpitch" type="range" min="-30" max="30" step="1" value="0"></label>
         </div>
       </div>
       <div>
@@ -87,9 +87,10 @@
       <select id="streetPhotoMode" aria-describedby="streetPhotoHelp" autocomplete="off" disabled>
         <option value="compact">Mobil 0.10 · 256 px</option>
         <option value="mobile">AtlasSense Mobil 0.9 · 384 px</option>
+        <option value="cones">Mobil 0.11 · Koni yakın taraması</option>
         <option value="detail" selected>v0.7 Ayrıntılı</option>
       </select>
-      <p id="streetPhotoHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. İki mobil model de tek tarama yapar. Mobil 0.10, daha küçük görüntü kullanır. Ana testte Mobil 0.9 daha çok nesne buldu ve daha az yanlış işaret üretti. Ayrıntılı, tam kareye ek olarak dört sabit bölgeyi tarar ve küçük koniler için en fazla dört bölgeyi daha büyütür. Bu işlem süreyi ve yanlış işaret sayısını artırabilir. Her Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez.</p>
+      <p id="streetPhotoHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Mobil 0.9 ve 0.10 tek tarama yapar. Mobil 0.11 küçük koniler için görüntünün iki bölümünü büyütür. Daha fazla koni bulabilir, koni olmayan nesneleri de işaretleyebilir. Çöp kutusu ve mağaza eşiği daha yüksektir. Ayrıntılı, tam kareye ek olarak dört sabit bölgeyi tarar ve küçük koniler için en fazla dört bölgeyi daha büyütür. Bu işlem süreyi ve yanlış işaret sayısını artırabilir. Her Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez.</p>
     </div>
     <p class="streetStatus" id="streetPhotoStatus" role="status"></p>
     <details id="focusAreas" hidden>
@@ -108,8 +109,8 @@
     <form id="annotation" hidden>
       <label>Nesne<select id="kind"><option value="door">Kapı</option><option value="stairs">Merdiven</option><option value="corner">Bina köşesi</option><option value="entrance">Giriş</option><option value="storefront">Mağaza cephesi</option><option value="traffic cone">Koni</option><option value="barrier">Bariyer</option><option value="trash can">Çöp kutusu</option><option value="person">Yaya</option></select></label>
       <p>Görüntüye dokun veya konumu aşağıdan seç. Derinlik olmadan işaret yalnızca fotoğrafta ve listede görünür.</p>
-      <label>Soldan konum <output id="horizontal">50%</output><input type="range" min="2" max="98" value="50" id="u"></label>
-      <label>Üstten konum <output id="vertical">50%</output><input type="range" min="2" max="98" value="50" id="v"></label>
+      <label for="u">Soldan konum <span class="reading" aria-hidden="true" id="horizontal">50%</span><input type="range" min="2" max="98" value="50" id="u"></label>
+      <label for="v">Üstten konum <span class="reading" aria-hidden="true" id="vertical">50%</span><input type="range" min="2" max="98" value="50" id="v"></label>
       <button>İşaret ekle</button> <button type="button" id="undoMark" disabled>Son işareti geri al</button>
     </form>
     <div class="revisit">
@@ -172,8 +173,8 @@
         <button id="reset">Başa dön</button>
       </div>
       <div id="simulation">
-        <label>Telefon yönü <output id="angle">0°</output><input id="yaw" type="range" min="-180" max="180" value="0" step="5"></label>
-        <label>Koninin öndeki konumu <output id="distance">2,0 m</output><input id="depth" type="range" min=".5" max="5" value="2" step=".1"></label>
+        <label for="yaw">Telefon yönü <span class="reading" aria-hidden="true" id="angle">0°</span><input id="yaw" type="range" min="-180" max="180" value="0" step="5"></label>
+        <label for="depth">Koninin öndeki konumu <span class="reading" aria-hidden="true" id="distance">2,0 m</span><input id="depth" type="range" min=".5" max="5" value="2" step=".1"></label>
       </div>
       <p id="change" role="status">İlk gözlem · İşaretler ve liste aynı numaraları kullanır.</p>
       <div id="sampleReport">
@@ -211,6 +212,7 @@
         <button id="autoStart" class="primary">Kamerayı başlat</button>
         <button id="autoStop" hidden>Kamerayı kapat</button>
         <button id="scanFreeze" hidden disabled aria-describedby="scanFreezeHelp">Kamerayı durdur ve kareyi incele</button>
+        <button id="openExample" hidden>Örneği aç</button>
         <button id="autoXR">3B AR ile tanı</button>
       </div>
     </div>
@@ -222,21 +224,26 @@
       <select id="streetLiveMode" aria-describedby="streetLiveHelp" autocomplete="off" disabled>
         <option value="compact">Mobil 0.10 · 256 px</option>
         <option value="mobile">AtlasSense Mobil 0.9 · 384 px</option>
+        <option value="cones">Mobil 0.11 · Koni yakın taraması</option>
         <option value="detail" selected>v0.7 Ayrıntılı</option>
       </select>
-      <p id="streetLiveHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. İki mobil model de tek tarama yapar. Mobil 0.10, daha küçük görüntü kullanır. Ana testte Mobil 0.9 daha çok nesne buldu ve daha az yanlış işaret üretti. Ayrıntılı, normal kamerada süre yeterliyse koniler için bir bölgeyi büyütür. Mağaza işareti için normal kamerada iki tutarlı görüntü, AR’de iki tutarlı 3B ölçüm gerekir. Küçük konileri kaçırabilir, tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. Her Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir.</p>
+      <p id="streetLiveHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Mobil 0.9 ve 0.10 tek tarama yapar. Mobil 0.11 küçük koniler için görüntünün iki bölümünü büyütür. Daha fazla koni bulabilir, koni olmayan nesneleri de işaretleyebilir. Çöp kutusu ve mağaza eşiği daha yüksektir. Normal kamerada süre yetmezse Mobil 0.11 ek taramaları atlar. AR’de yalnız tam kareyi işler. Ayrıntılı, normal kamerada süre yeterliyse koniler için bir bölgeyi büyütür. Mağaza işareti için normal kamerada iki tutarlı görüntü, AR’de iki tutarlı 3B ölçüm gerekir. Küçük konileri kaçırabilir, tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. Her Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir.</p>
+      <label class="check"><input type="checkbox" id="confirmObstacles" disabled autocomplete="off" aria-describedby="obstacleHelp">Küçük koni ve çöp kutusu adaylarında ikinci kareyi bekle</label>
+      <p id="obstacleHelp">Yalnızca normal kamera ve düşük skorlu küçük kutular için geçerli. Tek karede görünen bir nesne gözden kaçabilir. Bu ayar başlangıçta kapalıdır.</p>
       <div class="deviceChoice">
       <label for="timeMode">Kamerasız hız testi</label>
       <select id="timeMode" autocomplete="off">
         <option value="compact">Mobil 0.10 · 256 px</option>
         <option value="mobile">AtlasSense Mobil 0.9 · 384 px</option>
+        <option value="cones">Mobil 0.11 · Koni yakın taraması</option>
       </select>
       <button id="timeMobile" aria-describedby="timeHelp">Mobil modeli bu cihazda ölç</button>
-      <p id="timeHelp">Kamera açılmaz. Bir ısınmanın ardından aynı yapay sahnede 10 deneme yapılır. Karşılaştırmak için diğer modeli seçip yeniden ölç. Son tahminleri sahnenin etiketleriyle karşılaştırabilirsin. İndirme, temel model ve derinlik süreleri ölçülmez.</p>
+      <p id="timeHelp">Kamera açılmaz. Bir ısınmanın ardından aynı yapay sahnede 10 deneme yapılır. Mobil 0.11 iki bölgeyi de tarar. Karşılaştırmak için başka bir modeli seçip yeniden ölç. Son tahminleri sahnenin etiketleriyle karşılaştırabilirsin. İndirme, temel model ve derinlik süreleri ölçülmez.</p>
       <p class="streetStatus" id="timeStatus" role="status"></p>
       <div id="timeHistory" hidden>
         <p id="compactTime"></p>
         <p id="mobileTime"></p>
+        <p id="conesTime"></p>
       </div>
       </div>
       <details id="sampleResults" hidden>
@@ -256,7 +263,7 @@
           <p id="scanTiming"></p>
         </div>
         <div id="scanExample">
-          <label>Telefonu yana kaydır <output id="scanOffset">0 m</output>
+          <label for="scanPosition">Telefonu yana kaydır <span class="reading" aria-hidden="true" id="scanOffset">0 m</span>
             <input id="scanPosition" type="range" min="-65" max="65" step="5" value="0">
           </label>
           <p>Görüntüdeki kutuların ve radardaki yönlerin nasıl değiştiğini izle. Bu sahnede nesnelerin yeri önceden tanımlı.</p>
@@ -275,26 +282,25 @@
         </div>
         <canvas id="scanRadar" role="img" aria-label="Yön ve yükseklik grafiği. Ölçümler nesne listesinde."></canvas>
         <p class="legend" id="scanScale"></p>
-        <ol id="scanList" tabindex="-1" aria-label="Tanınan nesneler"></ol>
+        <ol id="scanList" tabindex="-1" aria-label="Örnek sahnedeki nesneler"></ol>
       </div>
     </div>
     <details id="streetResults">
       <summary>Deneysel sokak modeli neleri kaçırıyor?</summary>
-      <p>Aynı 242 gerçek fotoğraftaki 758 etikete göre Mobil 0.10’da 96 doğru ve 121 yanlış işaret var. Mobil 0.9’da 117 doğru ve 99 yanlış işaret var.</p>
+      <p>Mobil 0.11, tarayıcıda 242 gerçek fotoğraftaki 758 etiketten 116’sını buldu. 91 yanlış işaret üretti. İki ek tarama da çalıştırıldı. Mobil 0.9 aynı görüntülerde 112 doğru, 103 yanlış işaret üretti.</p>
       <table>
-        <caption>Mobil 0.10 · Tek geçiş</caption>
+        <caption>Mobil 0.11 · Tarayıcıda iki ek tarama</caption>
         <thead><tr><th scope="col">Nesne</th><th scope="col">Doğru</th><th scope="col">Yanlış</th><th scope="col">Kaçan</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Trafik konisi</th><td>21</td><td>19</td><td>204</td></tr>
-          <tr><th scope="row">Çöp kutusu</th><td>9</td><td>12</td><td>79</td></tr>
-          <tr><th scope="row">Mağaza bölgesi</th><td>38</td><td>63</td><td>280</td></tr>
-          <tr><th scope="row">Bina girişi</th><td>28</td><td>27</td><td>99</td></tr>
-          <tr><th scope="row">Toplam</th><td>96</td><td>121</td><td>662</td></tr>
+          <tr><th scope="row">Trafik konisi</th><td>35</td><td>26</td><td>190</td></tr>
+          <tr><th scope="row">Çöp kutusu</th><td>6</td><td>1</td><td>82</td></tr>
+          <tr><th scope="row">Mağaza bölgesi</th><td>41</td><td>48</td><td>277</td></tr>
+          <tr><th scope="row">Bina girişi</th><td>34</td><td>16</td><td>93</td></tr>
+          <tr><th scope="row">Toplam</th><td>116</td><td>91</td><td>642</td></tr>
         </tbody>
       </table>
-      <p>Türkiye’den önceki 11 fotoğraf · İncelenen 38 mağaza bölgesi ve 7 giriş arasında Mobil 0.9 toplam 1 doğru ve 5 yanlış işaret üretti. Mobil 0.10 ise 7 mağaza bölgesini ve 2 girişi buldu, 16 yanlış işaret üretti.</p>
-      <p>Türkiye’den 8 yeni fotoğraf · İncelenen 60 mağaza bölgesi ve 8 giriş arasında Mobil 0.9 toplam 0 doğru ve 3 yanlış işaret üretti. Mobil 0.10 ise 1 mağaza bölgesini ve 1 girişi buldu, 6 yanlış işaret üretti.</p>
-      <p>Mobil 0.10 ile 213 küçük koniden 17 tanesi bulundu. Mobil 0.9 ile bu sayı 18 oldu. Ayrıntılı model tek geçişte toplam 133 doğru ve 179 yanlış işaret üretti. Bu ölçümler kayıtlı fotoğraflarda yalnız sokak modelini kapsıyor. Canlı sonuçlar farklı olabilir.</p>
+      <p>213 küçük koninin 32’si Mobil 0.11 ile, 17’si Mobil 0.9 ile bulundu. Yanlış koni işaretleri ise 13’ten 26’ya çıktı. Gösterilmeyen bir nesne hâlâ önünde olabilir.</p>
+      <p>Türkiye’den ayrı tutulan 8 fotoğraftaki 60 mağaza bölgesi ve 8 girişin tamamı Mobil 0.11 ile kaçtı. Bu testler yalnızca sokak modelini kapsıyor. Kamera hızı, derinlik ve konum doğruluğu farklı olabilir.</p>
       <p>Ayrıntılı model için incelenmiş 63 gerçek fotoğrafta 225 koni var. Her satırda farklı bir tarama biçiminin sonuçlarını görüyorsun. 213 küçük koni tüm konilere dâhil.</p>
       <table>
         <caption>Ayrıntılı model · Koni tespiti</caption>
@@ -313,7 +319,7 @@
     <details id="scanHelp">
       <summary>Otomatik haritalama nasıl çalışır?</summary>
       <p><strong>Normal kamerada</strong> aynı karedeki nesnelerin göreli yerleri karşılaştırılır. Mağaza için arka arkaya işlenen iki karede kutuların örtüşmesi gerekir. Telefon hızla dönerse bir işaret kaybolabilir. Derinlik tahmini yoksa nesneler yalnız görüntüde ve listede kalır.</p>
-      <p><strong>3B AR ile tanı</strong> seçeneği, destekli bir cihazda kamera pozu ve derinliğiyle aynı anda ölçülen nesneleri yerel haritaya yerleştirir. Eksik veya gecikmiş ölçümler konuma dönüştürülmez. İşaretler önceki gözlemlerden kalabilir. Takip koparsa harita temizlenir.</p>
+      <p><strong>3B AR ile tanı</strong> seçeneği, destekli bir cihazda kamera pozu ve derinliğiyle aynı anda ölçülen nesneleri yerel haritaya yerleştirir. Eksik veya gecikmiş ölçümler konuma dönüştürülmez. Ölçüm kesildiğinde önceki işaret “Son görülen konum” olarak kalabilir. Onay için iki yeni ölçüm gerekir. Takip koparsa harita temizlenir.</p>
       <p>Yaya ve hayvanlar anlık, taşınabilir nesneler değişken, trafik ışığı gibi yapılar sabit adayıdır. Bir sabit adayını iki tutarlı ölçümden sonra AR listesinde doğrulayabilirsin. Yalnızca onayladığın durağın adı hafıza sarayına eklenir. Deneysel model vitrini veya tabelayı mağaza cephesi olarak algılayabilir. Bir girişin ya da mağazanın yerini doğrulamadan önce çevreni kontrol et.</p>
     </details>
   </section>
@@ -328,8 +334,12 @@
     <div id="recall" hidden>
       <p id="question" aria-live="polite"></p><button id="answer">Yanıtı göster</button> <button id="close">Bitir</button>
     </div>
-    <label class="check"><input type="checkbox" id="persist">Bu cihazda durakları ve ipuçlarını sakla</label>
-    <p id="privacy">Kayıt kapalı. Sayfa kapanınca duraklar silinir.</p>
+    <label class="check"><input type="checkbox" id="persist" autocomplete="off" aria-describedby="privacy">Bu cihazda durakları ve ipuçlarını sakla</label>
+    <p id="privacy" role="status">Kayıt kapalı. Sayfa kapanınca duraklar silinir.</p>
+    <div class="row">
+      <button id="palaceRetry" hidden>Kaydetmeyi yeniden dene</button>
+      <button id="palaceReload" hidden>Kayıtlı listeyi aç</button>
+    </div>
     <p id="feedback" role="status"></p>
   </section>
 </main>
@@ -357,7 +367,7 @@
     <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.10.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.11.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

@@ -245,6 +245,10 @@ function editor(root,labels,source){
   out.setAttribute('aria-describedby',note.id)
   root.append(info,scene,add,status,form,table,group,note,out,
     el('p','Yalnızca seçtiğin türler ve onayladığın kutular dosyaya girer.'))
+  const profile=el('select',null,'reviewProfile')
+  profile.autocomplete='off'
+  profile.add(new Option('Mobil 0.10 · Tek tarama','compact'))
+  profile.add(new Option('Mobil 0.11 · Koni yakın taraması','cones'))
   const compare=button('İki mobil modeli karşılaştır','reviewCompare')
   const comparison=el('div',null,'reviewComparison')
   const result=el('p',null,'reviewComparisonStatus')
@@ -252,21 +256,23 @@ function editor(root,labels,source){
   compare.setAttribute('aria-describedby',help.id)
   result.setAttribute('role','status')
   const section=el('section')
-  section.append(el('h3','Kendi etiketlerinle dene'),help,compare,result,comparison)
+  section.append(el('h3','Kendi etiketlerinle dene'),help,
+    wrap(profile,'Mobil 0.9 ile karşılaştırılacak model'),compare,result,comparison)
   root.append(section)
   const comparisonRun=photoComparison({
     notify(message,busy){result.textContent=message;compare.disabled=busy},
-    report(scores){comparisonTable(comparison,scores)}
+    report(scores,mode){comparisonTable(comparison,scores,mode)}
   })
   function resetComparison(){
     comparisonRun.cancel()
     comparison.replaceChildren()
     result.textContent=''
   }
+  profile.onchange=()=>{resetComparison();compare.disabled=out.disabled}
   compare.onclick=()=>{
     if(!editing&&!compare.disabled){
       comparison.replaceChildren()
-      comparisonRun.run(source(),labels.document())
+      comparisonRun.run(source(),labels.document(),profile.value)
     }
   }
   let editing=false,index=null,start=null,deferred=null

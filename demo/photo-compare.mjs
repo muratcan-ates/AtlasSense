@@ -3,6 +3,7 @@ import {compareReviewed} from './sample-check.mjs'
 
 async function open(mode){
   const api=await import('./mobile-detector.mjs')
+  if(mode==='cones')return api.loadConeDetector()
   return mode==='compact'?api.loadCompactDetector():api.loadMobileDetector()
 }
 
@@ -15,7 +16,8 @@ export function photoComparison({load=open,notify,report}){
     pending=null
     previous?.model?.cancel?.()
   }
-  async function run(canvas,labels){
+  async function run(canvas,labels,profile='compact'){
+    if(!['compact','cones'].includes(profile))return
     if(pending||!canvas||!labels?.reviewed?.length)return
     // A cancelled detector can still be loading or releasing its WASM session.
     // Wait for its cleanup even when a different photo owns the next editor.
@@ -26,11 +28,12 @@ export function photoComparison({load=open,notify,report}){
       if(slot.ready)await slot.ready
       if(pending!==task)return
       const results=[]
-      for(const mode of ['compact','mobile']){
+      for(const mode of [profile,'mobile']){
         task.model=await load(mode)
         try{
           if(pending!==task)return
-          const found=await task.model.detect(canvas)
+          const found=await task.model.detect(canvas,{photo:true})
+          if(mode==='cones'&&task.model.lastFocus?.scanned!==2)throw Error('Yakın tarama tamamlanmadı.')
           if(pending!==task)return
           results.push(compareReviewed(found,labels))
         }finally{
@@ -39,7 +42,7 @@ export function photoComparison({load=open,notify,report}){
         }
         if(pending!==task)return
       }
-      report(results)
+      report(results,profile)
       notify('Karşılaştırma tamamlandı. Sonuçlar yalnızca bu fotoğraf için geçerli.',false)
     }catch{
       if(pending===task)notify('Karşılaştırma tamamlanamadı. Etiketler değişmedi. İnternet bağlantısını ve tarayıcı desteğini kontrol et.',false)
@@ -51,7 +54,7 @@ export function photoComparison({load=open,notify,report}){
   return {run,cancel}
 }
 
-export function comparisonTable(root,results){
+export function comparisonTable(root,results,profile='compact'){
   const node=(tag,text)=>{
     const el=root.ownerDocument.createElement(tag)
     if(text!==undefined)el.textContent=String(text)
@@ -68,7 +71,7 @@ export function comparisonTable(root,results){
   for(const title of ['Tür ve model','Doğru','Yanlış','Kaçan'])titles.append(th('col',title))
   head.append(titles)
   for(const [index,row] of results[0].rows.entries()){
-    for(const [id,name] of ['Mobil 0.10','Mobil 0.9'].entries()){
+    for(const [id,name] of [profile==='cones'?'Mobil 0.11':'Mobil 0.10','Mobil 0.9'].entries()){
       const tr=node('tr'),score=results[id].rows[index]
       tr.append(th('row',row.name+' · '+name),node('td',score.tp),node('td',score.fp),node('td',score.fn))
       body.append(tr)

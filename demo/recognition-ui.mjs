@@ -18,7 +18,7 @@ export function recognitionUI(startXR,inspectFrame){
     mode:()=>by('timeMode').value,
     measured(mode,name,ms){
       text(mode+'Time',name+' · '+ms+' ms')
-      hide('timeHistory',!(by('compactTime').textContent && by('mobileTime').textContent))
+      hide('timeHistory',['compactTime','mobileTime','conesTime'].filter(id=>by(id).textContent).length<2)
     },
     reset(){
       hide('sampleResults',true)
@@ -37,7 +37,7 @@ export function recognitionUI(startXR,inspectFrame){
   }
   const display=by('scanImage'),original=document.createElement('canvas')
   const visible=new Set([0,1,2])
-  let active=false,current,frame
+  let active=false,current,frame,exampleMode=true
   function paint(){
     if(!active||!frame)return
     drawScan(display,original,by('scanRadar'),by('scanList'),frame,visible)
@@ -46,6 +46,12 @@ export function recognitionUI(startXR,inspectFrame){
       frame.objects.some(p=>p.xyz)?'Göreli derinlik · Ölçeksiz':'Konum için derinlik bekleniyor')
   }
   function demo(){
+    exampleMode=true
+    hide('scanExample',false)
+    hide('scanRadar',false)
+    hide('openExample',true)
+    text('autoStart','Kamerayı başlat')
+    by('scanList').setAttribute('aria-label','Örnek sahnedeki nesneler')
     const offset=Number(by('scanPosition').value)
     frame=example(original,offset/100)
     const label=offset===0?'0 cm':Math.abs(offset)+' cm '+(offset>0?'sağ':'sol')
@@ -68,7 +74,7 @@ export function recognitionUI(startXR,inspectFrame){
     paint()
   }
   by('streetLive').onchange=()=>{
-    by('streetLiveMode').disabled=!by('streetLive').checked
+    by('streetLiveMode').disabled=by('confirmObstacles').disabled=!by('streetLive').checked
   }
   function controls(state){
     hide('autoStart',state)
@@ -76,15 +82,17 @@ export function recognitionUI(startXR,inspectFrame){
     hide('autoStop',!state)
     hide('scanFreeze',!state)
     by('scanFreeze').disabled=true
-    hide('scanExample',state)
+    hide('scanExample',state||!exampleMode)
+    hide('scanRadar',!state&&!exampleMode)
+    hide('openExample',state||exampleMode)
     hide('scanStream',!state)
     hide('autoConsent',state)
     hide('streetLiveOption',state)
     by('streetLive').disabled=state
-    by('streetLiveMode').disabled=state||!by('streetLive').checked
+    by('streetLiveMode').disabled=by('confirmObstacles').disabled=state||!by('streetLive').checked
     text('streetLiveStatus','')
   }
-  function stop(message='Kamera kapatıldı. Geçici sonuçlar temizlendi.'){
+  function stop(message='Kamera kapatıldı. Geçici sonuçlar temizlendi.',retryFocus=true){
     cancelTiming()
     const session=current
     current=null
@@ -105,10 +113,21 @@ export function recognitionUI(startXR,inspectFrame){
     by('scanRadar').width=1
     controls(false)
     text('autoStatus',message)
-    if(active)demo()
+    if(active && !exampleMode){
+      text('scanSource','Kamera kapalı')
+      text('scanScale','Canlı ölçüm yok.')
+      text('scanTiming','Canlı ölçüm yok.')
+      text('scanCount','Ölçüm yok')
+      by('scanList').setAttribute('aria-label','Kamera kapalı. Canlı ölçüm yok.')
+      by('scanImage').width=880
+      by('scanImage').height=120
+      by('scanRadar').width=by('scanRadar').height=1
+      text('autoStart','Kamerayı yeniden dene')
+      if(retryFocus&&!document.hidden)by('autoStart').focus({preventScroll:true})
+    }
   }
   function failure(session,message){
-    if(current===session)stop(message)
+    if(current===session)stop(message+' Canlı ölçüm yok.')
   }
   function publish(session,items,started){
     if(current!==session)return
@@ -135,7 +154,10 @@ export function recognitionUI(startXR,inspectFrame){
     const zoom=scanned?' · Koni için yakın tarama':reason==='budget'?' · Yalnız tam kare':''
     text('scanTiming',session.models.name+zoom+' · '+Math.round(age)+' ms · Kare '+(++session.count))
     const depth=objects.filter(p=>p.xyz).length
-    const waiting=accepted.pending?accepted.pending+' mağaza adayı ikinci kareyi bekliyor.':''
+    const waiting=[
+      accepted.pending?accepted.pending+' mağaza adayı ikinci kareyi bekliyor.':'',
+      accepted.pendingObstacles?accepted.pendingObstacles+' küçük koni veya çöp kutusu adayı ikinci kareyi bekliyor.':''
+    ].filter(Boolean).join(' ')
     const summary=objects.length?objects.length+' nesne algılandı. '+
       (depth?depth+' göreli konum.':'Derinlik yok. Yalnızca görüntü konumu gösteriliyor.'):
       waiting?'':'Bu karede yeterli skora sahip nesne bulunamadı. Görüş alanında engel olabilir.'
@@ -165,9 +187,11 @@ export function recognitionUI(startXR,inspectFrame){
   async function begin(){
     if(current||!active)return
     cancelTiming()
-    if(!navigator.mediaDevices?.getUserMedia){text('autoStatus',noCamera);return}
+    exampleMode=false
+    if(!navigator.mediaDevices?.getUserMedia){stop(noCamera+' Canlı ölçüm yok.');return}
+    by('scanList').setAttribute('aria-label','Kameranın tanıdığı nesneler')
     const session={canvas:document.createElement('canvas'),count:0,street:by('streetLive').checked,
-      streetMode:by('streetLiveMode').value,temporal:new StreetTemporal()}
+      streetMode:by('streetLiveMode').value,temporal:new StreetTemporal({confirmObstacles:by('streetLive').checked&&by('confirmObstacles').checked})}
     current=session
     controls(true)
     blank()
@@ -230,9 +254,15 @@ export function recognitionUI(startXR,inspectFrame){
     }finally{wipe(still)}
   }
   by('autoStart').onclick=begin
+  by('openExample').onclick=()=>{
+    if(!active||current)return
+    demo()
+    text('autoStatus','Örnek sahne gösteriliyor. Kamera kapalı.')
+    by('scanPosition').focus({preventScroll:true})
+  }
   by('autoStop').onclick=()=>{stop();by('autoStart').focus({preventScroll:true})}
-  by('autoXR').onclick=()=>{if(active&&!current){cancelTiming();startXR()}}
-  by('scanPosition').oninput=()=>{if(active&&!current)demo()}
+  by('autoXR').onclick=()=>{if(active&&!current){exampleMode=false;stop('AR açılıyor. Canlı kamera ölçümü yok.',false);startXR()}}
+  by('scanPosition').oninput=()=>{if(active&&exampleMode&&!current)demo()}
   for(const button of by('scanFilters').children)button.onclick=()=>{
     const layer=Number(button.dataset.layer)
     if(visible.has(layer))visible.delete(layer)
@@ -246,6 +276,7 @@ export function recognitionUI(startXR,inspectFrame){
     if(value===active)return
     active=value
     if(!active){stop();return}
+    if(!exampleMode){stop('Kamera kapalı. Canlı ölçüm yok.');return}
     text('autoStatus','Örnek ölçümler gösteriliyor. Kamera kapalı, model çalışmıyor.')
     demo()
   }}

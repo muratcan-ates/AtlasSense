@@ -39,6 +39,37 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.11 · Küçük koniler, son ölçüm ve sekmeler
+
+1. **Canlı tanıma** ekranında kamera iznini reddedin. Örnek nesneler ve mesafeler kaybolmalı. Odak **Kamerayı yeniden dene** düğmesine gelmeli. Örnekler yalnızca **Örneği aç** ile dönmeli. Liste adı örnekleri açıkça belirtmeli.
+2. **Mobil 0.11** ile normal kamera görüntüsünü durdurun. Fotoğraf ekranında aynı seçenek korunmalı. İki yakın tarama bölgesi bulunmalı. Mobil 0.9 ile karşılaştırdığınızda seçimi veya etiketi değiştirince tablo silinmeli. Kamerasız hız testi bir ısınma ve on denemede toplam 22 ek tarama yapmalı.
+3. Sabit adayın iki ölçümünden sonra görüntüyü, tespiti ve derinliği ayrı ayrı kesin. Son görülen yer listede kalabilir. Düğme kaybolmalı, önceki düğme ve eski aday nesnesiyle yeni kayıt oluşturulamamalı. Odak kaybolan düğmedeyse AR çıkışına taşınmalı.
+4. Aynı kökende iki sekme açın. Geçici sekmeden ekleme cihaz kaydını etkilememeli. Saklama açık iki sekmede bağımsız eklemeler birleşmeli. Eski listeyle silme girişiminde iki liste korunmalı. Depolama hatasında kayıt durumu ve yeniden deneme görünmeli.
+
+```sh
+python tests/palace_tabs_smoke.py
+python tests/sliders_smoke.py
+python tests/live_camera_smoke.py
+python tests/street_camera_smoke.py
+python tests/recognition_xr_smoke.py
+python tests/mobile_device_smoke.py --ort "$ORT"
+python tests/cone_browser.py --objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl \
+  --turkiye ml/data/turkiye/data.jsonl --cones ml/data/cones/data.jsonl \
+  --external ml/data/turkiye/external.jsonl --ort "$ORT" --output ml/work/cone-browser.json
+```
+
+`$ORT` dizinindeki ONNX Runtime dosyaları aşağıdaki Mobil 0.9 bölümünde listelenir. `palace_tabs_smoke.py` ve `mobile_device_smoke.py` tek dosyalık sürümü de `--html dist/AtlasSense.html` ile sınar. İlki iki sayfada aynı deneme kökenini, ikincisi yerel dosya adresini kullanır. Bu testler tarayıcı ve donanım desteğinin her telefonda bulunduğunu göstermez.
+
+[3B hareket deneyi](xr-stability.json) için önceki sürümü ayrı bir geçici dizine çıkarın. Aşağıdaki karşılaştırma eski kodu da çalıştırır. Yalnızca güvendiğiniz kaynak dizinini kullanın.
+
+```sh
+base=$(mktemp -d)
+git archive 6716d5a demo | tar -x -C "$base"
+node tests/xr_stability.mjs "$base/demo"
+```
+
+Her koşulda 250 ms aralıklı 100 yapay poz kullanılır. Nesne sabit, kamera hareketlidir. Hata eklenen dizide 12 kareye poz, derinlik veya arka plan sapması uygulanır. Geçmiş konumlar da hata hesabına dahildir. Yinelenen işaret varsa en son ölçüm kullanılır ve yinelenen kare sayısı ayrıca raporlanır. Sabit girişin ilk ölçümünü donduran eski sürümde, hata eklenmeyen dizide kareler arası hareket sıfırdı. Yeni sürümde ölçümler düzeltildikçe bu değer 0,58 cm oldu. Gerçek kullanıcı, sensör ve sokak deneyi bulunmuyor.
+
 ### 0.9 küçük nesnelerde derinlik
 
 `recognition_xr_smoke.py` görüntü genişliğinin %4’ünü kaplayan bir giriş kutusunu üç kez gönderir. İlkinde yalnızca görüntüde görünür. Sonraki karede yeterli derinlikle konum alır. Üçüncü karede ikinci geçerli ölçüm gelince onay düğmesi açılır. Model tahminleri ve sensörler bu testte simüle edilir. `demo/live-pipeline.test.mjs` değişen poz, kayıp görüntü, yetersiz derinlik ve örnek sayısı sınırını da denetler.

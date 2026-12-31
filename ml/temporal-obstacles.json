@@ -1,0 +1,527 @@
+{
+  "scope": "LVIS test stills, synthetic motion. No video, depth, base model, camera or AR.",
+  "modes": "Mobile 0.9, compact 0.10, cones 0.11. Both extra crops in cone-reviewed scenes, no speed budget.",
+  "input": "Bilinear resize to at most 640 px on the long edge, then ONNX size.",
+  "gate": "Opt-in setting. Score < 0.72 selected on separate LVIS validation sequences before testing.",
+  "comparison": "Same ONNX detections before and after the deployed JS gate. Only reviewed classes.",
+  "metric": "Per-frame one-to-one IoU >= 0.5. First = frame 1, later = frames 2–5 together.",
+  "tracks": "Seen = unique original annotations matched at least once. Lost, gained and delayed compare these IDs.",
+  "visibility": "Crop boxes if at least 55% of the original annotation is visible. Repeat frame 1 for stationary.",
+  "stills": 132,
+  "test_sha256": "59949ded8d662fb22ca36fec2f5a17fc9a306b7446ec8ca371c4f91e90bb2d8b",
+  "interval_ms": 500,
+  "pan_zoom_crops_xywh": [
+    [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    [
+      0.01,
+      0.005,
+      0.98,
+      0.98
+    ],
+    [
+      0.02,
+      0.01,
+      0.965,
+      0.965
+    ],
+    [
+      0.03,
+      0.015,
+      0.95,
+      0.95
+    ],
+    [
+      0.04,
+      0.02,
+      0.94,
+      0.94
+    ]
+  ],
+  "mobile": {
+    "model": {
+      "side": 384,
+      "onnx_sha256": "d03ff29032cb4985b383604fe56704cf6cee05eb997ddfba9b22e55ece042a57",
+      "onnx_bytes": 698681,
+      "thresholds": [
+        0.7,
+        0.68,
+        0.62,
+        0.66
+      ]
+    },
+    "stationary": {
+      "traffic cone": {
+        "stills": 63,
+        "unique_targets": 225,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 4,
+        "raw": {
+          "first": {
+            "tp": 22,
+            "fp": 8,
+            "fn": 203
+          },
+          "later": {
+            "tp": 88,
+            "fp": 32,
+            "fn": 812
+          },
+          "seen": 22,
+          "scenes_with_fp": 7
+        },
+        "filtered": {
+          "first": {
+            "tp": 18,
+            "fp": 8,
+            "fn": 207
+          },
+          "later": {
+            "tp": 88,
+            "fp": 32,
+            "fn": 812
+          },
+          "seen": 22,
+          "scenes_with_fp": 7
+        }
+      },
+      "trash can": {
+        "stills": 71,
+        "unique_targets": 88,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 1,
+        "raw": {
+          "first": {
+            "tp": 9,
+            "fp": 6,
+            "fn": 79
+          },
+          "later": {
+            "tp": 36,
+            "fp": 24,
+            "fn": 316
+          },
+          "seen": 9,
+          "scenes_with_fp": 5
+        },
+        "filtered": {
+          "first": {
+            "tp": 8,
+            "fp": 6,
+            "fn": 80
+          },
+          "later": {
+            "tp": 36,
+            "fp": 24,
+            "fn": 316
+          },
+          "seen": 9,
+          "scenes_with_fp": 5
+        }
+      }
+    },
+    "pan_zoom": {
+      "traffic cone": {
+        "stills": 63,
+        "unique_targets": 225,
+        "lost": 5,
+        "gained": 0,
+        "first_hit_delayed": 2,
+        "raw": {
+          "first": {
+            "tp": 22,
+            "fp": 8,
+            "fn": 203
+          },
+          "later": {
+            "tp": 90,
+            "fp": 65,
+            "fn": 775
+          },
+          "seen": 43,
+          "scenes_with_fp": 22
+        },
+        "filtered": {
+          "first": {
+            "tp": 18,
+            "fp": 8,
+            "fn": 207
+          },
+          "later": {
+            "tp": 87,
+            "fp": 60,
+            "fn": 778
+          },
+          "seen": 38,
+          "scenes_with_fp": 20
+        }
+      },
+      "trash can": {
+        "stills": 71,
+        "unique_targets": 88,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 1,
+        "raw": {
+          "first": {
+            "tp": 9,
+            "fp": 6,
+            "fn": 79
+          },
+          "later": {
+            "tp": 29,
+            "fp": 37,
+            "fn": 316
+          },
+          "seen": 12,
+          "scenes_with_fp": 21
+        },
+        "filtered": {
+          "first": {
+            "tp": 8,
+            "fp": 6,
+            "fn": 80
+          },
+          "later": {
+            "tp": 29,
+            "fp": 37,
+            "fn": 316
+          },
+          "seen": 12,
+          "scenes_with_fp": 21
+        }
+      }
+    }
+  },
+  "cones": {
+    "model": {
+      "side": 384,
+      "onnx_sha256": "d03ff29032cb4985b383604fe56704cf6cee05eb997ddfba9b22e55ece042a57",
+      "onnx_bytes": 698681,
+      "thresholds": [
+        0.7,
+        0.68,
+        0.62,
+        0.66
+      ],
+      "cuts": [
+        0.7,
+        0.72,
+        0.64,
+        0.66
+      ],
+      "crop_threshold": 0.74,
+      "window_y_size": [
+        0.3,
+        0.5
+      ]
+    },
+    "stationary": {
+      "traffic cone": {
+        "stills": 63,
+        "unique_targets": 225,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 4,
+        "raw": {
+          "first": {
+            "tp": 38,
+            "fp": 20,
+            "fn": 187
+          },
+          "later": {
+            "tp": 152,
+            "fp": 80,
+            "fn": 748
+          },
+          "seen": 38,
+          "scenes_with_fp": 15
+        },
+        "filtered": {
+          "first": {
+            "tp": 34,
+            "fp": 20,
+            "fn": 191
+          },
+          "later": {
+            "tp": 152,
+            "fp": 80,
+            "fn": 748
+          },
+          "seen": 38,
+          "scenes_with_fp": 15
+        }
+      },
+      "trash can": {
+        "stills": 71,
+        "unique_targets": 88,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 0,
+        "raw": {
+          "first": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 84
+          },
+          "later": {
+            "tp": 16,
+            "fp": 4,
+            "fn": 336
+          },
+          "seen": 4,
+          "scenes_with_fp": 1
+        },
+        "filtered": {
+          "first": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 84
+          },
+          "later": {
+            "tp": 16,
+            "fp": 4,
+            "fn": 336
+          },
+          "seen": 4,
+          "scenes_with_fp": 1
+        }
+      }
+    },
+    "pan_zoom": {
+      "traffic cone": {
+        "stills": 63,
+        "unique_targets": 225,
+        "lost": 3,
+        "gained": 0,
+        "first_hit_delayed": 3,
+        "raw": {
+          "first": {
+            "tp": 38,
+            "fp": 20,
+            "fn": 187
+          },
+          "later": {
+            "tp": 151,
+            "fp": 106,
+            "fn": 714
+          },
+          "seen": 71,
+          "scenes_with_fp": 33
+        },
+        "filtered": {
+          "first": {
+            "tp": 34,
+            "fp": 20,
+            "fn": 191
+          },
+          "later": {
+            "tp": 149,
+            "fp": 101,
+            "fn": 716
+          },
+          "seen": 68,
+          "scenes_with_fp": 31
+        }
+      },
+      "trash can": {
+        "stills": 71,
+        "unique_targets": 88,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 0,
+        "raw": {
+          "first": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 84
+          },
+          "later": {
+            "tp": 18,
+            "fp": 13,
+            "fn": 327
+          },
+          "seen": 7,
+          "scenes_with_fp": 9
+        },
+        "filtered": {
+          "first": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 84
+          },
+          "later": {
+            "tp": 18,
+            "fp": 13,
+            "fn": 327
+          },
+          "seen": 7,
+          "scenes_with_fp": 9
+        }
+      }
+    }
+  },
+  "compact": {
+    "model": {
+      "side": 256,
+      "onnx_sha256": "9aa89c5c1c5c7c77e30dbb4f5ed89ef84346f837bcd63c70447ff8f2c2dd4288",
+      "onnx_bytes": 698681,
+      "thresholds": [
+        0.68,
+        0.72,
+        0.64,
+        0.68
+      ]
+    },
+    "stationary": {
+      "traffic cone": {
+        "stills": 63,
+        "unique_targets": 225,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 3,
+        "raw": {
+          "first": {
+            "tp": 21,
+            "fp": 19,
+            "fn": 204
+          },
+          "later": {
+            "tp": 84,
+            "fp": 76,
+            "fn": 816
+          },
+          "seen": 21,
+          "scenes_with_fp": 12
+        },
+        "filtered": {
+          "first": {
+            "tp": 18,
+            "fp": 12,
+            "fn": 207
+          },
+          "later": {
+            "tp": 84,
+            "fp": 76,
+            "fn": 816
+          },
+          "seen": 21,
+          "scenes_with_fp": 12
+        }
+      },
+      "trash can": {
+        "stills": 71,
+        "unique_targets": 88,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 0,
+        "raw": {
+          "first": {
+            "tp": 9,
+            "fp": 12,
+            "fn": 79
+          },
+          "later": {
+            "tp": 36,
+            "fp": 48,
+            "fn": 316
+          },
+          "seen": 9,
+          "scenes_with_fp": 11
+        },
+        "filtered": {
+          "first": {
+            "tp": 9,
+            "fp": 12,
+            "fn": 79
+          },
+          "later": {
+            "tp": 36,
+            "fp": 48,
+            "fn": 316
+          },
+          "seen": 9,
+          "scenes_with_fp": 11
+        }
+      }
+    },
+    "pan_zoom": {
+      "traffic cone": {
+        "stills": 63,
+        "unique_targets": 225,
+        "lost": 2,
+        "gained": 0,
+        "first_hit_delayed": 4,
+        "raw": {
+          "first": {
+            "tp": 21,
+            "fp": 19,
+            "fn": 204
+          },
+          "later": {
+            "tp": 89,
+            "fp": 88,
+            "fn": 776
+          },
+          "seen": 38,
+          "scenes_with_fp": 29
+        },
+        "filtered": {
+          "first": {
+            "tp": 18,
+            "fp": 12,
+            "fn": 207
+          },
+          "later": {
+            "tp": 84,
+            "fp": 76,
+            "fn": 781
+          },
+          "seen": 36,
+          "scenes_with_fp": 25
+        }
+      },
+      "trash can": {
+        "stills": 71,
+        "unique_targets": 88,
+        "lost": 0,
+        "gained": 0,
+        "first_hit_delayed": 0,
+        "raw": {
+          "first": {
+            "tp": 9,
+            "fp": 12,
+            "fn": 79
+          },
+          "later": {
+            "tp": 28,
+            "fp": 50,
+            "fn": 317
+          },
+          "seen": 13,
+          "scenes_with_fp": 25
+        },
+        "filtered": {
+          "first": {
+            "tp": 9,
+            "fp": 12,
+            "fn": 79
+          },
+          "later": {
+            "tp": 28,
+            "fp": 50,
+            "fn": 317
+          },
+          "seen": 13,
+          "scenes_with_fp": 25
+        }
+      }
+    }
+  }
+}

@@ -125,6 +125,7 @@ export function captureUI(onPoints, onFrameChange){
     by('detect').textContent=engine?'Analiz et':'Modeli yükle ve analiz et'
     by('u').value=by('v').value=50
     by('horizontal').textContent=by('vertical').textContent='50%'
+    for(const id of ['u','v'])by(id).setAttribute('aria-valuetext','yüzde 50')
     controls();status('');changed(!keepReference);onPoints([])
   }
   function take(source,w,h){
@@ -249,6 +250,7 @@ export function captureUI(onPoints, onFrameChange){
   function position(){
     by('horizontal').textContent=by('u').value+'%'
     by('vertical').textContent=by('v').value+'%'
+    for(const id of ['u','v'])by(id).setAttribute('aria-valuetext','yüzde '+by(id).value)
     overlay()
   }
   by('u').oninput=by('v').oninput=position

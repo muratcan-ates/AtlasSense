@@ -286,3 +286,114 @@ test('detail reads respect native axes and never retry a bad coarse measurement'
     return 2
   }),null)
 })
+
+test('rotated depth uses the narrow native axis before testing 3 × 3 support',()=>{
+  const turned=[0,1,0,0, -1,0,0,0, 0,0,1,0, 1,0,0,1]
+  const mirrored=[0,-1,0,0, 1,0,0,0, 0,0,1,0, 0,1,0,1]
+  const invalid=[.5,0,0,0, 0,1,0,0, 0,0,1,0, .25,0,0,1]
+  for(const matrix of [turned,mirrored]){
+    const reads=new Set()
+    let calls=0
+    const sensor={width:64,height:36,normDepthBufferFromNormView:{matrix},getDepthInMeters(u,v){
+      const col=Math.floor(64*(matrix[4]*v+matrix[12]))
+      const row=Math.floor(36*(matrix[1]*u+matrix[13]))
+      reads.add(row*64+col)
+      calls++
+      return 2
+    }}
+    const token=snap(0,testCamera(),sensor)
+    assert.equal(calls,36*48)
+    assert.equal(reads.size,calls)
+    const map=new SemanticMap()
+    const small={...box('entrance'),box:[.465,.44,.07,.12]}
+    // At u=.5 the rightmost native centre is .54167, outside this box.
+    assert.deepEqual(map.ingest(token,[small],0),[])
+    const hint={time:0,centers:[[.5,.5]]}
+    const next=snapshotDepth({...testCamera(),time:250},sensor,hint)
+    assert.deepEqual(map.ingest(next,[small],250),[])
+    const bad=snap(500,testCamera(),{...sensor,normDepthBufferFromNormView:{matrix:invalid}})
+    assert.equal(bad,null)
+    for(const t of [750,1000]){
+      const [marker]=map.ingest(snap(t,testCamera(),sensor),[box('entrance')],t)
+      assert.equal(marker.repeated,t===1000)
+    }
+    assert.deepEqual(map.ingest(snap(1250,testCamera(),sensor),[small],1250),[])
+    assert.equal(map.visible(1250)[0].repeated,false)
+  }
+})
+
+test('a few agreeing raw positions release an initially biased anchor without inventing a point',()=>{
+  for(const label of ['entrance','traffic cone','trash can','barrier','storefront']){
+    const map=new SemanticMap()
+    const observations=[.135,.12,0,-.01,.01,0]
+    const pins=[]
+    for(const [i,x] of observations.entries()){
+      const time=i*250
+      const [marker]=map.ingest(snap(time,testCamera({x})),[box(label)],time)
+      if(marker)pins.push(marker)
+    }
+    assert.equal(new Set(pins.map(p=>p.number)).size,1)
+    assert.ok(Math.abs(pins.at(-1).xyz[0])<.02,label)
+    for(const p of pins)assert.ok(observations.includes(p.xyz[0]))
+    assert.equal(pins.at(-1).repeated,pins.at(-1).layer===2)
+  }
+})
+
+test('one jump cannot refresh or duplicate a settled object, two matching readings can move it',()=>{
+  for(const label of ['entrance','traffic cone','trash can']){
+    const map=new SemanticMap()
+    const at=(t,z=2,x=0)=>map.ingest(snap(t,testCamera({x}),depth(()=>z)),[box(label)],t)
+    at(0)
+    const [stable]=at(250)
+    assert.deepEqual(at(500,2.34),[])
+    assert.equal(map.pendingRelocations,1)
+    const [old]=map.visible(500)
+    assert.equal(old.current,false)
+    assert.equal(old.repeated,false)
+    assert.equal(old.seen,250)
+    assert.equal(old.xyz,stable.xyz)
+    const [recovered]=at(750)
+    assert.equal(recovered.repeated,false)
+    assert.equal(recovered.current,true)
+    assert.equal(recovered.number,stable.number)
+    assert.deepEqual(recovered.xyz,stable.xyz)
+    assert.equal(map.pendingRelocations,0)
+    at(1000)
+    // Outside the ordinary association radius, but still on the same ray.
+    assert.deepEqual(at(1250,3.05),[])
+    assert.equal(map.visible(1250).length,1)
+    at(1500)
+    at(1750)
+    assert.deepEqual(at(2000,2,.33),[])
+    const [relocated]=at(2250,2,.35)
+    assert.equal(relocated.number,stable.number)
+    assert.notEqual(relocated.xyz,stable.xyz)
+    assert.equal(map.visible(2250).length,1)
+    same(relocated.xyz,[.35,0,-2])
+    assert.equal(relocated.repeated,label==='entrance')
+  }
+})
+
+test('no evidence bridges a gap or cross-class match, nearby simultaneous objects stay independent',()=>{
+  for(const pause of ['empty','invalid','camera','timeout','class']){
+    const map=new SemanticMap()
+    const frame=(t,z=2,label='entrance')=>map.ingest(snap(t,testCamera(),depth(()=>z)),[box(label)],t)
+    frame(0)
+    frame(250)
+    frame(500,2.3)
+    if(pause==='empty')map.ingest(snap(750),[],750)
+    if(pause==='invalid')map.ingest(null,[],750)
+    if(pause==='camera')map.interrupt()
+    if(pause==='class')frame(750,2.3,'bench')
+    const t=pause==='timeout'?2100:1000
+    assert.deepEqual(frame(t,2.31),[],pause)
+    assert.equal(map.pendingRelocations,1)
+    assert.equal(frame(t+250,2.31)[0].repeated,true)
+  }
+  const map=new SemanticMap()
+  for(const time of [0,250])map.ingest(snap(time),[box('entrance')],time)
+  const points=map.ingest(snap(500),[box('entrance'),box('entrance',.85)],500)
+  assert.equal(points.length,2)
+  assert.equal(points[0].repeated,true)
+  assert.equal(points[1].repeated,false)
+})

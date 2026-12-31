@@ -19,10 +19,10 @@ function unpack(encoded){
   return model
 }
 
-async function openModel(getRuntime){
+async function openModel(getRuntime,require384){
   // The v0.8 module has no size field. Each session owns its own shape.
   const {ort,mobileWeights,mobileCuts,mobileSide:side=256,decodeMobile}=await getRuntime()
-  if(![256,320,384].includes(side))throw Error('Geçersiz mobil model boyutu.')
+  if(![256,320,384].includes(side)||(require384&&side!==384))throw Error('Geçersiz mobil model boyutu.')
   const grid=side/8
   ort.env.logLevel='error'
   ort.env.wasm.numThreads=1
@@ -62,12 +62,13 @@ function packRGB(rgba,rgb){
   }
 }
 
-// The exported graph normalizes interleaved RGB itself. Resize the whole
-// frame once, even for a still photo. An XR frame expires on the first yield.
-function snapshot(ctx,source,side,rgb){
+// The exported graph normalizes interleaved RGB itself. An XR frame expires
+// on the first yield. Only stable canvases are eligible for extra crops.
+function snapshot(ctx,source,side,rgb,[x,y,size]=[0,0,1]){
   let rgba
   try{
-    ctx.drawImage(source,0,0,source.width,source.height,0,0,side,side)
+    const {width,height}=source
+    ctx.drawImage(source,x*width,y*height,size*width,size*height,0,0,side,side)
     rgba=ctx.getImageData(0,0,side,side).data
     if(rgba.length!==side*side*4)throw Error('Geçersiz kare.')
     packRGB(rgba,rgb)
@@ -85,12 +86,17 @@ export function loadCompactDetector(progress=()=>{},getRuntime=()=>runtime(true)
   return load('AtlasSense Mobil 0.10',progress,getRuntime)
 }
 
-async function load(name,progress,getRuntime){
+export async function loadConeDetector(progress=()=>{},getRuntime=()=>runtime(false)){
+  const {scanMobileCones}=await import('./mobile-cones.mjs')
+  return load('AtlasSense Mobil 0.11',progress,getRuntime,scanMobileCones)
+}
+
+async function load(name,progress,getRuntime,refine){
   const canvas=document.createElement('canvas')
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
   if(!ctx)throw Error('Görüntü işlenemedi.')
   progress(name+' yükleniyor…')
-  const {session,Tensor,side,grid,decode}=await openModel(getRuntime).catch(cause=>{
+  const {session,Tensor,side,grid,decode}=await openModel(getRuntime,!!refine).catch(cause=>{
     throw Error(name+' yüklenemedi.',{cause})
   })
 
@@ -100,12 +106,13 @@ async function load(name,progress,getRuntime){
   const elements=shape.reduce((a,b)=>a*b)
   const inputShape=[1,side,side,3]
   let closed=false,active=null,closing,spare=null
-  async function scan(source){
+  let lastFocus=null,first=0
+  async function scan(source,crop){
     let rgb,input,output
     try{
       rgb=spare??new Uint8Array(side*side*3)
       spare=null
-      snapshot(ctx,source,side,rgb)
+      snapshot(ctx,source,side,rgb,crop)
       input=new Tensor('uint8',rgb,inputShape)
       output=await session.run({rgb:input})
       if(closed)return []
@@ -132,18 +139,36 @@ async function load(name,progress,getRuntime){
     }
   }
 
+  async function focused(source,{photo=false,focus=false,started=performance.now()}={}){
+    const full=await scan(source)
+    if(closed)return []
+    const {items,info}=await refine({full,photo,focus,first,started,
+      clock:()=>performance.now(),closed:()=>closed,read:crop=>scan(source,crop)})
+    if(closed)return []
+    // If only one side was scanned, start with the other side next time.
+    if(!photo && info?.scanned===1)first=1-first
+    lastFocus=info
+    return items
+  }
+
   return {
     name,
-    async detect(source){
+    get lastFocus(){return refine?lastFocus:undefined},
+    async detect(source,options){
       if(closed||active||![source?.width,source?.height].every(v=>Number.isSafeInteger(v)&&v>0))
         throw Error('Mobil model hazır değil.')
-      active=scan(source)
-      try{return await active}finally{active=null}
+      lastFocus=null
+      active=refine?focused(source,options):scan(source)
+      try{
+        const items=await active
+        return closed?[]:items
+      }finally{active=null}
     },
-    cancel(){closed=true;spare=null},
+    cancel(){closed=true;spare=null;lastFocus=null},
     dispose(){
       closed=true
       spare=null
+      lastFocus=null
       canvas.width=canvas.height=1
       return closing??=Promise.allSettled([active]).then(()=>session.release())
     }

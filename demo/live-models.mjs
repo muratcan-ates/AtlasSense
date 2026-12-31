@@ -3,8 +3,9 @@ import {loadRelativeDepth,loadVision} from './vision.js'
 
 // Keep the optional code and its weights off the default camera path.
 async function loadStreet(progress,mode){
-  if(mode==='mobile'||mode==='compact'){
+  if(mode==='mobile'||mode==='compact'||mode==='cones'){
     const api=await import('./mobile-detector.mjs')
+    if(mode==='cones')return api.loadConeDetector(progress)
     return mode==='compact'?api.loadCompactDetector(progress):api.loadMobileDetector(progress)
   }
   if(mode!=='detail')throw Error('Geçersiz sokak modeli.')
@@ -60,7 +61,7 @@ export function localModels({relative=false,progress=()=>{},load=loadDetector,
   async function infer(canvas){
     // Both detectors snapshot the same XR canvas before the first yield. Even
     // if the primary fails, don't dispose its partner mid-prediction.
-    const options={photo:Boolean(photoEngine),focus:focus&&relative&&streetMode==='detail',started:performance.now()}
+    const options={photo:Boolean(photoEngine),focus:focus&&relative&&(streetMode==='detail'||streetMode==='cones'),started:performance.now()}
     const [base,extra]=await Promise.allSettled([
       predict(detector,canvas),extension?predict(extension,canvas,options):[]
     ])

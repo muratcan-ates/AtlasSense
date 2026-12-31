@@ -1,9 +1,12 @@
 import {supported} from './depth-grid.mjs'
+import {setLandmarkEligibility} from './motion.mjs'
 import {classify,fromDetection} from './space.mjs'
 
 const duration=[2000,8000,30000]
 const maxAge=1200, capacity=20, firstNumber=25
 const repeatWindow=1500, repeatRadius=.2
+const streetObjects=new Set(['traffic cone','trash can','barrier'])
+const stabilize=p=>p.layer===2||streetObjects.has(p.label)
 const vehicles=new Set(['car','truck','bus','train','bicycle','motorcycle'])
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
 const validTime=t=>Number.isFinite(t) && t>=0
@@ -32,10 +35,10 @@ export function depthHints(snapshot,points){
   return centers.length?{time:snapshot.time,centers}:null
 }
 
-// Only refine when each sample can address a distinct depth pixel. Accept
+// Sample only when each cell can address a distinct depth pixel. Accept
 // axis flips and quarter turns. Skip magnification, crops and unknown warps.
 // getDepthInMeters expects view UVs and performs the transform itself.
-function fineSize(info){
+function viewSize(info){
   let {width,height}=info
   const transform=info.normDepthBufferFromNormView
   if(transform!=null){
@@ -47,8 +50,7 @@ function fineSize(info){
       [width,height]=[height,width]
     }else if(!axis(t[0],t[4],t[12]) || !axis(t[5],t[1],t[13]))return null
   }
-  if(width<=48 && height<=48)return null
-  return [Math.min(width,128),Math.min(height,128)]
+  return [width,height]
 }
 
 function readGrid(info,p,width,height,x0=0,y0=0,cols=width,rows=height){
@@ -71,15 +73,18 @@ export function snapshotDepth(sample,depthInfo,hints=null){
   try{
     if(!supported(worldFromCamera,projection,depthInfo))return null
     const m=Array.from(worldFromCamera),p=Array.from(projection)
-    const width=Math.min(depthInfo.width,48),height=Math.min(depthInfo.height,48)
+    // Limit *both* sampling grids in view axes. Under a signed permutation,
+    // centres spaced at least one native pixel apart cannot count a pixel twice.
+    const size=viewSize(depthInfo)
+    if(!size)return null
+    const width=Math.min(size[0],48),height=Math.min(size[1],48)
     if(width<3 || height<3)return null
     const base=readGrid(depthInfo,p,width,height)
     if(base.count<7)return null
     const tiles=[]
     if(hints && time>hints.time && time-hints.time<=1000){
-      const size=fineSize(depthInfo)
-      if(size)for(const [u,v] of hints.centers.slice(0,4)){
-        const [w,h]=size
+      if(size[0]>48 || size[1]>48)for(const [u,v] of hints.centers.slice(0,4)){
+        const w=Math.min(size[0],128),h=Math.min(size[1],128)
         const x=Math.max(0,Math.floor(u*w)-5),y=Math.max(0,Math.floor(v*h)-5)
         tiles.push(readGrid(depthInfo,p,w,h,x,y,Math.min(11,w-x),Math.min(11,h-y)))
       }
@@ -187,7 +192,36 @@ function associate(points,tracks,time){
   })
 }
 
-function observe(point,previous,number,time){
+// Choose a measured 3D point, never an interpolated point in free space.
+// Limit churn of the confirmation button, whose identity follows the anchor.
+// Any replacement must still agree with the latest pair of raw observations.
+function robustAnchor(samples,anchor){
+  if(samples.length<3)return anchor
+  const loss=p=>samples.reduce((sum,s)=>sum+distance(p,s.xyz),0)
+  const original=loss(anchor)
+  let best=anchor,cost=original
+  for(const {xyz} of samples){
+    if(distance(xyz,samples.at(-1).xyz)>repeatRadius ||
+       distance(xyz,samples.at(-2).xyz)>repeatRadius)continue
+    const next=loss(xyz)
+    if(next<cost){best=xyz;cost=next}
+  }
+  // Hysteresis: require a material drop in total residual as well as 4 cm
+  // displacement. Small changes in which sample wins need not move the button.
+  // Copy the winning point so a correction back to an earlier measurement
+  // can never resurrect a stale button bound to that old array identity.
+  return cost<.75*original && distance(best,anchor)>.04?Object.freeze([...best]):anchor
+}
+
+// A sudden range jump can exceed the association gate and produce a phantom
+// second object. Only delay a new detection if an unmatched recent track of
+// that class lies on nearly the same camera ray. Never merge across the gate.
+function sameRay(a,b,m){
+  const u=a.map((x,i)=>x-m[12+i]),v=b.map((x,i)=>x-m[12+i])
+  return u.reduce((s,x,i)=>s+x*v[i],0)>Math.cos(4*Math.PI/180)*Math.hypot(...u)*Math.hypot(...v)
+}
+
+function observe(point,previous,number,time,relocation=false){
   let {layer,xyz}=point
   let origin=previous?.origin??xyz
   let since=previous?.since??time
@@ -199,40 +233,50 @@ function observe(point,previous,number,time){
     if(time-moving<duration[0])layer=0
   }
   const observed=xyz
-  // Storefronts have already passed the separate two-frame gate before
-  // entering the map. The first displayed marker can be manually confirmed.
   const shop=point.label==='storefront'
-  const repeated=shop || (layer===2 && !!previous && time-previous.marker.seen<=repeatWindow &&
-    distance(xyz,previous.marker.xyz)<=repeatRadius && distance(xyz,previous.observed)<=repeatRadius)
-  // A bad initial measurement must not lock an unconfirmed landmark forever.
-  // Keep the old anchor only for small corrections. A larger change also
-  // invalidates the pending user confirmation tied to that anchor.
-  if(previous && (!shop || previous.marker.repeated) &&
-     ((layer===2 && distance(xyz,previous.marker.xyz)<=repeatRadius) ||
-      (layer===1 && distance(xyz,previous.marker.xyz)<.08))){
-    xyz=previous.marker.xyz
+  const prior=previous?.marker
+  const consistent=prior?.current && time-prior.seen<=repeatWindow &&
+    distance(xyz,prior.xyz)<=repeatRadius && distance(xyz,previous.observed)<=repeatRadius
+  const repeated=shop || (layer===2 && Boolean(consistent||relocation))
+  const stable=stabilize(point)
+  const settled=stable && Boolean(previous?.settled || repeated || consistent)
+  let samples=[]
+  if(stable){
+    if(consistent)samples=previous.samples.filter(s=>time-s.time<=repeatWindow).slice(-4)
+    samples.push({xyz,time})
+    if(consistent)xyz=robustAnchor(samples,prior.xyz)
+  }else if(layer===1 && prior && distance(xyz,prior.xyz)<.08){
+    xyz=prior.xyz
   }
-  const marker=Object.freeze({...point,number,xyz,layer,seen:time,automatic:true,candidate:layer===2,repeated})
-  return {marker,origin,since,moving,observed}
+  const marker=Object.freeze({...point,number,xyz,layer,seen:time,automatic:true,current:true,
+    candidate:layer===2,repeated})
+  if(repeated)setLandmarkEligibility(marker,true)
+  return {marker,origin,since,moving,observed,samples,settled}
 }
 
-// Keep an established marker in spatial memory during a gap, but revoke
-// confirmation until a new pair of consecutive measurements arrives.
-function disarmShop(track){
+// A missed detection keeps spatial memory, never confirmation evidence.
+function remembered(track){
   const p=track.marker
-  if(p.label!=='storefront' || !p.repeated)return track
-  return {...track,marker:Object.freeze({...p,repeated:false})}
+  if(!p.current || !p.layer)return track
+  return {...track,samples:[],marker:Object.freeze({...p,current:false,repeated:false})}
 }
 
 export class SemanticMap{
   #tracks=[]
   #shops=[]
   #pending=0
+  #jumps=[]
   #clock=-Infinity
   #last=-Infinity
 
+  #revoke(){
+    for(const {marker} of this.#tracks)if(marker.repeated)setLandmarkEligibility(marker,false)
+  }
+
   clear(){
+    this.#revoke()
     this.#tracks=[]
+    this.#jumps=[]
     this.#shops=[]
     this.#pending=0
     this.#clock=this.#last=-Infinity
@@ -240,11 +284,16 @@ export class SemanticMap{
 
   get pendingStorefronts(){return this.#pending}
 
-  interruptStorefronts(){
-    if(!this.#shops.length)return false
+  get pendingRelocations(){return this.#jumps.length}
+
+  interrupt(){
+    const changed=this.#shops.length || this.#jumps.length || this.#tracks.some(t=>t.marker.current && t.marker.layer)
+    if(!changed)return false
+    this.#revoke()
     this.#shops=[]
+    this.#jumps=[]
     this.#pending=0
-    this.#tracks=this.#tracks.map(disarmShop)
+    this.#tracks=this.#tracks.map(remembered)
     return true
   }
 
@@ -264,7 +313,7 @@ export class SemanticMap{
     if(!validTime(now)||now<this.#clock)return false
     this.#clock=now
     // A second capture may still be in flight for up to maxAge.
-    if(now-this.#last>repeatWindow+maxAge)this.interruptStorefronts()
+    if(now-this.#last>repeatWindow+maxAge)this.interrupt()
     this.#tracks=this.#tracks.filter(({marker:p})=>now-p.seen<duration[p.layer])
     return true
   }
@@ -274,23 +323,47 @@ export class SemanticMap{
   ingest(snapshot,detections,now){
     if(!this.#expire(now)||!snapshots.has(snapshot)||!Array.isArray(detections)||
        snapshot.time<=this.#last || snapshot.time>now || now-snapshot.time>maxAge){
-      this.interruptStorefronts()
+      this.interrupt()
       return []
     }
     const {time}=snapshot
     const points=this.#verified(observations(snapshot,detections),time)
+    const jumps=time-this.#last<=repeatWindow?this.#jumps:[]
     this.#last=time
+    this.#revoke()
+    this.#jumps=[]
     const prior=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
     const matches=associate(points,prior,time)
-    const updates=[],fresh=[]
+    const checks=associate(points,jumps,time)
+    const updates=[],fresh=[],refreshed=new Set()
     for(const [i,point] of points.entries()){
-      if(matches[i]===null)continue
-      if(!matches[i])fresh.push(point)
-      else updates.push(observe(point,matches[i],matches[i].marker.number,time))
+      const track=matches[i]
+      if(track===null)continue
+      // Shop updates already require consecutive measurements in #verified.
+      let relocated=false
+      if(stabilize(point) && point.label!=='storefront'){
+        const suspect=track?track.settled && distance(point.xyz,track.marker.xyz)>repeatRadius:
+          prior.some(t=>t.settled && t.marker.label===point.label && time-t.marker.seen<=repeatWindow &&
+            !matches.includes(t) && sameRay(t.marker.xyz,point.xyz,snapshots.get(snapshot).m))
+        if(suspect){
+          const evidence=checks[i]
+          if(!evidence || evidence.anchor!==track?.marker.xyz ||
+             distance(evidence.marker.xyz,point.xyz)>repeatRadius){
+            this.#jumps.push({anchor:track?.marker.xyz,marker:{label:point.label,xyz:point.xyz,seen:time}})
+            continue
+          }
+          relocated=!!track
+        }
+      }
+      if(!track)fresh.push(point)
+      else{
+        updates.push(observe(point,track,track.marker.number,time,relocated))
+        refreshed.add(track)
+      }
     }
     // Give current observations priority over old, unseen ones. Marker
     // numbers are small, recyclable, session-local display slots only.
-    const unseen=prior.filter(track=>!matches.includes(track)).map(disarmShop)
+    const unseen=prior.filter(track=>!refreshed.has(track)).map(remembered)
       .sort((a,b)=>b.marker.seen-a.marker.seen).slice(0,capacity-updates.length-fresh.length)
     const used=new Set([...unseen,...updates].map(t=>t.marker.number))
     let number=firstNumber

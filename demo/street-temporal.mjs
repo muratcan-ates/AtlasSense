@@ -1,10 +1,12 @@
 import {overlap} from './street-head.mjs'
 
-// These are normalised full-frame image coordinates. A match only establishes
-// short-term consistency, never the identity or 3D position of a place.
-const maxGap=2000
+// A match in normalised full-frame coordinates establishes only short-term
+// consistency, never the identity, distance or 3D position of an object.
+const maxShopGap=2000
+const maxObstacleGap=750
 const dimension=n=>Number.isSafeInteger(n)&&n>0
 const similar=(a,b)=>Math.min(a,b)>=Math.max(a,b)*2/3
+const obstacle=d=>d.label==='traffic cone'||d.label==='trash can'
 
 function usable(d){
   if(typeof d?.label!=='string' || !d.label.trim() || d.label==='N/A' ||
@@ -15,53 +17,89 @@ function usable(d){
     x+w<=1.001 && y+h<=1.001
 }
 
-function match(shops,previous){
-  const pairs=[]
-  for(const {index,box} of shops){
-    for(const prior of previous){
-      if(!similar(box[2],prior[2]) || !similar(box[3],prior[3]))continue
-      const iou=overlap(box,prior)
-      if(iou>=.4)pairs.push({index,prior,iou})
-    }
-  }
-  // Prefer the strongest spatial agreement. Neither side can vote twice.
-  const used=new Set(),confirmed=new Set()
-  for(const {index,prior} of pairs.sort((a,b)=>b.iou-a.iou)){
-    if(used.has(prior) || confirmed.has(index))continue
-    used.add(prior)
-    confirmed.add(index)
-  }
-  return confirmed
+// Never delay a large, low-in-frame, high-scoring or relatively near box.
+// Relative inverse depth can exempt a detection but cannot prove it is far.
+function needsRepeat(d){
+  const [,y,w,h]=d.box
+  const near=Number.isFinite(d.depth)&&d.depth>=.75&&d.depth<=1
+  return d.score<.72 && Math.min(w,h)<.08 && Math.max(w,h)<.16 && y+h+Number.EPSILON<.9 && !near
 }
 
-// One instance per ordinary camera session. Keep just the last accepted
-// storefront rectangles, without pixels, depth, identities or non-shop history.
+function candidates(items,isObstacle){
+  const rows=[]
+  for(const [index,d] of items.entries()){
+    if(!(isObstacle?obstacle(d):d.label==='storefront'))continue
+    rows.push({index,label:d.label,box:d.box.slice(),wait:!isObstacle||needsRepeat(d)})
+  }
+  // An overlapping weak candidate must not hide an immediate observation.
+  if(isObstacle)rows.sort((a,b)=>a.wait-b.wait||items[b.index].score-items[a.index].score)
+  const unique=[]
+  for(const row of rows){
+    if(unique.some(p=>p.label===row.label&&overlap(p.box,row.box)>.8))continue
+    unique.push(row)
+    if(unique.length===20)break
+  }
+  return unique
+}
+
+function accept(rows,previous,minOverlap,accepted){
+  const pairs=[]
+  for(const {index,label,box} of rows){
+    for(const prior of previous){
+      if(label!==prior.label || !similar(box[2],prior.box[2]) || !similar(box[3],prior.box[3]))continue
+      const iou=overlap(box,prior.box)
+      if(iou>=minOverlap)pairs.push({index,prior,iou})
+    }
+  }
+  // Neither side can vote twice. Immediate observations participate in the
+  // assignment, so a neighbouring weak box cannot reuse their previous vote.
+  const used=new Set()
+  for(const {index,prior} of pairs.sort((a,b)=>b.iou-a.iou)){
+    if(used.has(prior) || accepted.has(index))continue
+    used.add(prior)
+    accepted.add(index)
+  }
+  let pending=0
+  for(const {index,wait} of rows){
+    if(!wait)accepted.add(index)
+    else if(!accepted.has(index))pending++
+  }
+  return pending
+}
+
+// Retain one processed frame of geometry only. No pixels, depth, people,
+// model scores or identities survive the call.
+const geometry=rows=>rows.map(({label,box})=>({label,box}))
+
 export class StreetTemporal{
   #previous=null
+  #confirmObstacles
+
+  constructor({confirmObstacles=false}={}){
+    this.#confirmObstacles=confirmObstacles===true
+  }
 
   reset(){this.#previous=null}
 
   update(items,frame){
     const last=this.#previous
     this.reset()
-    if(!Array.isArray(items))return {items:[],pending:0}
+    if(!Array.isArray(items))return {items:[],pending:0,pendingObstacles:0}
     const current=items.slice(0,100).filter(usable)
-    const shops=[]
-    for(const [index,d] of current.entries()){
-      if(d.label!=='storefront' || shops.length===20)continue
-      if(shops.some(p=>overlap(p.box,d.box)>.8))continue
-      shops.push({index,box:d.box.slice()})
-    }
+    const shops=candidates(current,false)
+    const obstacles=this.#confirmObstacles?candidates(current,true):[]
     const {time,width,height}=frame??{}
     const valid=dimension(width)&&dimension(height)&&Number.isFinite(time)&&time>=0&&
       (!last || time>last.time)
-    const adjacent=valid && last && width===last.width && height===last.height &&
-      time-last.time<=maxGap
-    const confirmed=match(shops,adjacent?last.boxes:[])
-    if(valid)this.#previous={time,width,height,boxes:shops.map(p=>p.box)}
+    const gap=valid && last && width===last.width && height===last.height ? time-last.time : Infinity
+    const accepted=new Set()
+    const pending=accept(shops,gap<=maxShopGap?last.shops:[],.4,accepted)
+    const pendingObstacles=accept(obstacles,gap<=maxObstacleGap?last.obstacles:[],.3,accepted)
+    if(valid)this.#previous={time,width,height,shops:geometry(shops),obstacles:geometry(obstacles)}
     return {
-      items:current.filter((d,i)=>d.label!=='storefront'||confirmed.has(i)),
-      pending:shops.length-confirmed.size
+      items:current.filter((d,i)=>accepted.has(i)||
+        (d.label!=='storefront'&&(!this.#confirmObstacles||!obstacle(d)))),
+      pending,pendingObstacles
     }
   }
 }

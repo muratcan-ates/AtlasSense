@@ -1,0 +1,78 @@
+{
+  "frames": 100,
+  "periodMs": 250,
+  "results": [
+    {
+      "label": "entrance",
+      "faults": false,
+      "current": {
+        "updatedFrames": 100,
+        "duplicateFrames": 0,
+        "positionRmseCm": 2.27,
+        "worstErrorCm": 3.96,
+        "frameStepRmsCm": 0.58
+      },
+      "baseline": {
+        "updatedFrames": 100,
+        "duplicateFrames": 0,
+        "positionRmseCm": 3.96,
+        "worstErrorCm": 3.96,
+        "frameStepRmsCm": 0
+      }
+    },
+    {
+      "label": "entrance",
+      "faults": true,
+      "current": {
+        "updatedFrames": 88,
+        "duplicateFrames": 0,
+        "positionRmseCm": 3.26,
+        "worstErrorCm": 5.44,
+        "frameStepRmsCm": 2.46
+      },
+      "baseline": {
+        "updatedFrames": 100,
+        "duplicateFrames": 79,
+        "positionRmseCm": 24.7,
+        "worstErrorCm": 117.69,
+        "frameStepRmsCm": 34.95
+      }
+    },
+    {
+      "label": "traffic cone",
+      "faults": false,
+      "current": {
+        "updatedFrames": 100,
+        "duplicateFrames": 0,
+        "positionRmseCm": 2.27,
+        "worstErrorCm": 3.96,
+        "frameStepRmsCm": 0.58
+      },
+      "baseline": {
+        "updatedFrames": 100,
+        "duplicateFrames": 0,
+        "positionRmseCm": 3.94,
+        "worstErrorCm": 6.27,
+        "frameStepRmsCm": 2.62
+      }
+    },
+    {
+      "label": "traffic cone",
+      "faults": true,
+      "current": {
+        "updatedFrames": 88,
+        "duplicateFrames": 0,
+        "positionRmseCm": 3.26,
+        "worstErrorCm": 5.44,
+        "frameStepRmsCm": 2.46
+      },
+      "baseline": {
+        "updatedFrames": 100,
+        "duplicateFrames": 79,
+        "positionRmseCm": 24.93,
+        "worstErrorCm": 117.69,
+        "frameStepRmsCm": 35.94
+      }
+    }
+  ]
+}

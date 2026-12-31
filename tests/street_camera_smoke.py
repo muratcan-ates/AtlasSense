@@ -47,17 +47,21 @@ probe.imports++
 async function open(mode){
   probe.opened.push(mode)
   return {
-    name:mode==='mobile'?'AtlasSense Mobil':'AtlasSense',
+    name:mode==='cones'?'AtlasSense Mobil 0.11':mode==='mobile'?'AtlasSense Mobil':'AtlasSense',
     dispose(){probe.closed++},
     async detect(canvas,options){
       if(probe.hold && probe.frames.length)await new Promise(resolve=>{probe.next=resolve})
       if(mode==='detail')this.lastFocus={areas:[[.2,.4,.2]],scanned:1,reason:'scanned'}
+      if(mode==='cones' && (options.photo||options.focus))
+        this.lastFocus={areas:[[0,.3,.5],[.5,.3,.5]],scanned:2,reason:'scanned'}
       probe.mode=options
       if(probe.fail)throw Error('Synthetic detector failure')
       if(canvas!==probe.frame)throw Error('Expected the same input as the primary model')
       probe.frames.push([canvas.width,canvas.height])
       return [
-        {label:'traffic cone',score:.96,box:[.42,.4,.16,.20]},
+        mode==='cones' && options.focus ?
+          {label:'traffic cone',score:.71,box:[.42,.4,.04,.08]} :
+          {label:'traffic cone',score:.96,box:[.42,.4,.16,.20]},
         {label:'trash can',score:.93,box:[.20,.4,.16,.30]},
         {label:'storefront',score:.90,box:[.44,.08,.48,.28]},
         {label:'entrance',score:.88,box:[.75,.18,.14,.43]}
@@ -96,6 +100,9 @@ def camera(page):
     expect(rows).to_have_text([re.compile('Yaya')])
     assert page.evaluate('probe.imports') == 0
     page.click('#autoStop')
+    expect(rows).to_have_count(0)
+    expect(page.locator('#openExample')).to_be_visible()
+    expect(page.locator('#scanSource')).to_have_text('Kamera kapalı')
 
     # Explicit Mobile selection loads only Mobile. Freezing must not silently
     # switch to the larger model in the still-photo workflow.
@@ -246,13 +253,60 @@ def javascript(body):
     return lambda route: route.fulfill(body=body, content_type='text/javascript')
 
 
+def freeze_mobile(page, model):
+    page.click('#auto')
+    page.evaluate('cam.deny=false')
+    confirm = page.locator('#confirmObstacles')
+    expect(confirm).to_be_disabled()
+    expect(confirm).not_to_be_checked()
+    page.check('#streetLive')
+    expect(confirm).to_be_enabled()
+    if model == 'cones':
+        confirm.check()
+        page.evaluate('probe.hold=true')
+    page.select_option('#streetLiveMode', model)
+    page.click('#autoStart')
+    expect(page.locator('#scanTiming')).to_contain_text('AtlasSense')
+    assert page.evaluate('probe.opened') == [model]
+    assert not page.evaluate('probe.mode.photo')
+    assert page.evaluate('probe.mode.focus') == (model == 'cones')
+    if model == 'cones':
+        expect(confirm).to_be_disabled()
+        expect(page.locator('#scanTiming')).to_contain_text('Koni için yakın tarama')
+        expect(page.locator('#autoStatus')).to_contain_text('küçük koni veya çöp kutusu adayı')
+        expect(page.locator('#scanList li').filter(has_text='Koni')).to_have_count(0)
+        page.wait_for_function('Boolean(probe.next)')
+        page.evaluate('probe.hold=false;probe.next()')
+        check_layers(page.locator('#scanList li'))
+    page.click('#scanFreeze')
+    expect(page.locator('#streetPhotoMode')).to_have_value(model)
+    expect(page.locator('#photoReview')).to_be_hidden()
+    page.click('#detect')
+    expect(page.locator('#list button')).to_have_count(5)
+    assert page.evaluate('probe.opened') == [model, model]
+    assert page.evaluate('probe.mode.photo && !probe.mode.focus')
+    if model == 'cones':
+        expect(page.locator('#focusTitle')).to_contain_text('Yakın tarama bölgeleri (2)')
+        page.click('#focusTitle')
+        expect(page.locator('#focusList li')).to_have_text([
+            'Merkez soldan %25, yukarıdan %55.', 'Merkez soldan %75, yukarıdan %55.'])
+        expect(page.locator('#image')).to_have_attribute('aria-label', re.compile('Kesik çizgiler'))
+    else:
+        expect(page.locator('#focusAreas')).to_be_hidden()
+    page.click('#discard')
+    page.wait_for_function('probe.closed===2')
+    expect(page.locator('#focusAreas')).to_be_hidden()
+    no_saved_stops(page)
+
+
 def check(page):
     page.set_default_timeout(15000)
     page.route('**/*', serve)
     for path, module in [('live-detector.mjs', BASE), ('vision.js', VISION),
                          ('street-detector.mjs', STREET+"export const loadStreetDetector=()=>open('detail')"),
                          ('mobile-detector.mjs', STREET+"export const loadMobileDetector=()=>open('mobile');"
-                          "export const loadCompactDetector=()=>open('compact')")]:
+                          "export const loadCompactDetector=()=>open('compact');"
+                          "export const loadConeDetector=()=>open('cones')")]:
         page.route('http://localhost/' + path, javascript(module))
     page.add_init_script(CAMERA)
     page.add_init_script(XR_DEVICE)
@@ -263,31 +317,13 @@ def check(page):
     photo(page)
     xr(page, 'detail')
     assert page.evaluate('probe.opened') == ['mobile', 'detail', 'detail', 'mobile', 'detail']
-    page.reload()
-    xr(page, 'mobile')
-    assert page.evaluate('probe.opened') == ['mobile']
-    page.reload()
-    xr(page, 'compact')
-    assert page.evaluate('probe.opened') == ['compact']
-    page.reload()
-    page.click('#auto')
-    page.evaluate('cam.deny=false')
-    page.check('#streetLive')
-    page.select_option('#streetLiveMode', 'compact')
-    page.click('#autoStart')
-    expect(page.locator('#scanTiming')).to_contain_text('AtlasSense')
-    assert page.evaluate('probe.opened') == ['compact']
-    assert page.evaluate('!probe.mode.focus && !probe.mode.photo')
-    page.click('#scanFreeze')
-    expect(page.locator('#streetPhotoMode')).to_have_value('compact')
-    expect(page.locator('#photoReview')).to_be_hidden()
-    page.click('#detect')
-    expect(page.locator('#list button')).to_have_count(5)
-    assert page.evaluate('probe.opened') == ['compact', 'compact']
-    assert page.evaluate('probe.mode.photo && !probe.mode.focus')
-    expect(page.locator('#focusAreas')).to_be_hidden()
-    page.click('#discard')
-    page.wait_for_function('probe.closed===2')
+    for mode in ('mobile', 'compact', 'cones'):
+        page.reload()
+        xr(page, mode)
+        assert page.evaluate('probe.opened') == [mode]
+    for mode in ('compact', 'cones'):
+        page.reload()
+        freeze_mobile(page, mode)
 
 
 if __name__ == '__main__':
