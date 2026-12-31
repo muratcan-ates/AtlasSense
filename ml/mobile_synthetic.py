@@ -112,7 +112,10 @@ def run(args):
     torch.set_num_threads(1)
     groups = test_sets(args.streets, args.synthetic)
     detect, cuts = legacy(args.encoder)
-    weights, mobile_cuts = artifact(DEMO/"mobile-weights.mjs")
+    weights, mobile_cuts = artifact(args.weights)
+    ref = json.loads((Path(__file__).parent/"mobile-metrics.json").read_text(encoding="utf-8"))
+    if sha256(weights).hexdigest() != ref["onnx_sha256"] or mobile_cuts != ref["thresholds"]:
+        raise ValueError("Use the original v0.8 graph here, or distill_eval.py for v0.9")
     mobile = session(weights)
     report = dict(scope="Synthetic test only. Full frames, no zoom, tracking or map filtering.",
                   iou=.5, small="min(normalized width, normalized height) < 0.08",
@@ -134,4 +137,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("streets", "synthetic", "encoder", "output"):
         parser.add_argument("--"+name, type=Path, required=True)
+    parser.add_argument("--weights", type=Path, default=DEMO.parent/"ml"/"work"/"v08.mjs")
     run(parser.parse_args())

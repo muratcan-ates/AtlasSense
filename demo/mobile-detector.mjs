@@ -2,15 +2,12 @@
 // Keep its glue and binary on the same pinned version, including in a worker.
 const base='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.2/dist/'
 const moduleURL=base+'ort.wasm.min.mjs'
-const side=256
-const shape=[1,32,32,4,5]
-const elements=shape.reduce((a,b)=>a*b)
 
 async function runtime(){
-  const [ort,{mobileWeights,mobileCuts},{decodeMobile}]=await Promise.all([
+  const [ort,weights,{decodeMobile}]=await Promise.all([
     import(moduleURL),import('./mobile-weights.mjs'),import('./mobile-head.mjs')
   ])
-  return {ort,mobileWeights,mobileCuts,decodeMobile}
+  return {ort,...weights,decodeMobile}
 }
 
 function unpack(encoded){
@@ -21,7 +18,10 @@ function unpack(encoded){
 }
 
 async function openModel(getRuntime){
-  const {ort,mobileWeights,mobileCuts,decodeMobile}=await getRuntime()
+  // The v0.8 module has no size field. Each session owns its own shape.
+  const {ort,mobileWeights,mobileCuts,mobileSide:side=256,decodeMobile}=await getRuntime()
+  if(![256,320,384].includes(side))throw Error('Geçersiz mobil model boyutu.')
+  const grid=side/8
   ort.env.logLevel='error'
   ort.env.wasm.numThreads=1
   // Local HTML files can have opaque origins that reject the proxy worker.
@@ -34,12 +34,12 @@ async function openModel(getRuntime){
     await session.release()
     throw Error('Uyumsuz mobil model.')
   }
-  return {session,Tensor:ort.Tensor,decode:raw=>decodeMobile(raw,mobileCuts)}
+  return {session,Tensor:ort.Tensor,side,grid,decode:raw=>decodeMobile(raw,mobileCuts,grid)}
 }
 
 // The exported graph normalizes interleaved RGB itself. Resize the whole
 // frame once, even for a still photo. An XR frame expires on the first yield.
-function snapshot(ctx,source){
+function snapshot(ctx,source,side){
   let rgba
   try{
     ctx.drawImage(source,0,0,source.width,source.height,0,0,side,side)
@@ -60,20 +60,22 @@ function snapshot(ctx,source){
 
 export async function loadMobileDetector(progress=()=>{},getRuntime=runtime){
   const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=side
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
   if(!ctx)throw Error('Görüntü işlenemedi.')
-  ctx.imageSmoothingQuality='high'
   progress('AtlasSense Mobil yükleniyor…')
-  const {session,Tensor,decode}=await openModel(getRuntime).catch(cause=>{
+  const {session,Tensor,side,grid,decode}=await openModel(getRuntime).catch(cause=>{
     throw Error('AtlasSense Mobil yüklenemedi.',{cause})
   })
 
+  canvas.width=canvas.height=side
+  ctx.imageSmoothingQuality='high'
+  const shape=[1,grid,grid,4,5]
+  const elements=shape.reduce((a,b)=>a*b)
   let closed=false,active=null,closing
   async function scan(source){
     let rgb,input,output
     try{
-      rgb=snapshot(ctx,source)
+      rgb=snapshot(ctx,source,side)
       input=new Tensor('uint8',rgb,[1,side,side,3])
       output=await session.run({rgb:input})
       if(closed)return []

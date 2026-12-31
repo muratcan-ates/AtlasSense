@@ -1,4 +1,4 @@
-import {SemanticMap,semanticLayer,snapshotDepth} from './semantic-map.mjs'
+import {depthHints,SemanticMap,semanticLayer,snapshotDepth} from './semantic-map.mjs'
 import {fromDetection} from './space.mjs'
 
 export const layerNames=['Anlık','Değişken','Sabit adayı']
@@ -22,7 +22,9 @@ export function imageResults(items,aspect){
 export function autoMapping({models,clock,notice,changed=()=>{}}){
   const map=new SemanticMap()
   let ready=false,closed=false,busy=false,next=0,generation=0,summaryTime
+  let hints=null
   function reset(){
+    hints=null
     generation++
     map.clear()
     next=0
@@ -56,6 +58,7 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
         return
       }
       const found=imageResults(result,1)
+      hints=depthHints(snapshot,found)
       const tracked=map.ingest(snapshot,result,now)
       const pending=map.pendingStorefronts
       const measured=tracked.length+pending
@@ -91,6 +94,7 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       // An eligible capture missed its camera image. Other skipped frames
       // (throttle, one job in flight) do not break consecutive analyses.
       if(!canvas){
+        hints=null
         if(map.interruptStorefronts()){
           notice('Yeni kamera görüntüsü bekleniyor.')
           changed()
@@ -99,7 +103,8 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       }
       next=sample.time+200
       busy=true
-      const snapshot=snapshotDepth(sample,depth)
+      const snapshot=snapshotDepth(sample,depth,hints)
+      hints=null
       try{return run(models.detect(canvas),snapshot,sample.time,generation)}
       catch{busy=false;unavailable('model')}
     },

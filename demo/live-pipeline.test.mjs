@@ -195,3 +195,80 @@ test('XR shop candidates cannot bridge an unavailable image, missing depth, rese
     assert.deepEqual(s.auto.visible(1800),[])
   }
 })
+
+const narrowDoor={...box('entrance'),box:[.26,.89,.04,.10]}
+const coarse=48*48
+async function depthPass(s,time,{x=0,read=()=>2,width=120,height=160}={}){
+  let calls=0
+  const work=s.send(time,{width,height,getDepthInMeters(u,v){return read(u,v,++calls)}},x)
+  const captured=calls
+  await work
+  assert.equal(calls,captured,'depth reads must finish before inference yields')
+  assert.ok(calls<=coarse+4*11*11)
+  return calls
+}
+
+test('a narrow entrance needs one hint and then two measured positions to repeat',async()=>{
+  const s=scene(()=>[narrowDoor])
+  await s.auto.start()
+  assert.equal(await depthPass(s,0),coarse)
+  assert.deepEqual(s.auto.visible(s.time),[])
+  assert.ok(await depthPass(s,1000)>coarse)
+  const [first]=s.auto.visible(s.time)
+  assert.equal(first.repeated,false)
+  await depthPass(s,1250)
+  const [next]=s.auto.visible(s.time)
+  assert.equal(next.number,first.number)
+  assert.equal(next.repeated,true)
+})
+
+test('the small-box hint carries neither camera pose nor depth to the next image',async()=>{
+  const s=scene(()=>[narrowDoor])
+  await s.auto.start()
+  await depthPass(s,0,{x:-.1,read:()=>4})
+  await depthPass(s,250,{x:.15,read:()=>1.5})
+  const [pin]=s.auto.visible(s.time)
+  assert.equal(pin.seen,250)
+  assert.equal(pin.xyz[2],-1.5)
+  const expectedX=.15+(2*.28-1)*1.5/frame(250,.15).projection[0]
+  assert.ok(Math.abs(pin.xyz[0]-expectedX)<1e-9)
+})
+
+test('a missing detection, reset or expired hint cannot place the previous entrance',async()=>{
+  for(const action of ['missing','reset','gap']){
+    let detections=[narrowDoor]
+    const s=scene(()=>detections)
+    await s.auto.start()
+    await depthPass(s,0)
+    if(action==='missing'){
+      detections=[]
+      await depthPass(s,250)
+      assert.deepEqual(s.auto.visible(s.time),[])
+      detections=[narrowDoor]
+    }
+    if(action==='reset')s.auto.reset()
+    assert.equal(await depthPass(s,action==='gap'?1001:500),coarse)
+    assert.deepEqual(s.auto.visible(s.time),[])
+  }
+})
+
+test('missing and mixed fine depth cannot turn a valid coarse grid into a location',async()=>{
+  for(const fine of [()=>NaN,u=>u<.28?1:4]){
+    const s=scene(()=>[narrowDoor])
+    await s.auto.start()
+    await depthPass(s,0)
+    assert.ok(await depthPass(s,250,{read:(u,v,i)=>i<=coarse?2:fine(u)})>coarse)
+    assert.deepEqual(s.auto.visible(s.time),[])
+  }
+})
+
+test('crowded narrow detections bound extra depth reads and never oversample a 48px sensor',async()=>{
+  const doors=Array.from({length:10},(_,i)=>({...narrowDoor,box:[.02+i*.1,.89,.04,.1]}))
+  const s=scene(()=>doors)
+  await s.auto.start()
+  assert.equal(await depthPass(s,0),coarse)
+  assert.ok(await depthPass(s,250)>coarse)
+  s.auto.reset()
+  for(const t of [500,750])assert.equal(await depthPass(s,t,{width:48,height:48}),coarse)
+  assert.deepEqual(s.auto.visible(s.time),[])
+})

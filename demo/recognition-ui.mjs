@@ -1,3 +1,4 @@
+import {renderSample} from './sample-check.mjs'
 import {mobileTiming} from './mobile-timing.mjs'
 import {localModels} from './live-models.mjs'
 import {StreetTemporal} from './street-temporal.mjs'
@@ -13,7 +14,16 @@ const noCamera='Kamera açılamadı. HTTPS veya localhost üzerinden açıp izni
 
 export function recognitionUI(startXR,inspectFrame){
   const video=by('liveFeed')
-  const cancelTiming=mobileTiming(by('timeMobile'),by('timeStatus'))
+  const cancelTiming=mobileTiming(by('timeMobile'),by('timeStatus'),{
+    reset(){
+      hide('sampleResults',true)
+      by('sampleReview').replaceChildren()
+    },
+    onSample(source,predictions){
+      renderSample(by('sampleReview'),source,predictions)
+      hide('sampleResults',false)
+    }
+  })
   const display=by('scanImage'),original=document.createElement('canvas')
   const visible=new Set([0,1,2])
   let active=false,current,frame

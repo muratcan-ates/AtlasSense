@@ -1,0 +1,907 @@
+{
+  "input_side": 384,
+  "backbone_sha256": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+  "onnx_sha256": "d03ff29032cb4985b383604fe56704cf6cee05eb997ddfba9b22e55ece042a57",
+  "onnx_bytes": 698681,
+  "mean_export_error": 0.0008108547772280872,
+  "backbone_parameters": 282368,
+  "trained_parameters": 46212,
+  "selection": {
+    "thresholds": [
+      0.64,
+      0.66,
+      0.62,
+      0.6
+    ],
+    "validation": {
+      "traffic cone": {
+        "images": 49,
+        "targets": 194,
+        "predictions": 24,
+        "tp": 13,
+        "precision": 0.5417,
+        "recall": 0.067,
+        "larger_targets": 2,
+        "larger_tp": 1,
+        "fp": 11,
+        "small_tp": 12,
+        "small_targets": 192
+      },
+      "trash can": {
+        "images": 70,
+        "targets": 87,
+        "predictions": 20,
+        "tp": 8,
+        "precision": 0.4,
+        "recall": 0.092,
+        "larger_targets": 51,
+        "larger_tp": 7,
+        "fp": 12,
+        "small_tp": 1,
+        "small_targets": 36
+      },
+      "storefront": {
+        "images": 100,
+        "targets": 288,
+        "predictions": 65,
+        "tp": 25,
+        "precision": 0.3846,
+        "recall": 0.0868,
+        "larger_targets": 73,
+        "larger_tp": 22,
+        "fp": 40,
+        "small_tp": 3,
+        "small_targets": 215
+      },
+      "entrance": {
+        "images": 100,
+        "targets": 111,
+        "predictions": 36,
+        "tp": 25,
+        "precision": 0.6944,
+        "recall": 0.2252,
+        "larger_targets": 42,
+        "larger_tp": 18,
+        "fp": 11,
+        "small_tp": 7,
+        "small_targets": 69
+      }
+    },
+    "macro_f1": 0.18764446980952476,
+    "epoch": 5,
+    "epochs": 8,
+    "teacher": {
+      "views": 3863,
+      "index_sha256": "e187da4aab53c19dfc8d7a535cf8bedd2d28cad3011e68527afa98aa87fcccf3",
+      "encoder_sha256": "3afdc8bc63b50558d6e5770f5b799bb82455c2311183a2de43803f343a29d917",
+      "head_sha256": {
+        "street": "b531dab6494924df8fad25f31151eb1da17daaacf1845dc2854f10b9d6dc5bdf",
+        "detail": "7e1b9d19867c8d4c7064af5e6eec064171b686e1a8ffa13bf1fc6e6c90e7dbd7"
+      },
+      "labels": [
+        "traffic cone",
+        "trash can",
+        "storefront",
+        "entrance"
+      ]
+    },
+    "initial_sha256": "9e95d6044d761225253b1a1f145189b52ea56efd740f9a25b9b616d259cf5a7e",
+    "train_views": 3863,
+    "validation_frames": 217,
+    "seed": 900,
+    "weight": 16.0,
+    "history": [
+      {
+        "epoch": 1,
+        "supervised": 5.667316,
+        "distillation": 0.170642,
+        "macro_f1": 0.18024605629554813,
+        "tp_fp": [
+          [
+            15,
+            8
+          ],
+          [
+            6,
+            15
+          ],
+          [
+            26,
+            50
+          ],
+          [
+            24,
+            11
+          ]
+        ]
+      },
+      {
+        "epoch": 2,
+        "supervised": 5.655327,
+        "distillation": 0.153426,
+        "macro_f1": 0.17361603774647252,
+        "tp_fp": [
+          [
+            11,
+            11
+          ],
+          [
+            7,
+            14
+          ],
+          [
+            26,
+            54
+          ],
+          [
+            23,
+            9
+          ]
+        ]
+      },
+      {
+        "epoch": 3,
+        "supervised": 5.559726,
+        "distillation": 0.146215,
+        "macro_f1": 0.1740457463538475,
+        "tp_fp": [
+          [
+            11,
+            6
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            24,
+            39
+          ],
+          [
+            24,
+            13
+          ]
+        ]
+      },
+      {
+        "epoch": 4,
+        "supervised": 5.494776,
+        "distillation": 0.144031,
+        "macro_f1": 0.17446030558270653,
+        "tp_fp": [
+          [
+            10,
+            1
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            27,
+            48
+          ],
+          [
+            23,
+            10
+          ]
+        ]
+      },
+      {
+        "epoch": 5,
+        "supervised": 5.391633,
+        "distillation": 0.141708,
+        "macro_f1": 0.18764446980952476,
+        "tp_fp": [
+          [
+            13,
+            11
+          ],
+          [
+            8,
+            12
+          ],
+          [
+            25,
+            40
+          ],
+          [
+            25,
+            11
+          ]
+        ]
+      },
+      {
+        "epoch": 6,
+        "supervised": 5.290566,
+        "distillation": 0.140137,
+        "macro_f1": 0.18153119242270593,
+        "tp_fp": [
+          [
+            14,
+            11
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            25,
+            45
+          ],
+          [
+            24,
+            12
+          ]
+        ]
+      },
+      {
+        "epoch": 7,
+        "supervised": 5.23646,
+        "distillation": 0.138367,
+        "macro_f1": 0.1835463381036198,
+        "tp_fp": [
+          [
+            14,
+            11
+          ],
+          [
+            7,
+            11
+          ],
+          [
+            25,
+            45
+          ],
+          [
+            24,
+            9
+          ]
+        ]
+      },
+      {
+        "epoch": 8,
+        "supervised": 5.175075,
+        "distillation": 0.136409,
+        "macro_f1": 0.17628578940619277,
+        "tp_fp": [
+          [
+            11,
+            8
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            26,
+            49
+          ],
+          [
+            24,
+            12
+          ]
+        ]
+      }
+    ]
+  },
+  "validation_sha256": "3c253efe0b531232d331a455a563c815f1d0acbeaeb6629e7b910227c064984b",
+  "labels": [
+    "traffic cone",
+    "trash can",
+    "storefront",
+    "entrance"
+  ],
+  "max_validation_fp": 98,
+  "per_class_fp": {
+    "traffic cone": 11,
+    "trash can": 17,
+    "storefront": 57,
+    "entrance": 13
+  },
+  "calibration": "macro F1",
+  "unconstrained_thresholds": [
+    0.68,
+    0.64,
+    0.6,
+    0.6
+  ],
+  "unconstrained_validation": {
+    "traffic cone": {
+      "images": 49,
+      "targets": 194,
+      "predictions": 35,
+      "tp": 18,
+      "precision": 0.5143,
+      "recall": 0.0928,
+      "larger_targets": 2,
+      "larger_tp": 1,
+      "fp": 17,
+      "small_tp": 17,
+      "small_targets": 192
+    },
+    "trash can": {
+      "images": 70,
+      "targets": 87,
+      "predictions": 42,
+      "tp": 16,
+      "precision": 0.381,
+      "recall": 0.1839,
+      "larger_targets": 51,
+      "larger_tp": 13,
+      "fp": 26,
+      "small_tp": 3,
+      "small_targets": 36
+    },
+    "storefront": {
+      "images": 100,
+      "targets": 288,
+      "predictions": 115,
+      "tp": 41,
+      "precision": 0.3565,
+      "recall": 0.1424,
+      "larger_targets": 73,
+      "larger_tp": 30,
+      "fp": 74,
+      "small_tp": 11,
+      "small_targets": 215
+    },
+    "entrance": {
+      "images": 100,
+      "targets": 111,
+      "predictions": 70,
+      "tp": 39,
+      "precision": 0.5571,
+      "recall": 0.3514,
+      "larger_targets": 42,
+      "larger_tp": 21,
+      "fp": 31,
+      "small_tp": 18,
+      "small_targets": 69
+    }
+  },
+  "thresholds": [
+    0.7,
+    0.68,
+    0.62,
+    0.66
+  ],
+  "validation": {
+    "traffic cone": {
+      "images": 49,
+      "targets": 194,
+      "predictions": 26,
+      "tp": 15,
+      "precision": 0.5769,
+      "recall": 0.0773,
+      "larger_targets": 2,
+      "larger_tp": 1,
+      "fp": 11,
+      "small_tp": 14,
+      "small_targets": 192
+    },
+    "trash can": {
+      "images": 70,
+      "targets": 87,
+      "predictions": 28,
+      "tp": 12,
+      "precision": 0.4286,
+      "recall": 0.1379,
+      "larger_targets": 51,
+      "larger_tp": 10,
+      "fp": 16,
+      "small_tp": 2,
+      "small_targets": 36
+    },
+    "storefront": {
+      "images": 100,
+      "targets": 288,
+      "predictions": 81,
+      "tp": 34,
+      "precision": 0.4198,
+      "recall": 0.1181,
+      "larger_targets": 73,
+      "larger_tp": 26,
+      "fp": 47,
+      "small_tp": 8,
+      "small_targets": 215
+    },
+    "entrance": {
+      "images": 100,
+      "targets": 111,
+      "predictions": 30,
+      "tp": 24,
+      "precision": 0.8,
+      "recall": 0.2162,
+      "larger_targets": 42,
+      "larger_tp": 16,
+      "fp": 6,
+      "small_tp": 8,
+      "small_targets": 69
+    }
+  },
+  "control": {
+    "thresholds": [
+      0.7,
+      0.74,
+      0.66,
+      0.7
+    ],
+    "validation": {
+      "traffic cone": {
+        "images": 49,
+        "targets": 194,
+        "predictions": 24,
+        "tp": 14,
+        "precision": 0.5833,
+        "recall": 0.0722,
+        "larger_targets": 2,
+        "larger_tp": 1,
+        "fp": 10,
+        "small_tp": 13,
+        "small_targets": 192
+      },
+      "trash can": {
+        "images": 70,
+        "targets": 87,
+        "predictions": 24,
+        "tp": 8,
+        "precision": 0.3333,
+        "recall": 0.092,
+        "larger_targets": 51,
+        "larger_tp": 7,
+        "fp": 16,
+        "small_tp": 1,
+        "small_targets": 36
+      },
+      "storefront": {
+        "images": 100,
+        "targets": 288,
+        "predictions": 70,
+        "tp": 27,
+        "precision": 0.3857,
+        "recall": 0.0938,
+        "larger_targets": 73,
+        "larger_tp": 25,
+        "fp": 43,
+        "small_tp": 2,
+        "small_targets": 215
+      },
+      "entrance": {
+        "images": 100,
+        "targets": 111,
+        "predictions": 38,
+        "tp": 25,
+        "precision": 0.6579,
+        "recall": 0.2252,
+        "larger_targets": 42,
+        "larger_tp": 18,
+        "fp": 13,
+        "small_tp": 7,
+        "small_targets": 69
+      }
+    },
+    "macro_f1": 0.18974824243552363,
+    "epoch": 7,
+    "epochs": 8,
+    "teacher": {
+      "views": 3863,
+      "index_sha256": "e187da4aab53c19dfc8d7a535cf8bedd2d28cad3011e68527afa98aa87fcccf3",
+      "encoder_sha256": "3afdc8bc63b50558d6e5770f5b799bb82455c2311183a2de43803f343a29d917",
+      "head_sha256": {
+        "street": "b531dab6494924df8fad25f31151eb1da17daaacf1845dc2854f10b9d6dc5bdf",
+        "detail": "7e1b9d19867c8d4c7064af5e6eec064171b686e1a8ffa13bf1fc6e6c90e7dbd7"
+      },
+      "labels": [
+        "traffic cone",
+        "trash can",
+        "storefront",
+        "entrance"
+      ]
+    },
+    "initial_sha256": "9e95d6044d761225253b1a1f145189b52ea56efd740f9a25b9b616d259cf5a7e",
+    "train_views": 3863,
+    "validation_frames": 217,
+    "seed": 900,
+    "weight": 0.0,
+    "history": [
+      {
+        "epoch": 1,
+        "supervised": 5.523358,
+        "distillation": 0.0,
+        "macro_f1": 0.1754475113536282,
+        "tp_fp": [
+          [
+            16,
+            7
+          ],
+          [
+            5,
+            14
+          ],
+          [
+            26,
+            56
+          ],
+          [
+            23,
+            10
+          ]
+        ]
+      },
+      {
+        "epoch": 2,
+        "supervised": 5.438454,
+        "distillation": 0.0,
+        "macro_f1": 0.17493895621037125,
+        "tp_fp": [
+          [
+            14,
+            7
+          ],
+          [
+            5,
+            13
+          ],
+          [
+            26,
+            49
+          ],
+          [
+            24,
+            10
+          ]
+        ]
+      },
+      {
+        "epoch": 3,
+        "supervised": 5.30894,
+        "distillation": 0.0,
+        "macro_f1": 0.17672672790717864,
+        "tp_fp": [
+          [
+            16,
+            10
+          ],
+          [
+            4,
+            12
+          ],
+          [
+            26,
+            48
+          ],
+          [
+            25,
+            11
+          ]
+        ]
+      },
+      {
+        "epoch": 4,
+        "supervised": 5.229472,
+        "distillation": 0.0,
+        "macro_f1": 0.16939721998091606,
+        "tp_fp": [
+          [
+            15,
+            11
+          ],
+          [
+            4,
+            14
+          ],
+          [
+            25,
+            48
+          ],
+          [
+            24,
+            12
+          ]
+        ]
+      },
+      {
+        "epoch": 5,
+        "supervised": 5.107455,
+        "distillation": 0.0,
+        "macro_f1": 0.1808855687898716,
+        "tp_fp": [
+          [
+            10,
+            4
+          ],
+          [
+            7,
+            17
+          ],
+          [
+            26,
+            48
+          ],
+          [
+            27,
+            13
+          ]
+        ]
+      },
+      {
+        "epoch": 6,
+        "supervised": 4.983263,
+        "distillation": 0.0,
+        "macro_f1": 0.18458133412879002,
+        "tp_fp": [
+          [
+            12,
+            11
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            28,
+            46
+          ],
+          [
+            23,
+            7
+          ]
+        ]
+      },
+      {
+        "epoch": 7,
+        "supervised": 4.922732,
+        "distillation": 0.0,
+        "macro_f1": 0.18974824243552363,
+        "tp_fp": [
+          [
+            14,
+            10
+          ],
+          [
+            8,
+            16
+          ],
+          [
+            27,
+            43
+          ],
+          [
+            25,
+            13
+          ]
+        ]
+      },
+      {
+        "epoch": 8,
+        "supervised": 4.843956,
+        "distillation": 0.0,
+        "macro_f1": 0.18255739694095857,
+        "tp_fp": [
+          [
+            14,
+            11
+          ],
+          [
+            7,
+            16
+          ],
+          [
+            28,
+            49
+          ],
+          [
+            23,
+            9
+          ]
+        ]
+      }
+    ]
+  },
+  "resolutions": {
+    "student": {
+      "256": {
+        "macro_f1": 0.18764446980952476,
+        "tp": 71,
+        "fp": 74,
+        "thresholds": [
+          0.64,
+          0.66,
+          0.62,
+          0.6
+        ],
+        "per_class": {
+          "traffic cone": {
+            "tp": 13,
+            "fp": 11,
+            "small_tp": 12
+          },
+          "trash can": {
+            "tp": 8,
+            "fp": 12,
+            "small_tp": 1
+          },
+          "storefront": {
+            "tp": 25,
+            "fp": 40,
+            "small_tp": 3
+          },
+          "entrance": {
+            "tp": 25,
+            "fp": 11,
+            "small_tp": 7
+          }
+        }
+      },
+      "320": {
+        "macro_f1": 0.17560691291743763,
+        "tp": 70,
+        "fp": 72,
+        "thresholds": [
+          0.7,
+          0.7,
+          0.62,
+          0.66
+        ],
+        "per_class": {
+          "traffic cone": {
+            "tp": 13,
+            "fp": 11,
+            "small_tp": 12
+          },
+          "trash can": {
+            "tp": 6,
+            "fp": 7,
+            "small_tp": 0
+          },
+          "storefront": {
+            "tp": 30,
+            "fp": 45,
+            "small_tp": 4
+          },
+          "entrance": {
+            "tp": 21,
+            "fp": 9,
+            "small_tp": 7
+          }
+        }
+      },
+      "384": {
+        "macro_f1": 0.2174416658177178,
+        "tp": 85,
+        "fp": 80,
+        "thresholds": [
+          0.7,
+          0.68,
+          0.62,
+          0.66
+        ],
+        "per_class": {
+          "traffic cone": {
+            "tp": 15,
+            "fp": 11,
+            "small_tp": 14
+          },
+          "trash can": {
+            "tp": 12,
+            "fp": 16,
+            "small_tp": 2
+          },
+          "storefront": {
+            "tp": 34,
+            "fp": 47,
+            "small_tp": 8
+          },
+          "entrance": {
+            "tp": 24,
+            "fp": 6,
+            "small_tp": 8
+          }
+        }
+      }
+    },
+    "control": {
+      "256": {
+        "macro_f1": 0.1916028017232944,
+        "tp": 75,
+        "fp": 81,
+        "thresholds": [
+          0.7,
+          0.74,
+          0.66,
+          0.7
+        ],
+        "per_class": {
+          "traffic cone": {
+            "tp": 14,
+            "fp": 10,
+            "small_tp": 13
+          },
+          "trash can": {
+            "tp": 8,
+            "fp": 16,
+            "small_tp": 1
+          },
+          "storefront": {
+            "tp": 28,
+            "fp": 43,
+            "small_tp": 3
+          },
+          "entrance": {
+            "tp": 25,
+            "fp": 12,
+            "small_tp": 7
+          }
+        }
+      },
+      "320": {
+        "macro_f1": 0.15582091973447112,
+        "tp": 58,
+        "fp": 70,
+        "thresholds": [
+          0.8,
+          0.76,
+          0.68,
+          0.74
+        ],
+        "per_class": {
+          "traffic cone": {
+            "tp": 7,
+            "fp": 7,
+            "small_tp": 6
+          },
+          "trash can": {
+            "tp": 7,
+            "fp": 13,
+            "small_tp": 1
+          },
+          "storefront": {
+            "tp": 23,
+            "fp": 39,
+            "small_tp": 2
+          },
+          "entrance": {
+            "tp": 21,
+            "fp": 11,
+            "small_tp": 7
+          }
+        }
+      },
+      "384": {
+        "macro_f1": 0.1927334535215516,
+        "tp": 73,
+        "fp": 78,
+        "thresholds": [
+          0.76,
+          0.78,
+          0.7,
+          0.74
+        ],
+        "per_class": {
+          "traffic cone": {
+            "tp": 10,
+            "fp": 10,
+            "small_tp": 9
+          },
+          "trash can": {
+            "tp": 9,
+            "fp": 15,
+            "small_tp": 2
+          },
+          "storefront": {
+            "tp": 26,
+            "fp": 40,
+            "small_tp": 4
+          },
+          "entrance": {
+            "tp": 28,
+            "fp": 13,
+            "small_tp": 12
+          }
+        }
+      }
+    }
+  },
+  "rule": "Smallest student input within 0.005 of maximum validation macro F1"
+}

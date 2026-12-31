@@ -53,12 +53,23 @@ def run(args):
             page.click("#auto")
             assert not page.is_checked("#streetLive")
             assert not any(url.startswith(ORT) or "mobile-weights" in url for url in requests)
-            for _ in range(2):
+            assert page.locator("#sampleResults").is_hidden()
+            for trial in range(2):
                 page.click("#timeMobile")
                 page.wait_for_function("!document.querySelector('#timeMobile').disabled", timeout=120000)
                 result = page.inner_text("#timeStatus")
                 assert "10 denemede" in result and " ms." in result, (result, errors)
-                print(result)
+                if not trial:
+                    page.click("#sampleResults summary")
+                review = page.locator("#sampleReview")
+                assert review.locator("canvas").is_visible(), (result, errors)
+                assert review.locator("canvas").get_attribute("width") == "640"
+                counts = review.locator("tbody tr").evaluate_all(
+                    "rows => rows.map(r=>[...r.querySelectorAll('td')].map(el=>Number(el.textContent)))")
+                assert [tp+fn for tp, fp, fn in counts] == [2, 1, 6, 2]
+                assert all(n >= 0 for row in counts for n in row)
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                print(result, counts)
             assert not page.is_checked("#streetLive")
             assert not page.evaluate("window.cameraRequests")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")

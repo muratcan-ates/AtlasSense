@@ -68,3 +68,19 @@ test('mobile selection only loads one detector and never requests the detail sca
   assert.equal(models.focus,undefined)
   await models.close()
 })
+
+test('only the last timed predictions are compared, before the source is wiped',async()=>{
+  let n=0,draws=0
+  const button={},status={},canvas={width:640,height:427}
+  const model={detect(){return [{round:++n}]},dispose(){}}
+  mobileTiming(button,status,{source:async()=>canvas,open:async()=>model,
+    pause:()=>Promise.resolve(),onSample(source,items){
+      assert.equal(source.width,640)
+      assert.deepEqual(items,[{round:11}])
+      draws++
+    }})
+  await button.onclick()
+  assert.equal(draws,1)
+  assert.equal(canvas.width,1)
+  assert.match(status.textContent,/10 denemede/)
+})

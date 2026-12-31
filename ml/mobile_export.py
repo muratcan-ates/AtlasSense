@@ -15,7 +15,7 @@ from torch import nn
 
 from features import LABELS, read_rows
 from mobile_data import BACKBONE_SHA, MobileFeatures, SIZE, VALIDATION
-from mobile_eval import predict
+from mobile_eval import check_validation, predict
 from mobile_metrics import CLASS_LIMITS, FLOOR, calibrate, f1, select
 from mobile_train import MobileHead
 
@@ -31,11 +31,11 @@ class Detector(nn.Module):
         return self.head(*self.features(rgb))
 
 
-def pack(model):
+def pack(model, side=SIZE):
     # Only storage is reduced. Cast once on load so CPU and WASM can use
     # standard FP32 operators without requiring half-precision hardware.
     buffer = io.BytesIO()
-    example = torch.zeros(1, SIZE, SIZE, 3, dtype=torch.uint8)
+    example = torch.zeros(1, side, side, 3, dtype=torch.uint8)
     torch.onnx.export(model.eval(), (example,), buffer, input_names=["rgb"], output_names=["raw"],
                       opset_version=17, do_constant_folding=True, dynamo=False)
     graph = onnx.load_model_from_string(buffer.getvalue())
@@ -62,13 +62,14 @@ def export(args):
     rows = [r for r in read_rows([args.objects, args.facades]) if r["fold"] == "val"]
     if len(rows) != info["validation_frames"] or {r["source"] for r in rows} != VALIDATION:
         raise ValueError("Expected the original validation set")
+    validation_sha256 = check_validation(rows)
     model = Detector(args.backbone, args.model/"mobile.pt")
-    weights = pack(model)
+    weights = pack(model, args.side)
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
     session = ort.InferenceSession(weights, options, providers=["CPUExecutionProvider"])
     # Sanity check the exported channel order and downcasting on a fixed input.
-    image = np.random.default_rng(800).integers(0, 256, (1, SIZE, SIZE, 3), dtype=np.uint8)
+    image = np.random.default_rng(800).integers(0, 256, (1, args.side, args.side, 3), dtype=np.uint8)
     with torch.inference_mode():
         diff = abs(session.run(["raw"], {"rgb": image})[0] - model(torch.from_numpy(image)).numpy())
     if not np.isfinite(diff).all() or diff.mean() > .03:
@@ -81,18 +82,20 @@ def export(args):
     # Use F1 for final calibration. Additional precision weighting can favor
     # nearly empty classes even with an explicit per-class error limit.
     cuts, stats = calibrate(rows, found, budget, quality_fn=f1)
-    report = dict(backbone_sha256=BACKBONE_SHA, onnx_sha256=sha256(weights).hexdigest(),
+    report = dict(input_side=args.side, backbone_sha256=BACKBONE_SHA, onnx_sha256=sha256(weights).hexdigest(),
                   onnx_bytes=len(weights), mean_export_error=float(diff.mean()),
                   backbone_parameters=sum(p.numel() for p in model.features.parameters()),
                   trained_parameters=sum(p.numel() for p in model.head.parameters()),
-                  selection=info, labels=LABELS, max_validation_fp=budget, per_class_fp=CLASS_LIMITS, calibration="macro F1",
+                  selection=info, validation_sha256=validation_sha256, labels=LABELS, max_validation_fp=budget, per_class_fp=CLASS_LIMITS, calibration="macro F1",
                   unconstrained_thresholds=initial, unconstrained_validation=before,
                   thresholds=cuts, validation=stats)
     args.weights.parent.mkdir(exist_ok=True, parents=True)
     args.report.parent.mkdir(exist_ok=True, parents=True)
     encoded = base64.b64encode(weights).decode("ascii")
+    version = "0.9" if "teacher" in info else "0.8"
     args.weights.write_text(
-        "// AtlasSense Mobile 0.8. Trained head CC BY-SA 4.0. See ml/README.md for credits.\n"
+        f"// AtlasSense Mobile {version}. Trained head CC BY-SA 4.0. See ml/README.md for credits.\n"
+        f"export const mobileSide={args.side}\n"
         f"export const mobileCuts={json.dumps(cuts)}\n"
         f'export const mobileWeights="{encoded}"\n', encoding="utf-8")
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
@@ -103,4 +106,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("objects", "facades", "backbone", "model", "weights", "report"):
         parser.add_argument("--"+name, type=Path, required=True)
+    parser.add_argument("--side", type=int, choices=(256, 320, 384), default=SIZE)
     export(parser.parse_args())

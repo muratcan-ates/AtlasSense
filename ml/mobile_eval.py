@@ -21,6 +21,7 @@ from mobile_metrics import FLOOR, decode
 HERE = Path(__file__).resolve().parent
 # Pin the exact images, reviewed classes and ground truth. These signatures
 # omit local filenames and are independent of manifest and annotation order.
+VALIDATION_SHA = "3c253efe0b531232d331a455a563c815f1d0acbeaeb6629e7b910227c064984b"
 TEST_SHA = {
     "LVIS v1": "59949ded8d662fb22ca36fec2f5a17fc9a306b7446ec8ca371c4f91e90bb2d8b",
     "CMP Facade Database": "af1fea261b079a21776867fffe41ee087d9524590556be929acb4b243767c27f",
@@ -34,6 +35,12 @@ def signature(rows):
                  b=sorted((o["label"], o["box"]) for o in r["boxes"]),
                  review=sorted(reviewed(r))) for r in sorted(rows, key=lambda r: r["key"])]
     return sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def check_validation(rows):
+    if any(r["fold"] != "val" for r in rows) or signature(rows) != VALIDATION_SHA:
+        raise ValueError("Validation data changed. Check images, annotations and split.")
+    return VALIDATION_SHA
 
 
 def held_out(paths):
@@ -67,13 +74,22 @@ def artifact(path):
     return base64.b64decode(literal("mobileWeights"), validate=True), cuts
 
 
+def input_side(session):
+    shape = session.get_inputs()[0].shape
+    if len(shape) != 4 or shape[1] not in (256, 320, 384) or list(shape) != [1, shape[1], shape[1], 3]:
+        raise ValueError("Invalid mobile ONNX input")
+    return shape[1]
+
+
 def predict(session, path, cuts):
+    side = input_side(session)
+    grid = side//8
     with Image.open(path) as im:
-        image = im.convert("RGB").resize((256, 256), Image.Resampling.BILINEAR)
+        image = im.convert("RGB").resize((side, side), Image.Resampling.BILINEAR)
     raw, = session.run(["raw"], {"rgb": np.asarray(image, dtype=np.uint8)[None]})
-    if raw.shape != (1, 32, 32, 4, 5) or not np.isfinite(raw).all():
+    if raw.shape != (1, grid, grid, 4, 5) or not np.isfinite(raw).all():
         raise ValueError("Invalid mobile ONNX output")
-    return decode(raw[0], cuts)
+    return decode(raw[0], cuts, grid)
 
 
 def complete(m):
@@ -154,6 +170,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("objects", "facades", "turkiye", "cones"):
         parser.add_argument("--"+name, type=Path, required=True, help="Prepared data.jsonl manifest")
-    parser.add_argument("--weights", type=Path, default=HERE.parent/"demo"/"mobile-weights.mjs")
+    parser.add_argument("--weights", type=Path, default=HERE/"work"/"v08.mjs")
     parser.add_argument("--output", type=Path, default=HERE/"work"/"mobile-metrics.json")
     run(parser.parse_args())

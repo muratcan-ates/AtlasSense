@@ -22,10 +22,50 @@ export function semanticLayer(label){
   return classify(normalized(label),false,true)
 }
 
+// A hint only schedules depth reads. It cannot become a detection or
+// contribute an old depth, label or camera pose to a subsequent capture.
+export function depthHints(snapshot,points){
+  const grid=snapshots.get(snapshot)
+  if(!grid)return null
+  const centers=points.filter(point=>!patchAt(grid,point))
+    .sort((a,b)=>b.score-a.score).slice(0,4).map(({u,v})=>[u,v])
+  return centers.length?{time:snapshot.time,centers}:null
+}
+
+// Only refine when each sample can address a distinct depth pixel. Accept
+// axis flips and quarter turns. Skip magnification, crops and unknown warps.
+// getDepthInMeters expects view UVs and performs the transform itself.
+function fineSize(info){
+  let {width,height}=info
+  const transform=info.normDepthBufferFromNormView
+  if(transform!=null){
+    const t=transform.matrix
+    if(t?.length!==16 || !Array.from(t).every(Number.isFinite) ||
+       t[3]!==0 || t[7]!==0 || t[15]!==1)return null
+    const axis=(a,b,offset)=>Math.abs(a)===1 && b===0 && offset===(a<0?1:0)
+    if(axis(t[4],t[0],t[12]) && axis(t[1],t[5],t[13])){
+      [width,height]=[height,width]
+    }else if(!axis(t[0],t[4],t[12]) || !axis(t[5],t[1],t[13]))return null
+  }
+  if(width<=48 && height<=48)return null
+  return [Math.min(width,128),Math.min(height,128)]
+}
+
+function readGrid(info,p,width,height,x0=0,y0=0,cols=width,rows=height){
+  const data=new Float32Array(cols*rows)
+  let count=0
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const z=info.getDepthInMeters((x+x0+.5)/width,(y+y0+.5)/height)
+    if(!Number.isFinite(z)||z<.3||z>5||Math.abs(p[14]-p[10]*z)>z)continue
+    data[y*cols+x]=z
+    count++
+  }
+  return {data,width,height,x0,y0,cols,rows,count}
+}
+
 // Read CPU depth synchronously while the matching image and XRView are valid.
-// The opaque result holds only copied geometry and a small axial depth grid.
-// It never retains camera pixels, a raw XRFrame, or the browser's depth object.
-export function snapshotDepth(sample,depthInfo){
+// No camera pixels, live depth objects or frame handles survive the callback.
+export function snapshotDepth(sample,depthInfo,hints=null){
   if(!validTime(sample?.time))return null
   const {time,worldFromCamera,projection}=sample
   try{
@@ -33,17 +73,19 @@ export function snapshotDepth(sample,depthInfo){
     const m=Array.from(worldFromCamera),p=Array.from(projection)
     const width=Math.min(depthInfo.width,48),height=Math.min(depthInfo.height,48)
     if(width<3 || height<3)return null
-    const data=new Float32Array(width*height)
-    let count=0
-    for(let row=0;row<height;row++)for(let col=0;col<width;col++){
-      const z=depthInfo.getDepthInMeters((col+.5)/width,(row+.5)/height)
-      if(!Number.isFinite(z)||z<.3||z>5||Math.abs(p[14]-p[10]*z)>z)continue
-      data[row*width+col]=z
-      count++
+    const base=readGrid(depthInfo,p,width,height)
+    if(base.count<7)return null
+    const tiles=[]
+    if(hints && time>hints.time && time-hints.time<=1000){
+      const size=fineSize(depthInfo)
+      if(size)for(const [u,v] of hints.centers.slice(0,4)){
+        const [w,h]=size
+        const x=Math.max(0,Math.floor(u*w)-5),y=Math.max(0,Math.floor(v*h)-5)
+        tiles.push(readGrid(depthInfo,p,w,h,x,y,Math.min(11,w-x),Math.min(11,h-y)))
+      }
     }
-    if(count<7)return null
     const token=Object.freeze({time})
-    snapshots.set(token,{data,width,height,m,p})
+    snapshots.set(token,{...base,m,p,tiles})
     return token
   }catch{
     // Even a partial read is unusable if the provider invalidates this frame.
@@ -51,20 +93,36 @@ export function snapshotDepth(sample,depthInfo){
   }
 }
 
-// Require a 3x3 to 5x5 patch inside the actual box, including its centre.
-// Sparse or mixed foreground/background measurements stay unplaced.
-function worldPoint({width,height,data,m,p},{box,u,v}){
+// Require a 3x3 to 5x5 patch inside both the current box and the sampled tile.
+function patchAt({width,height,x0,y0,cols,rows},{box,u,v}){
   const [left,top,w,h]=box
   const col=Math.floor(u*width),row=Math.floor(v*height)
   const rx=Math.max(1,Math.min(2,Math.floor(w*width/4)))
   const ry=Math.max(1,Math.min(2,Math.floor(h*height/4)))
-  if((col-rx+.5)/width<left || (col+rx+.5)/width>left+w ||
+  if(col-rx<x0 || col+rx>=x0+cols || row-ry<y0 || row+ry>=y0+rows ||
+     (col-rx+.5)/width<left || (col+rx+.5)/width>left+w ||
      (row-ry+.5)/height<top || (row+ry+.5)/height>top+h)return null
-  const center=data[row*width+col]
+  return {col:col-x0,row:row-y0,rx,ry}
+}
+
+function worldPoint(grid,point){
+  const {m,p}=grid,{u,v}=point
+  let region=grid,bounds=patchAt(grid,point)
+  // Refinement only solves undersampling. Never retry missing, noisy or
+  // contradictory depth on a different grid to obtain a positive result.
+  if(!bounds){
+    for(const tile of grid.tiles){
+      bounds=patchAt(tile,point)
+      if(bounds){region=tile;break}
+    }
+    if(!bounds)return null
+  }
+  const {col,row,rx,ry}=bounds,{data,cols}=region
+  const center=data[row*cols+col]
   if(!center)return null
   const patch=[]
   for(let y=row-ry;y<=row+ry;y++)for(let x=col-rx;x<=col+rx;x++){
-    const z=data[y*width+x]
+    const z=data[y*cols+x]
     if(z)patch.push(z)
   }
   const minimum=Math.ceil(.75*(rx*2+1)*(ry*2+1))

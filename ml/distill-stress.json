@@ -1,0 +1,351 @@
+{
+  "scope": "Reserved validation frames. Correlated synthetic perturbations, no field tests. Reviewed labels only, one pass, delta = v09 - v08.",
+  "manifest_sha256": "341bc871c6c83f844a29013f31c48867f98a589dfa86b1cd60f4150015cd3354",
+  "labels": [
+    "traffic cone",
+    "trash can",
+    "storefront",
+    "entrance"
+  ],
+  "models": {
+    "v08": {
+      "onnx_sha256": "f9ee0b339b36b05915e6ce665322da304e70d9b570de4e9144a7339aa6da558a",
+      "thresholds": [
+        0.7,
+        0.74,
+        0.64,
+        0.7
+      ]
+    },
+    "v09": {
+      "onnx_sha256": "d03ff29032cb4985b383604fe56704cf6cee05eb997ddfba9b22e55ece042a57",
+      "thresholds": [
+        0.7,
+        0.68,
+        0.62,
+        0.66
+      ]
+    }
+  },
+  "iou": 0.5,
+  "sources": {
+    "Türkiye": {
+      "frames": 5,
+      "groups": 5,
+      "sha256": "52513077612f1638bd6fe7ece080b2249b4ce9b6c603c7fdc726cb98061e3f18"
+    },
+    "ROD v4": {
+      "frames": 3,
+      "groups": 1,
+      "sha256": "23bcd76dd07380a6f9b62b4796f064010ed8403a09999cc87187789e99ede710"
+    }
+  },
+  "transforms": {
+    "clean": "Bilinear 256×256 RGB",
+    "blur": "Gaussian blur with radius 1.5 input pixels",
+    "low_light": "RGB byte values scaled by 0.35, rounded to nearest",
+    "noise": "Independent additive Gaussian RGB noise, sigma 12/255, clipped. PCG64 seeded from first 64 bits of each image SHA-256."
+  },
+  "conditions": {
+    "clean": {
+      "Türkiye": {
+        "v08": {
+          "storefront": {
+            "images": 3,
+            "targets": 19,
+            "tp": 2,
+            "fp": 4,
+            "fn": 17
+          },
+          "entrance": {
+            "images": 4,
+            "targets": 5,
+            "tp": 0,
+            "fp": 0,
+            "fn": 5
+          }
+        },
+        "v09": {
+          "storefront": {
+            "images": 3,
+            "targets": 19,
+            "tp": 3,
+            "fp": 1,
+            "fn": 16
+          },
+          "entrance": {
+            "images": 4,
+            "targets": 5,
+            "tp": 0,
+            "fp": 0,
+            "fn": 5
+          }
+        },
+        "delta": {
+          "storefront": {
+            "tp": 1,
+            "fp": -3,
+            "fn": -1
+          },
+          "entrance": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      },
+      "ROD v4": {
+        "v08": {
+          "traffic cone": {
+            "images": 3,
+            "targets": 3,
+            "tp": 0,
+            "fp": 0,
+            "fn": 3
+          }
+        },
+        "v09": {
+          "traffic cone": {
+            "images": 3,
+            "targets": 3,
+            "tp": 0,
+            "fp": 0,
+            "fn": 3
+          }
+        },
+        "delta": {
+          "traffic cone": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      }
+    },
+    "blur": {
+      "Türkiye": {
+        "v08": {
+          "storefront": {
+            "images": 3,
+            "targets": 19,
+            "tp": 1,
+            "fp": 1,
+            "fn": 18
+          },
+          "entrance": {
+            "images": 4,
+            "targets": 5,
+            "tp": 0,
+            "fp": 0,
+            "fn": 5
+          }
+        },
+        "v09": {
+          "storefront": {
+            "images": 3,
+            "targets": 19,
+            "tp": 1,
+            "fp": 1,
+            "fn": 18
+          },
+          "entrance": {
+            "images": 4,
+            "targets": 5,
+            "tp": 0,
+            "fp": 0,
+            "fn": 5
+          }
+        },
+        "delta": {
+          "storefront": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "entrance": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      },
+      "ROD v4": {
+        "v08": {
+          "traffic cone": {
+            "images": 3,
+            "targets": 3,
+            "tp": 0,
+            "fp": 0,
+            "fn": 3
+          }
+        },
+        "v09": {
+          "traffic cone": {
+            "images": 3,
+            "targets": 3,
+            "tp": 0,
+            "fp": 0,
+            "fn": 3
+          }
+        },
+        "delta": {
+          "traffic cone": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      }
+    },
+    "low_light": {
+      "Türkiye": {
+        "v08": {
+          "storefront": {
+            "images": 3,
+            "targets": 19,
+            "tp": 1,
+            "fp": 4,
+            "fn": 18
+          },
+          "entrance": {
+            "images": 4,
+            "targets": 5,
+            "tp": 0,
+            "fp": 1,
+            "fn": 5
+          }
+        },
+        "v09": {
+          "storefront": {
+            "images": 3,
+            "targets": 19,
+            "tp": 1,
+            "fp": 1,
+            "fn": 18
+          },
+          "entrance": {
+            "images": 4,
+            "targets": 5,
+            "tp": 0,
+            "fp": 0,
+            "fn": 5
+          }
+        },
+        "delta": {
+          "storefront": {
+            "tp": 0,
+            "fp": -3,
+            "fn": 0
+          },
+          "entrance": {
+            "tp": 0,
+            "fp": -1,
+            "fn": 0
+          }
+        }
+      },
+      "ROD v4": {
+        "v08": {
+          "traffic cone": {
+            "images": 3,
+            "targets": 3,
+            "tp": 0,
+            "fp": 0,
+            "fn": 3
+          }
+        },
+        "v09": {
+          "traffic cone": {
+            "images": 3,
+            "targets": 3,
+            "tp": 0,
+            "fp": 0,
+            "fn": 3
+          }
+        },
+        "delta": {
+          "traffic cone": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      }
+    },
+    "noise": {
+      "Türkiye": {
+        "v08": {
+          "storefront": {
+            "images": 3,
+            "targets": 19,
+            "tp": 2,
+            "fp": 3,
+            "fn": 17
+          },
+          "entrance": {
+            "images": 4,
+            "targets": 5,
+            "tp": 0,
+            "fp": 0,
+            "fn": 5
+          }
+        },
+        "v09": {
+          "storefront": {
+            "images": 3,
+            "targets": 19,
+            "tp": 0,
+            "fp": 1,
+            "fn": 19
+          },
+          "entrance": {
+            "images": 4,
+            "targets": 5,
+            "tp": 0,
+            "fp": 0,
+            "fn": 5
+          }
+        },
+        "delta": {
+          "storefront": {
+            "tp": -2,
+            "fp": -2,
+            "fn": 2
+          },
+          "entrance": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      },
+      "ROD v4": {
+        "v08": {
+          "traffic cone": {
+            "images": 3,
+            "targets": 3,
+            "tp": 0,
+            "fp": 0,
+            "fn": 3
+          }
+        },
+        "v09": {
+          "traffic cone": {
+            "images": 3,
+            "targets": 3,
+            "tp": 0,
+            "fp": 0,
+            "fn": 3
+          }
+        },
+        "delta": {
+          "traffic cone": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      }
+    }
+  }
+}

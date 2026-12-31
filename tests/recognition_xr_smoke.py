@@ -108,6 +108,7 @@ export async function loadDetector(){
       device.lag=device.nextLag||0
       device.captures.push([w,h,rgb(0,0),rgb(w-1,0),rgb(0,h-1)])
       if(device.hold)await new Promise(resolve=>device.resume=resolve)
+      if(device.narrow)return [{label:'entrance',score:.84,box:[.26,.89,.04,.10]}]
       return [
         {label:'person',score:.96,box:[.08,.4,.2,.2]},
         {label:'traffic cone',score:.92,box:[.4,.4,.2,.2]},
@@ -172,6 +173,20 @@ def check(page):
     page.wait_for_function("!!testXR.resume")
     page.evaluate("testXR.reset();testXR.hold=false;testXR.release()")
     page.evaluate("() => new Promise(resolve=>setTimeout(resolve,0))")
+    expect(markers.locator("li")).to_have_count(0)
+
+    # The first narrow box only schedules depth reads. Confirmation still
+    # requires two independently measured observations of the entrance.
+    page.evaluate("testXR.narrow=true;testXR.step()")
+    expect(status).to_contain_text("0 konum ölçümü")
+    expect(markers.locator("li")).to_have_count(0)
+    page.evaluate("testXR.step()")
+    expect(status).to_contain_text("1 konum ölçümü")
+    expect(markers).to_contain_text("Giriş")
+    expect(markers.locator("button")).to_have_count(0)
+    page.evaluate("testXR.step()")
+    expect(markers.locator("button")).to_have_count(1)
+    page.evaluate("testXR.narrow=false;testXR.reset()")
     expect(markers.locator("li")).to_have_count(0)
 
     # A missing depth frame can list predictions but cannot inherit a prior

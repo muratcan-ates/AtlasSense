@@ -39,31 +39,37 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
-### 0.8 Mobil model
+### 0.9 küçük nesnelerde derinlik
+
+`recognition_xr_smoke.py` görüntü genişliğinin %4’ünü kaplayan bir giriş kutusunu üç kez gönderir. İlkinde yalnızca görüntüde görünür. Sonraki karede yeterli derinlikle konum alır. Üçüncü karede ikinci geçerli ölçüm gelince onay düğmesi açılır. Model tahminleri ve sensörler bu testte simüle edilir. `demo/live-pipeline.test.mjs` değişen poz, kayıp görüntü, yetersiz derinlik ve örnek sayısı sınırını da denetler.
+
+### 0.9 Mobil model
 
 1. **Canlı tanıma** sekmesinde sokak seçeneği kapalıyken **Mobil modeli bu cihazda ölç** ile başlayın. İzin penceresi açılmamalı. Bir ısınma ve on denemeden sonra ortanca ile en uzun süre görünmeli. Sayfadan ayrılmak devam eden ölçümü iptal etmeli. Model indirmeyi engellediğinizde tekrar deneyebilmelisiniz.
 2. Sokak seçeneğini açın. Mobil modda DINOv2 indirilmemeli. Canlı görüntüyü durdurup fotoğrafa geçtiğinizde Mobil seçili kalmalı. Mobil fotoğraf analizinde yakın tarama bölgeleri olmamalı. **v0.7 Ayrıntılı** seçeneğine geçin ve yeniden analiz edin.
 3. Hız karşılaştırmasında aynı fiziksel cihaz, tarayıcı ve görüntüleri kullanın. Model yükleme, ısınma, yalnızca sokak tahmini, tam kamera analizi ve kaçırılan kareleri ayrı kaydedin. Düşük pil, ısınma, zayıf ışık ve kamera hareketini ayrıca deneyin. Masaüstü sonuçlarını fiziksel telefon ölçümü olarak kullanmayın.
 
-Aşağıdaki ek testler gerçek modelleri yerel dosyalardan açar. Playwright istekleri yerelden karşılar. İlk iki komut yalnızca sabitlenmiş ONNX Runtime Web paketinin `dist` dizinini gerektirir. Üçüncü komut dört veri manifestini de kullanır. Son komut için Transformers.js 3.7.6 paketinin `dist` dizini ve [DINOv2 sürümünün](https://huggingface.co/Xenova/dinov2-small/tree/c2bb04a51fab207c420665f1946016107bffc701) `config.json` ile `onnx/model_quantized.onnx` dosyaları gerekir.
+Hız ölçümünün ardından **Mobil model örnekte neleri buldu?** bölümünü açın. İşaretlerin biçimi ve metin tablosu tutarlı olmalı. Doğru ve kaçan sayılarının toplamı konide 2, çöp kutusunda 1, mağaza bölgelerinde 6, girişlerde 2 olmalı. Ölçümü tekrarlayın. Eski sonuçlar kalmamalı ve örnekten haritaya işaret aktarılmamalı.
+
+Playwright ve Chromium ile aşağıdaki ek kontroller gerçek ağırlıkları yerel dosyalardan çalıştırır. İki sürümde de aynı WebAssembly çalışma ortamı kullanılır. Veri manifestleri için [model kartını](../ml/README.md) izleyin.
 
 ```sh
-npm install --prefix ml/work/js onnxruntime-web@1.23.2 @huggingface/transformers@3.7.6 esbuild
+mkdir -p ml/work
+git show f0b16ad:demo/mobile-weights.mjs > ml/work/v08.mjs
+npm install --prefix ml/work/js onnxruntime-web@1.23.2 esbuild
 ORT=ml/work/js/node_modules/onnxruntime-web/dist
-HF=ml/work/js/node_modules/@huggingface/transformers/dist
 ESBUILD=ml/work/js/node_modules/.bin/esbuild python scripts/build_demo.py dist/AtlasSense.html
 python tests/mobile_device_smoke.py --ort "$ORT"
 python tests/mobile_device_smoke.py --ort "$ORT" --html dist/AtlasSense.html
-python tests/mobile_browser_eval.py --ort "$ORT" \
+python tests/mobile_browser_eval.py --ort "$ORT" --baseline ml/work/v08.mjs \
   --objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl \
   --turkiye ml/data/turkiye/data.jsonl --cones ml/data/cones/data.jsonl \
-  --output ml/work/mobile-browser.json
+  --output ml/work/distill-browser.json
 python tests/mobile_benchmark.py --objects ml/data/objects/data.jsonl \
-  --transformers "$HF" --dino ml/data/dinov2-small --ort "$ORT" \
-  --output ml/work/mobile-speed.json
+  --baseline ml/work/v08.mjs --ort "$ORT" --output ml/work/distill-speed.json
 ```
 
-Süre ölçümü iki ayrı tarayıcı bağlamını ve 10 LVIS karesini kullanır. Her karede ilk çalışan model değişir. Doğruluk ölçümü mobil modelin tarayıcıda en uzun kenarı 640 pikselle sınırlanmış karelerden ürettiği kutuları sayar. Bu iki deneyde de kamera, temel algılayıcı ve AR kapalıdır.
+Süre ölçümü iki ayrı tarayıcı bağlamı ve 10 LVIS karesi kullanır. Modeller üç tur boyunca sırayla çalışır. Ölçümü ağır başka işlemler çalışmıyorken yapın. Doğruluk deneyi her mobil model için uzun kenarı en fazla 640 piksele indirilmiş kareleri kullanır. İki deney de temel algılayıcı, kamera veya AR çalıştırmaz. Değişik bir aday için son iki komuta `--weights ml/work/candidate.mjs` eklenebilir. Eski 0.7 ve 0.8 karşılaştırmasını yeniden çalıştırmak için [0.8 test planındaki](https://github.com/muratcan-ates/AtlasSense/blob/f0b16ad/tests/README.md) iki ölçüm komutuna `--weights ml/work/v08.mjs` ekleyin.
 
 ## Canlı model ve cihaz kontrolü
 

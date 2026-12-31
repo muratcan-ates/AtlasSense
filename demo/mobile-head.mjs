@@ -2,18 +2,18 @@ import {overlap,streetLabels,suppress} from './street-head.mjs'
 
 // Parity with ml/mobile_metrics.py. A cell covers 8 × 8 input pixels.
 // The four independent labels permit e.g. a doorway inside a storefront.
-export function decodeMobile(raw,cuts){
-  if(raw?.length!==32*32*4*5 || cuts?.length!==4 ||
+export function decodeMobile(raw,cuts,grid=32){
+  if(![32,40,48].includes(grid) || raw?.length!==grid*grid*4*5 || cuts?.length!==4 ||
       !Array.from(cuts).every(n=>Number.isFinite(n)&&n>=.6&&n<=1)){
     throw Error('Geçersiz mobil model çıktısı veya eşiği.')
   }
   const candidates=[]
-  const radius=n=>Math.exp(Math.min(2.8,Math.max(-3,n)))/32
+  const radius=n=>Math.exp(Math.min(2.8,Math.max(-3,n)))/grid
   for(let i=0;i<raw.length;i+=5){
     const z=raw[i]
     if(!Number.isFinite(z)||z<Math.log(.6/.4))continue
     const cell=Math.floor(i/20),label=streetLabels[(i/5)%4]
-    const u=(cell%32+.5+raw[i+1])/32,v=((cell>>5)+.5+raw[i+2])/32
+    const u=(cell%grid+.5+raw[i+1])/grid,v=(Math.floor(cell/grid)+.5+raw[i+2])/grid
     if(![u,v,raw[i+3],raw[i+4]].every(Number.isFinite))continue
     const w=radius(raw[i+3]),h=radius(raw[i+4])
     const x=Math.max(0,u-w),y=Math.max(0,v-h)

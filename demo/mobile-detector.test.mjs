@@ -1,12 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadMobileDetector} from './mobile-detector.mjs'
+import {decodeMobile as decodeGrid} from './mobile-head.mjs'
 
 const frame={width:640,height:480}
 const boxes=[{label:'traffic cone',score:.83,box:[.2,.3,.1,.2]}]
 
-function fixture(t){
-  const draws=[],rgba=new Uint8ClampedArray(256*256*4),cuts=[.6,.7,.8,.9]
+function fixture(t,side=256){
+  const grid=side/8
+  const draws=[],rgba=new Uint8ClampedArray(side*side*4),cuts=[.6,.7,.8,.9]
   const ctx={
     drawImage:(...args)=>draws.push(args),
     getImageData(){
@@ -26,7 +28,7 @@ function fixture(t){
   class Tensor{
     constructor(type,data,dims){Object.assign(this,{type,data,dims,dispose:t.mock.fn()})}
   }
-  const raw=new Tensor('float32',new Float32Array(20480),[1,32,32,4,5])
+  const raw=new Tensor('float32',new Float32Array(grid*grid*20),[1,grid,grid,4,5])
   const session={
     inputNames:['rgb'],outputNames:['raw'],
     run:t.mock.fn(async()=>({raw})),release:t.mock.fn()
@@ -34,8 +36,9 @@ function fixture(t){
   const create=t.mock.fn(async()=>session)
   const ort={env:{wasm:{}},Tensor,InferenceSession:{create}}
   const decodeMobile=t.mock.fn(()=>boxes)
-  const runtime=async()=>({ort,decodeMobile,mobileWeights:'AAD/',mobileCuts:cuts})
-  const open=()=>loadMobileDetector(undefined,runtime)
+  const open=mobileSide=>loadMobileDetector(undefined,async()=>({
+    ort,decodeMobile,mobileWeights:'AAD/',mobileCuts:cuts,mobileSide
+  }))
   return {draws,rgba,cuts,ctx,canvas,raw,session,create,ort,decodeMobile,open}
 }
 
@@ -62,7 +65,7 @@ test('mobile loads embedded bytes in WASM and snapshots a full XR or photo canva
     assert.deepEqual([...rgb.data.slice(-3)],[10,11,12])
     await assert.rejects(detector.detect(frame),/hazır değil/)
     assert.deepEqual(await result,boxes)
-    assert.deepEqual(decodeMobile.mock.calls.at(-1).arguments,[raw.data,cuts])
+    assert.deepEqual(decodeMobile.mock.calls.at(-1).arguments,[raw.data,cuts,32])
     assert.ok(rgb.data.every(x=>x===0))
     assert.equal(rgb.dispose.mock.callCount(),1)
   }
@@ -136,4 +139,48 @@ test('cancel discards late output, tolerates transferred pixels and releases the
   assert.equal(decodeMobile.mock.callCount(),0)
   assert.equal(raw.dispose.mock.callCount(),1)
   assert.equal(session.release.mock.callCount(),1)
+})
+
+for(const side of [256,320,384]){
+  test(`mobile ${side}px uses the correct RGB input, grid and normalized coordinates`,async t=>{
+    const grid=side/8
+    const {open,raw,canvas,ctx,session,draws,decodeMobile,cuts}=fixture(t,side)
+    const detector=await open(side)
+    assert.deepEqual([canvas.width,canvas.height],[side,side])
+    const x=grid-4,y=grid-3
+    raw.data.set([2,.25,-.25,0,0],(y*grid+x)*20)
+    decodeMobile.mock.mockImplementation(decodeGrid)
+    const found=await detector.detect(frame)
+    assert.deepEqual(draws[0],[frame,0,0,640,480,0,0,side,side])
+    assert.deepEqual(ctx.clearRect.mock.calls[0].arguments,[0,0,side,side])
+    const [{rgb}]=session.run.mock.calls[0].arguments
+    assert.deepEqual(rgb.dims,[1,side,side,3])
+    assert.equal(rgb.data.length,side*side*3)
+    assert.deepEqual(decodeMobile.mock.calls[0].arguments,[raw.data,cuts,grid])
+    assert.equal(found.length,1)
+    assert.equal(found[0].label,'traffic cone')
+    const expected=[x-.25,y-.75,2,2].map(n=>n/grid)
+    assert.ok(found[0].box.every((n,i)=>Math.abs(n-expected[i])<1e-12))
+    if(side===256)assert.deepEqual(found,decodeGrid(raw.data,cuts))
+    // The minimum normalized box size stays fixed across resolutions.
+    raw.data.set([2,0,0,Math.log(.0034*grid),0],(y*grid+x)*20)
+    assert.equal(decodeGrid(raw.data,cuts,grid).length,0)
+    raw.data[(y*grid+x)*20+3]=Math.log(.0036*grid)
+    assert.equal(decodeGrid(raw.data,cuts,grid).length,1)
+    raw.dims=[1,grid/2,grid*2,4,5]
+    await assert.rejects(detector.detect(frame),/işleyemedi/)
+    assert.equal(decodeMobile.mock.callCount(),1)
+    await detector.dispose()
+  })
+}
+
+test('mobile rejects unsupported input sizes and mismatched decoder grids',async t=>{
+  const {open,create,raw,cuts}=fixture(t)
+  for(const side of [null,0,288,512,320.5,'320',NaN]){
+    await assert.rejects(open(side),/yüklenemedi/)
+  }
+  assert.equal(create.mock.callCount(),0)
+  assert.throws(()=>decodeGrid(raw.data,cuts,40),/Geçersiz/)
+  assert.throws(()=>decodeGrid(new Float32Array(36*36*20),cuts,36),/Geçersiz/)
+  assert.throws(()=>decodeGrid(raw.data,cuts,'32'),/Geçersiz/)
 })

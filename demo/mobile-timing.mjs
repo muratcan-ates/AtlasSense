@@ -18,7 +18,7 @@ async function load(){
 }
 
 export function mobileTiming(button,status,{source=prepare,open=load,clock=()=>performance.now(),
-    pause=()=>new Promise(resolve=>setTimeout(resolve,0))}={}){
+    pause=()=>new Promise(resolve=>setTimeout(resolve,0)),reset=()=>{},onSample=()=>{}}={}){
   let active
   function cancel(){
     const previous=active
@@ -33,6 +33,7 @@ export function mobileTiming(button,status,{source=prepare,open=load,clock=()=>p
     const run={}
     active=run
     button.disabled=true
+    reset()
     status.textContent='Örnek görüntü ve mobil model yükleniyor…'
     let result
     try{
@@ -43,18 +44,23 @@ export function mobileTiming(button,status,{source=prepare,open=load,clock=()=>p
       status.textContent='Örnek görüntü işleniyor…'
       await run.model.detect(run.canvas)
       const times=[]
+      let predictions
       for(let i=0;i<10;i++){
         if(active!==run)return
         await pause()
         if(active!==run)return
         const start=clock()
-        await run.model.detect(run.canvas)
+        predictions=await run.model.detect(run.canvas)
         times.push(clock()-start)
       }
       if(!times.every(t=>Number.isFinite(t)&&t>=0))throw Error('Zaman ölçülemedi.')
+      if(active!==run)return
       times.sort((a,b)=>a-b)
       const ms=Math.round((times[4]+times[5])/2)
       result='AtlasSense Mobil · 10 denemede ortanca süre '+ms+' ms. En yavaş deneme '+Math.round(times[9])+' ms.'
+      // Rendering happens outside of the timing interval. Use only the last
+      // result, never the sum of ten repetitions of the same scene.
+      try{onSample(run.canvas,predictions)}catch{result+=' Örnek karşılaştırması açılamadı.'}
     }catch{
       result='Ölçüm yapılamadı. Bağlantıyı ve tarayıcı desteğini kontrol et.'
     }finally{

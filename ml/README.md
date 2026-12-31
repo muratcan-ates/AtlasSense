@@ -1,105 +1,129 @@
-# AtlasSense Mobil 0.8
+# AtlasSense Mobil 0.9
 
-**Deneysel sokak algılayıcısı.** Canlı kamera, AR ve fotoğrafta kullanıcı **AtlasSense Mobil** seçeneğini açabilir. Varsayılan tercih [0.7 Ayrıntılı](v0.7.md) olarak kaldı. İki modelden biri çalışır. Mobil, fotoğrafta da yalnız bir kez bakar. İki model de koni ve çöp kutusunu değişken, mağaza cephesi ve bina girişini sabit adayı olarak işaretler. Anlık yaya gibi sınıflar temel modelden gelir.
+AtlasSense’in deneysel sokak modeli tek karede **trafik konisi, çöp kutusu, mağaza bölgesi ve bina girişi** arar. Canlı kamera, AR ve fotoğraf için ayarlarda **Deneysel sokak modelini de kullan** kutusunu açıp **AtlasSense Mobil 0.9** seçin. **Mobil modeli bu cihazda ölç** ile kamera izni vermeden süreyi ve etiketli yapay örnek üzerindeki hataları inceleyebilirsiniz. Aynı sahne 10 kez işlense de son tahminler yalnızca bir kez sayılır.
 
-Bir işaretin eksik olması yolun açık olduğunu göstermez. Sabit durarak veya masa başında deneyin. Bu prototip yer, marka, yön, kapının kullanılabilirliği veya güvenli geçiş hakkında karar vermez. Fiziksel telefon ve saha doğrulaması yapılmadı.
+**Kullanım sınırı** · Ekranda işaret olmaması yolun açık olduğu anlamına gelmez. İşaretler yanlış sınıfta veya yanlış konumda olabilir. Uygulama bağımsız yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ölçümler masaüstünde ve kayıtlı görüntülerle yapıldı. Fiziksel telefon ve saha doğrulaması yapılmadı.
 
-## Sonuçlar
+## Gerçek görüntüler
 
-**242 gerçek karede tek geçiş.** [Ölçüm dosyası](mobile-metrics.json) her sınıfın kapsamını ve iki sürüm arasındaki farkları içerir. 0.7’de kesinlik %42,6, yakalama %17,5 düzeyindeydi. Mobil daha az yanlış işaretle birlikte daha az gerçek nesne buldu. Bu nedenle Ayrıntılı seçili gelir.
+**242 kare, 758 etiket** · Önceki Mobil modelin kesinliği %40,8, yakalama oranı %12,0. Bu sürümün kesinliği %54,2, yakalama oranı %15,4.
 
-| Sınıf | Etiket | 0.7 doğru / yanlış / kaçan | Mobil doğru / yanlış / kaçan | Mobil kesinlik | Mobil yakalama |
+| Sınıf | Etiket | 0.8 doğru / yanlış / kaçan | 0.9 doğru / yanlış / kaçan | Yeni bulunan | Artık bulunamayan |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Trafik konisi | 225 | 26 / 16 / 199 | 18 / 21 / 207 | %46,2 | %8,0 |
-| Çöp kutusu | 88 | 25 / 30 / 63 | 7 / 16 / 81 | %30,4 | %8,0 |
-| Mağaza cephesi | 318 | 55 / 115 / 263 | 38 / 73 / 280 | %34,2 | %11,9 |
-| Bina girişi | 127 | 27 / 18 / 100 | 28 / 22 / 99 | %56,0 | %22,1 |
-| Toplam | 758 | 133 / 179 / 625 | 91 / 132 / 667 | %40,8 | %12,0 |
+| Trafik konisi | 225 | 18 / 21 / 207 | 22 / 8 / 203 | 11 | 7 |
+| Çöp kutusu | 88 | 7 / 16 / 81 | 9 / 6 / 79 | 6 | 4 |
+| Mağaza bölgesi | 318 | 38 / 73 / 280 | 52 / 69 / 266 | 28 | 14 |
+| Bina girişi | 127 | 28 / 22 / 99 | 34 / 16 / 93 | 14 | 8 |
+| Toplam | 758 | 91 / 132 / 667 | 117 / 99 / 641 | 59 | 33 |
 
-Küçük konilerde 213 etiketin 22’si önceki tek geçişte, 14 tanesi Mobil’de yakalandı. v0.7’nin ek taramalı kamera deneyi 48 küçük koni buldu. Bu ek tarama süreye bağlıdır.
+213 küçük koniden önceki sürüm 14, yeni sürüm 18 tanesini buldu. Dört sınıfta iki sürümün de kaçırdığı 608 nesne var. Her iki sürümün bulduğu nesne sayısı 58.
 
-**Ek gerçek fotoğraflar.** 11 Türkiye karesindeki 38 mağaza bölgesinde 0.7 için 6 doğru, 5 yanlış, Mobil için 7 doğru, 17 yanlış ölçüldü. Türkiye’deki 7 girişte Mobil için 1 doğru, 1 yanlış var. Önceki raporda bu girişler yoktu. ROD v4’teki 7 büyük konide 0.7 için 4 doğru, 2 yanlış, Mobil için 4 doğru, 2 yanlış çıktı. Bunlar sınırlı örneklerdir.
+Sahne farklılıklarına duyarlılığı göstermek için LVIS ve CMP içinden görüntüleri eşli olarak 5.000 kez yeniden örnekledik. 0.9 eksi 0.8 değişimi için %95 yüzdelik aralık doğru işaret sayısında 5 ile 48, yanlış işaret sayısında -61 ile -4 arasında. Bu aralıklar yalnız bu veri üzerindeki değişkenliği gösterir.
 
-**Deney geçmişi.** İlk 14 turun ardından toplam yanlış sayısına göre eşik seçilen ilk aday 242 karede 84 doğru ve 160 yanlış işaret verdi. Özellikle çöp kutusundaki 75 yanlış işareti gördükten sonra kutu örtüşmesini hesaba katan ek eğitim ve sınıf başına hata sınırı uygulandı. Eşikler yalnızca doğrulamada hesaplandı. Gerçek görüntüler yeniden kullanıldığından bu karşılaştırma tamamen bağımsız bir son test sayılmamalı.
+[Karşılaştırma verisi](distill-metrics.json) aynı 132 LVIS ve 110 CMP karesinde iki sürümün de ONNX dosyasını yeniden çalıştırır. Yalnızca ilgili sınıf için incelenmiş kareler sayılır. Skor sırasıyla, bir tahmin aynı sınıftaki en fazla bir kullanılmamış etikete bağlanabilir. Kesişim/birleşim en az 0,50 olmalıdır. Fazladan kutular ve hatalı konumlar yanlış işaret sayılır. Bir kenarı karenin ilgili boyutunun %8’inden kısa olan nesneler küçüktür. Kesinlik, modelin ürettiği işaretlerin ne kadarının doğru olduğunu gösterir. Yakalama oranı, görüntülerdeki etiketli nesnelerin ne kadarının bulunduğunu gösterir.
 
-**Ayrı yapay sahne deneyi.** [Yapay test](mobile-synthetic.json) yalnızca son karşılaştırmada çalıştırıldı. 65 Türkçe tabelalı sokak sahnesinde 0.7 → Mobil sonuçları 372 doğru, 70 yanlış → 416 doğru, 102 yanlış. Diğer 116 yapay görüntüde 172 doğru, 25 yanlış → 144 doğru, 56 yanlış. Eğitimde aynı üreticilerden farklı sahneler bulunur. Bu sonuçları gerçek karelere katmadık.
+Aynı 242 kare önceki geliştirme turlarında da incelendi. Bu sonuçlar yeni bir bağımsız saha deneyi olarak yorumlanamaz. Bu turda model ve eşikler seçimden sonra donduruldu. Deney tek tam kareye aittir. Temel algılayıcı, yakın tarama, ardışık mağaza denetimi, derinlik, AR ve katman birleştirme bu karşılaştırmanın dışında kalır.
 
-**Karşılaştırma yöntemi.** [0.7](v0.7.md) için aynı karelerde arşivlenmiş [0.5 çöp kutusu ve giriş](metrics.json) ile [0.6 koni ve mağaza](detail-metrics.json) sonuçları kullanılır. Her iki sürüm de Python’da tam karede bir geçiş yapar. LVIS 132 ve CMP 110 gerçek kare içerir. Her sınıfta yalnız o sınıfın incelendiği kareler sayılır. En yüksek skordan başlayarak her tahmin aynı sınıftaki tek bir kullanılmamış etikete eşlenir. Kesişim/birleşim en az 0,50 olmalıdır. Fazla kutular ve yanlış konumlanan kutular da yanlış tespittir. Küçük nesnelerde genişlik veya yükseklik, görüntünün ilgili boyutunun %8’inden azdır.
+### Ek kontroller
 
-Kesinlik doğru işaretlerin tüm tahminlere, yakalama ise doğru işaretlerin tüm etiketlere oranıdır. Toplamlar dört sınıfın sayıları toplanarak hesaplanır. Bir fotoğrafta birden fazla hedef bulunabilir. Yakın tarama, temel algılayıcı, 20 sonuçlu ortak kamera listesi, ardışık kare denetimi, derinlik ve AR takibi bu sayılara girmez. [Ayrıntılı ek tarama sonuçları](focus-metrics.json) ayrı bir deneydir.
-
-### Tarayıcı ve performans
-
-[Chromium doğruluk deneyi](mobile-browser.json) yalnız Mobil’i çalıştırdı. Kamera hazırlığını taklit etmek için fotoğrafın uzun kenarı en fazla 640 piksele indirildi. Aynı 242 kareyi WebAssembly ile işleyen model 95 doğru ve 124 yanlış işaret üretti, 663 nesneyi kaçırdı. Kesinlik %43,4, yakalama %12,5. Tarayıcının yeniden boyutlandırması ve sayısal farklar Python sonuçlarını değiştirebilir.
-
-[Hız deneyi](mobile-speed.json) masaüstü Chromium 158.0.8127.0 üzerinde, ayrı tarayıcı bağlamlarında ve yerel çalışma dosyalarıyla yapıldı. LVIS test kareleri kimliğe göre sıralandı. Küçük koni içeren ilk 10 kare seçildi. Her karede modellerin çalışma sırası değişti. İndirme, model yükleme ve birer ısınma karesi süreye girmez. Ölçülen süre yalnız sokak algılayıcısının bir tam karedeki çalışmasıdır.
-
-| Ölçü | 0.7 Ayrıntılı, tek geçiş | Mobil |
+| Gerçek ek küme | 0.8 | 0.9 |
 | --- | ---: | ---: |
-| Ortanca süre | 443,85 ms | 29,1 ms |
-| 90. yüzdelik | 501,3 ms | 56,3 ms |
+| Türkiye, 11 fotoğraf, 38 mağaza bölgesi | 7 doğru, 17 yanlış | 1 doğru, 5 yanlış |
+| Türkiye, 7 giriş | 1 doğru, 1 yanlış | 0 doğru, 0 yanlış |
+| ROD v4, 7 büyük koni | 4 doğru, 2 yanlış | 4 doğru, 3 yanlış |
 
-Ortanca sürelerin oranı 15,25. Sunucudaki işlemci yükü sonuçları etkiler. Bu oran telefonun, tam uygulamanın veya kamera kare hızının değişimini ifade etmez. Eski DINOv2 kodlayıcısı tek başına 24.451.943 bayt. Mobil’in ONNX modeli 698.681 bayt, Base64 kodlu modül yaklaşık 0,93 MB. WebAssembly çalışma dosyaları ayrıca yaklaşık 12 MB. Bunlar diskteki boyutlar, ağda sıkıştırılmış aktarım ölçülmedi.
+**Türkiye örneklerinde gerileme var.** Yeni sürüm 38 mağaza bölgesinden yalnız birini buldu ve yedi girişin tümünü kaçırdı. Yanlış işaretler azalırken doğru işaretler de azaldı. Bu 11 fotoğraf farklı semtleri, ışık koşullarını ve çekim açılarını temsil etmeye yetmez.
 
-**Kendi cihazınızda** Canlı tanıma sekmesinde **Mobil modeli bu cihazda ölç** düğmesine basın. Kamera izni vermeniz gerekmez. Tek bir yapay sahneyle bir ısınma ve 10 ölçüm yapar. İndirme, görüntünün ilk açılışı, temel model ve derinlik ölçüm dışındadır. Ağ üzerinden sonuç gönderilmez. Canlı kamera başlatıldığında veya sayfadan ayrıldığınızda ölçüm durur. Sekme görünürken çalışan yerel HTML, WebAssembly’yi ana iş parçacığında çalıştırır. HTTP(S) üzerinden destek varsa Worker kullanılır. Tam kamera akışında arayüzde gösterilen süre diğer modelleri de içerir.
+Ayrı yapay testte Türkçe tabelalı 65 sahnede 416 doğru, 102 yanlış → 377 doğru, 67 yanlış. Diğer 116 yapay sahnede 144 doğru, 56 yanlış → 127 doğru, 74 yanlış. Aynı üreticiden başka görüntüler eğitimde de yer aldı. Yapay sonuçlar gerçek karelere eklenmedi.
 
-## Eğitim ve model seçimi
+[Ek görüntü deneyi](distill-stress.json) eğitim, model seçimi ve ana test dışında bırakılmış beş Türkiye ve üç ROD karesini kullanır. Üç koni fotoğrafı aynı çekim grubundandır. Her iki modele aynı 256 × 256 kaynak pikseller verilir. Modelin kendi giriş boyutuna ölçekleme daha sonra yapılır. Bulanıklaştırma (1,5 piksel yarıçap), parlaklık azaltma (0,35 kat) ve gürültü (standart sapma 12/255) ayrı ayrı uygulanır. Aynı sekiz fotoğrafın türevleri bağımsız gözlem sayılmaz. Burada çöp kutusu etiketi yoktur.
 
-[0.6 veri dökümü](v0.6.md#veri) ve sahne grupları korundu. 2.161 eğitim görüntüsünün 494’ü LVIS, 396’sı CMP, 62’si Türkiye, 40’ı ROD, 919’u yapay, 250’si kompozit. Yalnız eğitimde 1.702 ek kırpma var. 3.863 eğitim görünümü ve 217 ayrı doğrulama karesi kullanıldı. Yeni saha çekimi yapılmadı. Eğitim, ayar ve test bölümleri kırpmadan önce ayrılır. Ek Türkiye ve ROD testleri eşik seçiminde kullanılmaz.
+| Koşul, 27 etiket | 0.8 doğru / yanlış / kaçan | 0.9 doğru / yanlış / kaçan |
+| --- | ---: | ---: |
+| Kaynak | 2 / 4 / 25 | 3 / 1 / 24 |
+| Bulanıklık | 1 / 1 / 26 | 1 / 1 / 26 |
+| Düşük ışık | 1 / 5 / 26 | 1 / 1 / 26 |
+| Gürültü | 2 / 3 / 25 | 0 / 1 / 27 |
 
-- 256 × 256 RGB bayt görüntü modelin içinde normalize edilir. ImageNet ağırlıklı MobileNetV3 Small modelinin ilk 10 bloğu donduruldu. 4, 8, 16 ve 32 piksel aralıklı özellikler birleştirildi. 282.368 sabit ve 46.212 eğitilmiş parametre var.
-- 32 × 32 hücrede dört bağımsız sınıfın her biri için skor, iki merkez kayması ve iki logaritmik boyut tahmin edilir. Focal loss ve kutu boyutuna göre ağırlıklandırılmış Smooth L1 kullanılır. İncelenmemiş sınıfların negatif örnek ağırlığı 0,025’tir. Yapay sahnelerin katkısı 0,25, kompozitlerin 0,60 ile çarpılır.
-- Her turda 0,60 ile 0,94 arasında 0,02 adımla her sınıf için eşik aranır. Tur puanı, dört sınıfın F1 × √kesinlik ölçüsünün ortalamasıdır. Seçilen model ONNX’e çevrilir. Çok boyutlu ağırlıklar FP16 saklanır ve hesaplama FP32 yapılır.
-- **Yanlış işaret sınırı.** 0.7’nin 217 doğrulama karesindeki 125 yanlış işareti (14 koni, 22 çöp kutusu, 72 mağaza, 17 giriş) temel alındı. Son ONNX modeli üzerinde her sınıfta önceki yanlış sayısının en fazla %80’ine izin veren (sırayla 11, 17, 57, 13) ve her sınıfta en az bir doğru tespit yapan eşik bileşimi seçilir. Bu sınır doğrulama kümesine aittir. Test sonuçlarına veya gerçek kullanıma garanti vermez.
-- İlk aşama 0,60 ve üzerindeki aynı sınıf kutularında örtüşme 0,35’i aştığında en yüksek skoru tutar. Sınıf eşiklerinden önce 20 aday sınırı uygulanır. Kalabalık sahnelerde bu sınır başka bir sınıftaki geçerli adayı dışarıda bırakabilir. Koniler dışında örtüşmesi en az 0,35 olan komşu kutuların konumları skorun küpüyle ağırlıklandırılır. Sınıf eşiğinden sonra bir kez daha yinelenen kutular elenir. Skorlar kalibre edilmiş olasılıklar değildir.
+## Tarayıcı ve hız
 
-İlk 14 turda en yüksek doğrulama puanını 10. tur aldı. Eğitime bu turdaki ağırlıklarla devam edildi. Yedi ek turda kutuların kesişim/birleşim hatası kayba eklendi. Pozitif sınıflandırma kaybı zayıf örtüşen kutularda azaltıldı. Ağırlıkların üstel hareketli ortalaması kullanıldı. Sınıf başına hata sınırı altında en yüksek tur puanını 5. ek tur aldı. Son ONNX çıktısında sınıf sınırları korunarak makro F1 en yükseğe çıkarıldı.
+| Masaüstü Chromium 158.0.8127.0 | Mobil 0.8 | Mobil 0.9 |
+| --- | ---: | ---: |
+| Model girişi | 256 × 256 | 384 × 384 |
+| ONNX verisi, bayt | 698681 | 698681 |
+| Ortanca süre, 30 ölçüm | 34,05 ms | 40,9 ms |
+| 90. yüzdelik | 109,3 ms | 79,8 ms |
+| Tarayıcıda 242 kare, doğru / yanlış / kaçan | 95 / 124 / 663 | 112 / 103 / 646 |
 
-[Doğrulama ve eşikler](mobile-validation.json) toplam 77 doğru ve 89 yanlış işaret içerir. Trafik konisi 0,7 · Çöp kutusu 0,74 · Mağaza cephesi 0,64 · Bina girişi 0,7.
+[Süre deneyi](distill-speed.json) iki sürümü ayrı Chromium bağlamlarında çalıştırır. Küçük koni içeren ilk on LVIS test karesi kimlik sırasına göre alınır. Her iki sürüm birer ısınmadan sonra aynı kareleri üç tur işler. Önce çalıştırılan sürüm değiştirilir. Süreye görüntü kodunun çözülmesi, modelin indirilmesi veya oturumun açılması girmez. Paylaşımlı işlemci yükü süreleri etkiler. Bu değerler telefonun kamerasındaki kare hızı değildir.
 
-### Yeniden üretim
+[Tarayıcı doğruluğu](distill-browser.json) için görüntünün uzun kenarı kamera akışındaki gibi 640 piksele sınırlandırılır. Ardından iki model tarayıcıda kendi boyutlarına yeniden örnekler. WebAssembly ve görüntü ölçekleme farkları nedeniyle bu sayılar Python ölçümlerinden farklı olabilir. Görüntü cihazda işlenir. İlk açılışta yaklaşık 12 MB ONNX Runtime Web dosyası gerekebilir. Temel algılayıcı ve derinlik dosyalarının boyutları ayrıca [ana sayfada](../README.md) açıklanmıştır.
 
-CPython 3.12, Linux CPU ve Node.js 22.7 veya üzeri kullanın. [0.5](v0.5.md#yeniden-üretim) ve [0.6](v0.6.md#yeniden-üretim) veri hazırlama adımlarıyla aşağıdaki yedi manifesti oluşturun. Mobil eğitim DINOv2 veya önceki turların eğitimini gerektirmez. Veriler, başlangıç modeli ve ara dosyalar Git kapsamı dışında kalır.
+## Bilgi aktarımı
+
+[0.8 Mobil](v0.8.md) ile aynı MobileNetV3 Small omurgası ve aynı 46.212 parametreli algılama katmanı kullanıldı. Öğretmen [0.7 Ayrıntılı](v0.7.md) sürümünün DINOv2 özellikleri ve iki algılama katmanıdır. Öğretmen yalnızca eğitim sırasında gerekir. Mobil kullanımında DINOv2 indirilmez.
+
+1. Eğitimdeki 2.161 görüntü ve bunlardan üretilen 1.702 kırpma, görüntü özeti ve kırpma kimliğiyle eşleştirildi. Kaynak, sınıf inceleme listesi ve kutular doğrulandı. Eksik veya yinelenen eşleşme işlemi durdurur. Öğretmen tahminleri yalnızca eğitim bölümünden gelir.
+2. Öğretmenin 16 × 16 hücreli çöp kutusu ve giriş skorları çift doğrusal örneklemeyle 32 × 32 hücreye taşınır. Koni ve mağaza için 32 × 32 hücreli ayrıntı katmanı kullanılır. Her hücrede eşik uygulanmadan önceki dört skor saklanır.
+3. Öğrenci, gerçek sınıf ve kutu etiketlerinden öğrenmeye devam eder. Öğretmenin yumuşatılmış sınıf skorlarından uzaklaştığında ek bir kayıp oluşur. Sıcaklık 1,35 ve Bernoulli KL kaybının katsayısı 16’dır. Öğretmen veya öğrencinin olası nesne gördüğü hücreler daha fazla ağırlık alır. Kutu hedefleri yalnızca etiketlerden gelir.
+4. Kontrol eğitimi aynı v0.8 başlangıç ağırlıklarını, eğitim sırasını, tohumu ve sekiz turu kullanır. Tek değişiklik ek kaybın katsayısının sıfır olmasıdır. Her eğitimde en yüksek doğrulama makro F1 puanına sahip tur saklanır. Makro F1, dört sınıfın F1 puanlarının aritmetik ortalamasıdır.
+5. Her sürüm için 256, 320 ve 384 piksellik sabit ONNX girişleri aynı 217 doğrulama karesinde ölçülür. Eğitim her zaman 256 pikseldir. Önbellekte ve dışa aktarımda doğrulama görüntülerinin kimlikleri, içerik özetleri ve etiketler aynı imzayla kontrol edilir. [0.8 hata sınırları](mobile-validation.json) korunur. Koni, çöp kutusu, mağaza ve giriş için en fazla sırasıyla 11, 17, 57 ve 13 yanlış işaret kabul edilir. Her sınıfın en az bir doğru eşleşmesi olmalıdır. Skor eşikleri 0,60–0,94 arasında 0,02 adımla seçilir. Öğrencinin en yüksek makro F1 puanına 0,005 kadar yakın en küçük giriş seçilir. Doğrulama sınırları başka bir veri kümesinde garanti vermez.
+
+[Doğrulama ölçümleri](distill-validation.json) aynı sınırlar altında her iki eğitimin en iyi turundan elde edildi.
+
+| Giriş | Kontrol makro F1 | Bilgi aktarımı makro F1 | Öğrenci doğru | Öğrenci yanlış |
+| --- | ---: | ---: | ---: | ---: |
+| 256 | %19,2 | %18,8 | 71 | 74 |
+| 320 | %15,6 | %17,6 | 70 | 72 |
+| 384 | %19,3 | %21,7 | 85 | 80 |
+
+Kontrol için 7. tur, öğrenci için 5. tur seçildi. Seçilen giriş 384 × 384 piksel. Bu boyutta doğrulamada bilgi aktarımının kontrol eğitimine göre farkı 2,47 yüzde puan. Bu tek eğitim çifti, farklı başlangıçlarda aynı etkinin görüleceğini göstermez. Kullanılan eşikler sırasıyla 0,7, 0,68, 0,62, 0,66.
+
+## Yeniden üretim
+
+[0.8 eğitimini](v0.8.md#yeniden-üretim) `ml/work/mobile-final/mobile.pt` aşamasına kadar tamamlayın. Aynı yedi manifest ve mobil önbellek gerekir. [0.5](v0.5.md#yeniden-üretim) ile [0.6](v0.6.md#yeniden-üretim) adımlarındaki DINOv2 özelliklerini hazırlayın. `ml/work/objects`, `facades`, `synthetic`, `streets`, `turkiye`, `cones` ve `paste` dizinleri bu özellikleri içermelidir. Öğretmenin algılama ağırlıkları zaten depoda bulunur. İşlemci ve kitaplık farklılıkları eğitim sonucu üzerinde etkili olabilir.
 
 ```sh
-python -m venv ml/work/venv
-. ml/work/venv/bin/activate
-python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1
-python -m pip install -r ml/requirements.txt
-mkdir -p ml/data
-curl -fL https://download.pytorch.org/models/mobilenet_v3_small-047dcff4.pth -o ml/data/mobilenet.pth
+python ml/distill_teacher.py --cache ml/work/mobile-cache --rgb ml/work/rgb \
+  --data ml/data/objects/data.jsonl ml/work/objects \
+  --data ml/data/facades/data.jsonl ml/work/facades \
+  --data ml/data/synthetic/data.jsonl ml/work/synthetic \
+  --data ml/data/streets/data.jsonl ml/work/streets \
+  --data ml/data/turkiye/data.jsonl ml/work/turkiye \
+  --data ml/data/cones/data.jsonl ml/work/cones \
+  --data ml/data/paste/data.jsonl ml/work/paste --output ml/work/teacher.npz
 
-python ml/mobile_data.py ml/data/objects/data.jsonl ml/data/facades/data.jsonl \
-  ml/data/synthetic/data.jsonl ml/data/streets/data.jsonl ml/data/turkiye/data.jsonl \
-  ml/data/cones/data.jsonl ml/data/paste/data.jsonl --backbone ml/data/mobilenet.pth \
-  --output ml/work/mobile-cache --threads 5
-python ml/mobile_train.py --cache ml/work/mobile-cache --output ml/work/mobile --threads 3 --epochs 14
-python ml/mobile_train.py --cache ml/work/mobile-cache --refine ml/work/mobile \
-  --output ml/work/mobile-final --threads 2 --epochs 7
-python ml/mobile_export.py --objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl \
-  --backbone ml/data/mobilenet.pth --model ml/work/mobile-final --weights ml/work/mobile-weights.mjs \
-  --report ml/work/mobile-validation.json
+for run in student control
+do
+  weight=16
+  if [ "$run" = control ]; then weight=0; fi
+  python ml/distill_train.py --cache ml/work/mobile-cache --teacher ml/work/teacher.npz \
+    --initial ml/work/mobile-final/mobile.pt --weight "$weight" --epochs 8 --threads 3 \
+    --output ml/work/"$run"
+done
+python ml/distill_select.py --student ml/work/student --control ml/work/control \
+  --objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl \
+  --backbone ml/data/mobilenet.pth --work ml/work/grid \
+  --weights ml/work/candidate.mjs --report ml/work/distill-validation.json
 ```
 
-Önbellek yaklaşık 1 GB tutar. Aynı tohum farklı işlemcilerde birebir aynı ağırlıkları garanti etmez. Depodaki modeli yeniden eğitmeden ölçmek için aşağıdaki komutu çalıştırın. Kendi modelinizi değerlendirmek isterseniz `--weights ml/work/mobile-weights.mjs` ekleyin. Testi model ve eşik seçimi tamamlandıktan sonra çalıştırın.
+Yayımlanmış modelleri tekrar eğitmeden sınamak için Git geçmişi ve hazırlanmış veriler yeterlidir. Aşağıdaki komutlar eski sürümü Git’ten ve yeni sürümü demodan alır. Kendi adayınızı değerlendirmek için `--weights ml/work/candidate.mjs` ekleyin. Yeni adaylar için önce doğrulama sonuçlarını inceleyip seçim sürecini bitirin.
 
 ```sh
-python ml/mobile_eval.py --objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl \
+mkdir -p ml/work
+git show f0b16ad:demo/mobile-weights.mjs > ml/work/v08.mjs
+python ml/distill_eval.py --baseline ml/work/v08.mjs \
+  --objects ml/data/objects/data.jsonl --facades ml/data/facades/data.jsonl \
   --turkiye ml/data/turkiye/data.jsonl --cones ml/data/cones/data.jsonl \
-  --output ml/work/mobile-metrics.json
+  --streets ml/data/streets/data.jsonl --synthetic ml/data/synthetic/data.jsonl \
+  --output ml/work/distill-metrics.json
+python ml/distill_stress.py --baseline ml/work/v08.mjs \
+  --turkiye ml/data/turkiye/data.jsonl --cones ml/data/cones/data.jsonl \
+  --output ml/work/distill-stress.json
 ```
 
-Ayrı yapay karşılaştırma için 0.5 ortamındaki DINOv2 dosyasını ve iki yapay veri manifestini kullanın.
+[Tarayıcı testleri ve cihaz kontrolü](../tests/README.md) ayrı adımlarla açıklanmıştır.
 
-```sh
-python ml/mobile_synthetic.py --synthetic ml/data/synthetic/data.jsonl --streets ml/data/streets/data.jsonl \
-  --encoder ml/data/dino.onnx --output ml/work/mobile-synthetic.json
-```
+## Lisans ve atıf
 
-[Tarayıcı, cihaz ve hız testleri](../tests/README.md) gerçek modelin çalıştırılması ile simülasyon testlerini ayrı ayrı açıklar.
-
-## Kaynaklar ve lisanslar
-
-AtlasSense kodu [MIT](../LICENSE) lisanslıdır. AtlasSense Mobil’in eğitilmiş algılama katmanı [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Atıfta AtlasSense, Muratcan Ateş, [proje](https://github.com/muratcan-ates/AtlasSense), bu model kartı ile [0.5](v0.5.md#kaynaklar-ve-lisanslar) ve [0.6](v0.6.md#atıflar-ve-lisanslar) sürümlerindeki veri kaynaklarını koruyun. Eğitim fotoğrafları depoya eklenmedi.
-
-[Tarayıcı modülü](../demo/mobile-weights.mjs) ön eğitimli [TorchVision MobileNetV3 Small](https://download.pytorch.org/models/mobilenet_v3_small-047dcff4.pth) modelinin ilk 10 bloğunun dönüştürülmüş ağırlıklarını da içerir. [TorchVision kod lisansı](torchvision-LICENSE) ve [ön eğitimli modeller hakkındaki açıklama](https://github.com/pytorch/vision/tree/v0.22.1#models) ayrı değerlendirilmelidir. Üçüncü taraf ağırlıkları ve veri kaynakları için ilgili koşullar geçerlidir. Tarayıcı çalışma ortamı [ONNX Runtime Web 1.23.2](https://www.npmjs.com/package/onnxruntime-web/v/1.23.2) sürümüne sabittir.
+AtlasSense kodu [MIT](../LICENSE) lisanslıdır. Eğitilmiş algılama katmanları [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile sunulur. Dağıtımda AtlasSense, Muratcan Ateş, [proje](https://github.com/muratcan-ates/AtlasSense), bu kartı ve [0.8’in kaynak ve lisans bilgilerini](v0.8.md#kaynaklar-ve-lisanslar) koruyun. Veri kaynakları, ön eğitimli ağırlıklar ve çalışma ortamı kendi koşullarına tabidir. Eğitim görüntüleri ve ara özellik dosyaları bu pakette yer almaz.

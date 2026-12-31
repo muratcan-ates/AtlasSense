@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.8.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.9.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -24,7 +24,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 **Kamera izni vermeden denemek için** Kamera ve fotoğraf bölümünde **Türkçe tabelalı örneği aç** düğmesine basın. **Deneysel sokak modelini de kullan** kutusunu işaretleyin ve **Modeli yükle ve analiz et** ile devam edin. Görüntüde soldaki iki mavi koniyi ve arkadaki iki tabelayı arayın. Sağdaki turuncu dikme koni sayılmıyor. Bu yapay sahne eğitimden ayrıldı. Uygulama yalnızca pikselleri yükler ve tahminleri cihazda hesaplar.
 
-**0.8 ile iki seçenek var.** Canlı tanıma, AR ve fotoğraflarda daha fazla nesne yakalayan **v0.7 Ayrıntılı** seçilidir. Tek geçiş ve daha az işlem için **AtlasSense Mobil** seçin. İki seçenek de yalnızca **Deneysel sokak modelini de kullan** kutusu işaretlendiğinde otomatik tanımaya eklenir. Kullanıcı **Kamerayı başlat** veya **3B AR ile tanı** düğmesine basmadan önce seçimini değiştirebilir. Kamera kapatılıp görüntü fotoğraf bölümüne aktarıldığında tercih korunur. Unity paketi 0.5.0 sürümündedir.
+**0.9 ile iki seçenek var.** Canlı tanıma, AR ve fotoğraflarda daha fazla nesne yakalayan **v0.7 Ayrıntılı** seçilidir. Tek geçiş ve daha az işlem için **AtlasSense Mobil 0.9** seçin. İki seçenek de yalnızca **Deneysel sokak modelini de kullan** kutusu işaretlendiğinde otomatik tanımaya eklenir. Kullanıcı **Kamerayı başlat** veya **3B AR ile tanı** düğmesine basmadan önce seçimini değiştirebilir. Kamera kapatılıp görüntü fotoğraf bölümüne aktarıldığında tercih korunur. Unity paketi 0.5.0 sürümündedir.
 
 **Telefonda hız ölçümü** için **Canlı tanıma → Mobil modeli bu cihazda ölç** seçeneğini kullanın. Kamera açılmaz. Aynı örnek görüntü bir ısınmanın ardından 10 kez işlenir. Ortanca ve en uzun süre gösterilir. Bu ölçümde temel tanıma, derinlik veya AR çalışmaz. İlk yükleme için internet gerekir.
 
@@ -37,20 +37,23 @@ Mobil, kareyi bir kez işler. ONNX verisi yaklaşık 0,70 MB, Base64 içeren mod
 | Mağaza cephesi | Sabit adayı | Vitrin, reklam ve tabela karışabilir. Marka veya işletme adı okunmaz |
 | Bina girişi | Sabit adayı | Kapının açık, ulaşılabilir veya geçişe uygun olduğu belirlenemez |
 
-### Mobil sonuçları
+### Mobil 0.9 sonuçları
 
-242 gerçek karedeki 758 nesneyi tek geçişte karşılaştırdık. Mobil, 47 daha az yanlış işaret üretti ve 42 nesneyi daha kaçırdı. Çöp kutusu ve mağaza için yanlış işaret sayısı düştü. Konide 16’dan 21’e, girişte 18’den 22’ye çıktı. Daha az tahmin yapan Mobil’in kesinliği de biraz düştü.
+Büyük modelin eğitim görüntülerindeki sınıf skorlarını küçük modele aktardık. Mobil, aynı sayıda parametreyle cihazda tek geçiş yapıyor. Öğretmen yalnızca eğitimde kullanılıyor. **Mobil modeli bu cihazda ölç** düğmesiyle yapay sahnede hangi nesnelerin bulunduğunu, hangilerinin kaçtığını ve yanlış işaretleri görebilirsiniz. Görselin altında aynı sonuçlar tablo halinde yer alır.
 
-| Ölçü | v0.7 Ayrıntılı | v0.8 Mobil |
-| --- | ---: | ---: |
-| Doğru tespit | 133 | 91 |
-| Yanlış işaret | 179 | 132 |
-| Kaçırılan nesne | 625 | 667 |
-| Kesinlik | %42,6 | %40,8 |
-| Yakalama | %17,5 | %12,0 |
-| Ortanca süre (Chromium, 10 kare) | 443,85 ms | 29,1 ms |
+| Ölçü | v0.7 Ayrıntılı | v0.8 Mobil | v0.9 Mobil |
+| --- | ---: | ---: | ---: |
+| Doğru tespit | 133 | 91 | 117 |
+| Yanlış işaret | 179 | 132 | 99 |
+| Kaçırılan nesne | 625 | 667 | 641 |
+| Küçük koni, 213 etiket | 22 | 14 | 18 |
+| Çöp kutusu, 88 etiket | 25 | 7 | 9 |
+| Kesinlik | %42,6 | %40,8 | %54,2 |
+| Yakalama | %17,5 | %12,0 | %15,4 |
 
-Süre, masaüstü Chromium’da yalnızca sokak modeline aittir. İlk adaydan sonra aynı gerçek kareler yeniden kullanıldı. 11 Türkiye fotoğrafında Mobil 7 mağaza bölgesi buldu ve 17 yanlış işaret üretti. v0.7’de bu sayılar 6 ve 5 idi. Fiziksel telefon ve saha doğrulaması yapılmadı. [Model kartı](ml/README.md) her sınıf için sonuçları, ayrı yapay testleri ve ölçüm yöntemini içerir.
+**Türkiye örneklerinde daha çok nesne kaçtı.** Ayrı tutulan 11 fotoğrafta 38 mağaza bölgesi ve 7 giriş var. Mobil 0.8 yedi mağaza bölgesi ve bir giriş buldu. Mobil 0.9 yalnızca bir mağaza bölgesini buldu ve girişlerin tamamını kaçırdı.
+
+Python ölçümü aynı 242 gerçek karedeki 758 nesneyi ve tek geçişi kapsar. Önceki sürümlerde de bu görüntüler kullanıldı. Ayrı hız ölçümünde masaüstü Chromium’da aynı 10 kare üçer kez işlendi. Ortanca süre yalnız sokak modeli için 0.8’de 34,05 ms, 0.9’da 40,9 ms. Bu süre telefon performansını veya tüm kamera akışını göstermez. [Model kartı](ml/README.md) sınıflara göre değişimleri, Türkiye görüntülerini, veri sınırlarını ve kontrol eğitimini açıklar.
 
 ### Yakın tarama · v0.7 Ayrıntılı
 
@@ -91,7 +94,9 @@ Ayrıntılı modelde 31 gerçek fotoğraftan üretilen kaydırma ve yakınlaşt�
 
 Kişilere kalıcı kimlik atanmaz. Sabit adayları ve değişken nesneler, sınıf ve 3B yakınlıkla eşleştirilir. Yakın iki eşleşme ayırt edilemiyorsa o ölçümle işaret güncellenmez. Araçlarda 1,5 saniyelik pencere içinde 40 cm üzerindeki yer değiştirme anlık katmana geçiş için deneysel bir ipucudur. Sensör hatası ve kutunun farklı bir yüzeye kayması yanlış hareket izlenimi verebilir. Bir nesnenin görünmemesi kaldırıldığı anlamına gelmez.
 
-Canlı tanımada en düşük model skoru 0,60'tır. Bu skor bir güvenlik olasılığı değildir. İşlemciye bağlı olarak normal kamera saniyede en fazla dört, AR beş analiz başlatır. AR için en fazla 48 × 48 derinlik örneği alınır. Kutunun ortasında 3 × 3 ile 5 × 5 arasındaki bölgenin en az %75'i tutarlı olmalıdır. 0,3–5 m aralığı dışındaki derinlikler ve 1,2 saniyeden geç gelen AR sonuçları kabul edilmez. En fazla 20 otomatik 3B işaret bulunur. Küçük, örtülü veya az ışık alan nesneler atlanabilir. Kutunun merkezinde arka plan ölçülebilir.
+Canlı tanımada en düşük model skoru 0,60'tır. Bu skor bir güvenlik olasılığı değildir. İşlemciye bağlı olarak normal kamera saniyede en fazla dört, AR beş analiz başlatır. AR’de nesne konumu için önce en fazla 48 × 48 derinlik örneği alınır. Kutunun ortasında 3 × 3 ile 5 × 5 arasındaki bölgenin en az %75'i tutarlı olmalıdır. 0,3–5 m aralığı dışındaki derinlikler ve 1,2 saniyeden geç gelen AR sonuçları kabul edilmez. En fazla 20 otomatik 3B işaret bulunur. Küçük, örtülü veya az ışık alan nesneler atlanabilir. Kutunun merkezinde arka plan ölçülebilir.
+
+**Küçük nesnelerde 3B konum** · İlk karede kutuya en az 3 × 3 ölçüm sığmıyorsa uygulama nesneyi haritaya yerleştirmez. En yüksek skorlu dört küçük kutunun merkezlerini bir sonraki analiz için en fazla bir saniye tutar. Derinlik sensörü destekliyorsa o karede her merkezin çevresinden en fazla 11 × 11 ek örnek okur. Bu adımda nesnenin yeniden görülmesi gerekir. Konum yalnızca o anki görüntü, derinlik ve kamera pozuyla hesaplanır. İlk karedeki tahmin, durağı onaylamak için gereken iki ölçümden biri sayılmaz. Küçük nesnenin yer değiştirmesi veya ölçümlerin tutarsız olması hâlinde konum alınamayabilir.
 
 Canlı model **EfficientDet-Lite0** için ilk yüklemede kod ve ağırlıklar yaklaşık 16 MB tutar. Normal kameranın isteğe bağlı derinlik modeli ve çalışma ortamı yaklaşık 48 MB daha gerektirebilir. Hızlı algılayıcı yüklenemezse YOLOS Tiny denenir. Temel modellerin sınıf listesi sınırlıdır. Dört ek sınıfı denemek için oturumu başlatmadan önce sokak modelini açın. Bariyer gibi diğer nesneleri **Canlı 3B** ekranında elle işaretleyin.
 

@@ -85,7 +85,7 @@
       <label class="check"><input type="checkbox" id="streetPhoto" aria-describedby="streetPhotoHelp" autocomplete="off">Deneysel sokak modelini de kullan</label>
       <label for="streetPhotoMode">Fotoğraf için sokak modeli</label>
       <select id="streetPhotoMode" aria-describedby="streetPhotoHelp" autocomplete="off" disabled>
-        <option value="mobile">AtlasSense Mobil (tek geçiş)</option>
+        <option value="mobile">AtlasSense Mobil 0.9 (tek geçiş)</option>
         <option value="detail" selected>v0.7 Ayrıntılı</option>
       </select>
       <p id="streetPhotoHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Mobil, kareyi bir kez tarar ve daha çok nesne kaçırabilir. Ayrıntılı, tam kareye ek olarak dört sabit bölgeyi tarar ve küçük koniler için en fazla dört bölgeyi daha büyütür. Bu işlem süreyi ve yanlış işaret sayısını artırabilir. Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez.</p>
@@ -213,13 +213,18 @@
       <label class="check"><input type="checkbox" id="streetLive" aria-describedby="streetLiveHelp" autocomplete="off">Deneysel sokak modelini de kullan</label>
       <label for="streetLiveMode">Canlı kamera ve AR için sokak modeli</label>
       <select id="streetLiveMode" aria-describedby="streetLiveHelp" autocomplete="off" disabled>
-        <option value="mobile">AtlasSense Mobil (tek geçiş)</option>
+        <option value="mobile">AtlasSense Mobil 0.9 (tek geçiş)</option>
         <option value="detail" selected>v0.7 Ayrıntılı</option>
       </select>
       <p id="streetLiveHelp">Koni, çöp kutusu, mağaza cephesi ve giriş arar. Mobil, kareyi bir kez tarar ve daha çok nesne kaçırabilir. Ayrıntılı, normal kamerada süre yeterliyse koniler için bir bölgeyi büyütür. Mağaza işareti için normal kamerada iki tutarlı görüntü, AR’de iki tutarlı 3B ölçüm gerekir. Küçük konileri kaçırabilir, tabelaları mağaza sanabilir. Yazı okumaz, marka tanımaz, geçiş güvenliğini değerlendirmez. Mobil model yaklaşık 0,7 MB, Ayrıntılı yaklaşık 25 MB. İlk kullanımda Mobil için ayrıca yaklaşık 12 MB çalışma dosyası gerekebilir.</p>
       <button id="timeMobile" aria-describedby="timeHelp">Mobil modeli bu cihazda ölç</button>
-      <p id="timeHelp">Kamera açılmaz. Mobil model aynı örnek resmi bir kez ısınmak için, ardından 10 kez işler. İndirme, temel model ve derinlik süreleri ölçüme dâhil değildir.</p>
+      <p id="timeHelp">Kamera açılmaz. Bir ısınmanın ardından aynı yapay sahnede 10 deneme yapılır. Son tahminleri sahnenin etiketleriyle karşılaştırabilirsin. İndirme, temel model ve derinlik süreleri ölçülmez.</p>
       <p class="streetStatus" id="timeStatus" role="status"></p>
+      <details id="sampleResults" hidden>
+        <summary>Mobil model örnekte neleri buldu?</summary>
+        <p>Bu tablo yalnızca son denemeye aittir. Aynı görüntünün tekrarları tek sahne sayılır. Sonuçlar haritaya veya hafıza sarayına eklenmez.</p>
+        <div id="sampleReview"></div>
+      </details>
     </div>
     <p class="streetStatus" id="streetLiveStatus" role="status"></p>
     <div class="scanGrid">
@@ -256,19 +261,20 @@
     </div>
     <details id="streetResults">
       <summary>Deneysel sokak modeli neleri kaçırıyor?</summary>
-      <p>Mobil, bu deneyde daha az yanlış işaret üretti ve daha fazla nesne kaçırdı. 242 gerçek fotoğraftaki 758 etiketin 91 tanesini buldu. Önceki tek geçişte 133 etiket bulundu.</p>
+      <p>Aynı 242 gerçek fotoğrafta 758 etiket var. Mobil 0.9 bu nesnelerin 117 tanesini buldu ve 99 yanlış işaret üretti. Mobil 0.8 için sonuç 91 doğru, 132 yanlış işaretti.</p>
       <table>
-        <caption>Mobil · Tek geçişte 2B kutular</caption>
+        <caption>Mobil 0.9 · Tek geçişte 2B kutular</caption>
         <thead><tr><th scope="col">Nesne</th><th scope="col">Doğru</th><th scope="col">Yanlış</th><th scope="col">Kaçan</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Trafik konisi</th><td>18</td><td>21</td><td>207</td></tr>
-          <tr><th scope="row">Çöp kutusu</th><td>7</td><td>16</td><td>81</td></tr>
-          <tr><th scope="row">Mağaza cephesi</th><td>38</td><td>73</td><td>280</td></tr>
-          <tr><th scope="row">Bina girişi</th><td>28</td><td>22</td><td>99</td></tr>
-          <tr><th scope="row">Toplam</th><td>91</td><td>132</td><td>667</td></tr>
+          <tr><th scope="row">Trafik konisi</th><td>22</td><td>8</td><td>203</td></tr>
+          <tr><th scope="row">Çöp kutusu</th><td>9</td><td>6</td><td>79</td></tr>
+          <tr><th scope="row">Mağaza bölgesi</th><td>52</td><td>69</td><td>266</td></tr>
+          <tr><th scope="row">Bina girişi</th><td>34</td><td>16</td><td>93</td></tr>
+          <tr><th scope="row">Toplam</th><td>117</td><td>99</td><td>641</td></tr>
         </tbody>
       </table>
-      <p>Ayrıntılı model tek geçişte 179 yanlış işaret üretti. Bu ölçüm yalnızca sokak modelini kapsıyor. Her iki model de küçük nesneleri kaçırabiliyor. Tarayıcı ve kamerada sonuçlar farklı olabilir.</p>
+      <p>Türkiye’den 11 ayrı fotoğrafta Mobil 0.9, 38 mağaza bölgesinden yalnızca birini buldu ve 7 girişin tamamını kaçırdı. Mobil 0.8, 7 mağaza bölgesi ve 1 giriş bulmuştu.</p>
+      <p>Mobil 0.9, 213 küçük koninin 18 tanesini buldu. Ayrıntılı model tek geçişte toplam 133 doğru ve 179 yanlış işaret üretti. Bu ölçüm yalnızca sokak modelini kapsıyor. Kamera, tarayıcı ve saha sonuçları farklı olabilir.</p>
       <p>Ayrıntılı model için incelenmiş 63 gerçek fotoğrafta 225 koni var. Her satırda farklı bir tarama biçiminin sonuçlarını görüyorsun. 213 küçük koni tüm konilere dâhil.</p>
       <table>
         <caption>Ayrıntılı model · Koni tespiti</caption>
@@ -331,7 +337,7 @@
     <p class="sub">Yalnızca ölçülen konum işaretlenir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.8.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.9.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

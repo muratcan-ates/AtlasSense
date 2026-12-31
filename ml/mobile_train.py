@@ -47,7 +47,7 @@ class MobileHead(nn.Module):
         dense = torch.cat((self.edges(a), self.local(b), up(context)), dim=1)
         m = self.mix(F.dropout2d(dense, .09, self.training))
         out = self.predict(torch.cat((m, self.context(m)), dim=1))
-        return out.permute(0, 2, 3, 1).reshape(-1, 32, 32, 4, 5)
+        return out.permute(0, 2, 3, 1).reshape(-1, out.shape[2], out.shape[3], 4, 5)
 
 
 def target(row):

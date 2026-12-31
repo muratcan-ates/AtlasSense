@@ -256,3 +256,33 @@ test('a prior shop remains in memory but a single later observation cannot move 
   assert.deepEqual(map.visible(30600),[])
   assert.equal(map.pendingStorefronts,0)
 })
+
+test('detail reads respect native axes and never retry a bad coarse measurement',()=>{
+  const hint={time:0,centers:[[.5,.5]]}
+  const narrow=box('traffic cone',.5,.5,.96,.04)
+  const pose={...testCamera(),time:250}
+  function capture(matrix,read=()=>2){
+    return snapshotDepth(pose,{width:48,height:120,getDepthInMeters:read,
+      normDepthBufferFromNormView:{matrix}},hint)
+  }
+  const normal=[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
+  const turned=[0,1,0,0, -1,0,0,0, 0,0,1,0, 1,0,0,1]
+  const tall={...narrow,box:[.48,.44,.04,.12]}
+  const locate=(token,det)=>new SemanticMap().ingest(token,[det],260)
+  assert.equal(locate(capture(turned),tall).length,1)
+  for(const transform of [normal,[.5,...normal.slice(1)],[],turned]){
+    // One native dimension is always too coarse for a 4% square.
+    assert.deepEqual(locate(capture(transform),narrow),[])
+  }
+  assert.deepEqual(locate(capture(normal),tall),[])
+  assert.deepEqual(locate(capture(turned),{...tall,box:[.20,.44,.04,.12]}),[])
+  let reads=0
+  const noCenter=capture(turned,()=>++reads===24*48+25?0:2)
+  assert.ok(reads>48*48)
+  assert.deepEqual(locate(noCenter,box('bench')),[])
+  reads=0
+  assert.equal(capture(turned,()=>{
+    if(++reads>48*48)throw Error('expired depth')
+    return 2
+  }),null)
+})

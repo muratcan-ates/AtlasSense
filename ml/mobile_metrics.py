@@ -9,8 +9,8 @@ from metrics import counts, iou, match
 FLOOR = .60
 
 
-def decode(raw, cuts):
-    if raw.shape != (32, 32, 4, 5) or len(cuts) != 4 or not all(
+def decode(raw, cuts, grid=32):
+    if grid not in (32, 40, 48) or raw.shape != (grid, grid, 4, 5) or len(cuts) != 4 or not all(
             isinstance(x, Real) and not isinstance(x, bool) and FLOOR <= x <= 1 for x in cuts):
         raise ValueError("Invalid mobile output or thresholds")
     candidates = []
@@ -18,8 +18,8 @@ def decode(raw, cuts):
         z, dx, dy, lw, lh = map(float, raw[y, x, c])
         if z < log(FLOOR/(1-FLOOR)) or not np.isfinite([z, dx, dy, lw, lh]).all():
             continue
-        u, v = (int(x)+.5+dx)/32, (int(y)+.5+dy)/32
-        rw, rh = (exp(min(2.8, max(-3., n)))/32 for n in (lw, lh))
+        u, v = (int(x)+.5+dx)/grid, (int(y)+.5+dy)/grid
+        rw, rh = (exp(min(2.8, max(-3., n)))/grid for n in (lw, lh))
         a, b = max(0., u-rw), max(0., v-rh)
         box = [a, b, min(1., u+rw)-a, min(1., v+rh)-b]
         if min(box[2:]) >= .007:

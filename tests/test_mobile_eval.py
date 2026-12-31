@@ -74,6 +74,7 @@ class MobileEvalTest(unittest.TestCase):
 
     def test_onnx_input_contract_and_per_class_cutoffs(self):
         session = Mock()
+        session.get_inputs.return_value = [Mock(shape=[1, 256, 256, 3])]
         raw = np.zeros((1, 32, 32, 4, 5), dtype="f")
         raw[0, 10, 10, :2, 0] = 1  # Each score is about .73.
         session.run.return_value = [raw]
