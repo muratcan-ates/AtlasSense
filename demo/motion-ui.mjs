@@ -127,7 +127,7 @@ export function motionUI(saveStop){
     const pose=stale?null:map.pose,manual=stale?[]:map.pins
     const estimated=auto && pose?auto.visible(sampleTime()):[]
     const pins=overlayPins(manual,estimated)
-    const target=pose?map.target:null
+    const target=pose&&!auto?.correction.blocked?map.target:null
     const depthPoints=pose?Array.from(grid.surface(map.time)):[]
     const surface=!pose?[]:depthPoints.length?depthPoints:Array.from(map.surface())
     drawView(by('xrView'),pose,pins,null,{surface,target})
@@ -155,7 +155,7 @@ export function motionUI(saveStop){
       const layer=p.automatic?' · '+layerNames[p.layer]+' · %'+Math.round(100*p.score):''
       const estimate=p.axisEstimate?' · Merkez tahmini':p.pendingView?' · İkinci açı bekleniyor':''
       const old=p.automatic && (!p.current || sampleTime()-p.seen>1200)
-      const match=old?'':p.competing?' · İki tespit, konum belirsiz':
+      const match=old?'':p.referenceUncertain?' · Referans doğrulaması bekleniyor':p.competing?' · İki tespit, konum belirsiz':
         p.visualMatch && p.label!=='traffic cone'?' · Görünüm yardımıyla eşleşti':''
       const s=p.number+'. '+p.name+layer+estimate+match+' · '+meters(d.distance)+' · '+bearing(d)+' · '+(old?'Son görülen konum':where(d))
       if(!row.firstChild)row.append(document.createElement('span'))
@@ -182,7 +182,7 @@ export function motionUI(saveStop){
   function confirmCandidate(anchor){
     const now=sampleTime()
     const latest=auto?.visible(now).find(p=>p.xyz===anchor)
-    if(map.confirmLandmark(latest,now)!=='added'){
+    if(auto?.correction.blocked || map.confirmLandmark(latest,now)!=='added'){
       say('Aday artık doğrulanamıyor. Hedefi yeniden görüntüle.')
       return
     }
@@ -223,7 +223,7 @@ export function motionUI(saveStop){
       recovering=false
     }
     if(depth && sample.time>=nextGrid){
-      grid.integrate(sample.time,sample.worldFromCamera,sample.projection,depth)
+      grid.integrate(sample.time,map.pose.worldFromCamera,sample.projection,depth)
       nextGrid=sample.time+100
     }
     auto?.capture(sample,depth,canvas)
@@ -305,7 +305,14 @@ export function motionUI(saveStop){
       const models=localModels({progress:notice,street:by('streetLive').checked,
         streetMode:by('streetLiveMode').value,
         streetStatus:value=>{by('streetXRStatus').textContent=value}})
-      auto=autoMapping({models,clock:sampleTime,notice,changed:()=>{if(session)paint(true)}})
+      auto=autoMapping({models,clock:sampleTime,notice,changed:()=>{
+        if(!session)return
+        if(map.setCorrection(auto.correction.offset)){
+          grid.clear()
+          nextGrid=0
+        }
+        paint(true)
+      }})
       notice('Kamera erişimi bekleniyor.')
     }
     setOverlay(true)

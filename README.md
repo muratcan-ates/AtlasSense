@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.19.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.20.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,17 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.20 · Cephe geometrisi ve yerel konum sapması
+
+**Kamerasız deney** · **Canlı tanıma → 0.20 · Telefon konumundaki sapmayı düzelt** bölümünü açın. 19 adımda giriş, mağaza ve çöp kutusunun ölçümlerini, ham telefon konumu ile düzeltme tahminini karşılaştırın. Referanslar kaybolduğunda son öteleme korunur; bu, pozun doğru kaldığının garantisi değildir.
+
+- Geniş, birbirine binen mağaza kutularında yeterli ölçülmüş derinlik varsa yüzeyin düzlemi hesaplanır. İki kenar da derinlikte doğrulanabiliyorsa cephe merkezi daraltılır. Kenarlar görünmüyorsa ortak düzlemdeki merkez tahmini kesin bina merkezi olarak sunulmaz. Kısmi kutuların konumlandırılmaması ve mağazalar için iki tutarlı ölçüm kuralı korunur.
+- Oturum içi geçici referanslar için en az dört kararlı ölçüm ve 750 ms gerekir. Giriş ve mağaza birbirinden en az 80 cm uzakta olmalıdır. Birbirinden bağımsız bu iki türün 3B öteleme tahminleri iki ardışık ölçümde uyuştuğunda telefonun yerel pozuna sınırlı bir düzeltme uygulanır. Birbirini tutmayan ölçümler bekletilir; haritadaki eski nesneler kendiliğinden başka yere taşınmaz.
+- Kalıcı referans, hafıza sarayına otomatik kaydedilen bir durak değildir. Referans ömrü 20 saniyedir. Oturum sıfırlanınca düzeltme de silinir. Yalnız yerel öteleme düzeltilir; dönüş, ölçek, GPS veya farklı oturumların birleştirilmesi çözülmez.
+- İki referans fiziksel olarak aynı yönde taşınırsa yanlış düzeltme oluşabilir. Referans kaybı ya da döndürme hatası, güncel harita ölçümlerini azaltabilir. Bu nedenle bu sürüm güvenli yürüyüş veya engelden kaçınma kararı için kullanılmamalıdır.
+
+[Konum sapması deneyi](tests/xr-drift20.md) ve [geniş cephe deneyi](tests/xr-facade20.md) sayısal karşılaştırmaları ve sınırlamaları açıklar. Mevcut model ağırlıkları değişmedi; fiziksel telefon doğruluğu sınanmadı.
 
 ## 0.19 · Sokak nesnelerini birlikte izleme
 

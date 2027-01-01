@@ -1,3 +1,5 @@
+import {LandmarkCorrection} from './landmark-correction.mjs'
+import {facadePoint} from './facade-center.mjs'
 import {coneEvidence,faceError,updateConeView} from './cone-view.mjs'
 import {partialBox,streetDuplicate,streetEvidence,streetLabel,supportsReturn,
   updateStreetView,visualChoice} from './street-view.mjs'
@@ -195,6 +197,10 @@ function duplicate(a,b,m){
 // Never interpolate two world coordinates or borrow a previous depth.
 function sharedPoint(grid,a,b){
   if(distance(a.xyz,b.xyz)<.1 || Math.abs(a.score-b.score)>.1)return a
+  if(a.label==='storefront'){
+    const facade=facadePoint(grid,a,b,worldPoint)
+    if(facade)return facade
+  }
   const [x,y,w,h]=a.box,[l,t,bw,bh]=b.box
   const u=(Math.min(x,l)+Math.max(x+w,l+bw))/2
   const v=(Math.min(y,t)+Math.max(y+h,t+bh))/2
@@ -223,7 +229,7 @@ function uniqueMeasurements(result,prior,grid){
     if(close.length===1)owner.set(p,close[0])
   }
   result.sort((a,b)=>Number(owner.has(b))-Number(owner.has(a)) || b.score-a.score)
-  const kept=new Set(),pairs=new Map()
+  const kept=new Set(),pairs=new Map(),duplicateStreet=new Set()
   let merged=0,mergedStreet=0
   for(const [index,p] of result.entries()){
     // Preserve two already-localised objects when their boxes start to overlap.
@@ -243,11 +249,13 @@ function uniqueMeasurements(result,prior,grid){
       if(p.label==='traffic cone')merged++
       if(street){
         mergedStreet++
+        if(kept.has(redundant))duplicateStreet.add(redundant)
         if(kept.has(redundant))pairs.set(redundant,pairs.has(redundant)?null:p)
       }
     }else kept.add(p)
   }
   const points=[...kept].sort((a,b)=>b.score-a.score).slice(0,capacity).map(p=>{
+    if(duplicateStreet.has(p))p.duplicateStreet=true
     const echo=pairs.get(p)
     if(!echo)return p
     // A combined measurement from an earlier capture cannot, by itself,
@@ -258,10 +266,9 @@ function uniqueMeasurements(result,prior,grid){
   return {points,merged,mergedStreet}
 }
 
-function observations(snapshot,detections,prior,recentShops){
+function observations(grid,detections,prior,recentShops){
   const result=[]
   const clipped=[]
-  const grid=snapshots.get(snapshot)
   for(const det of detections.slice(0,100)){
     const label=normalized(det?.label)
     if(!label||label.length>64||label==='n/a'||!(det.score>=.6))continue
@@ -470,14 +477,20 @@ function observe(point,previous,number,time,relocation=false){
   // A tie or a depth read shared by two uncertain crops can keep a
   // display slot. Wait for independent observations before approval.
   const repeated=layer===2 && !point.visualMatch && !prior?.visualMatch &&
-    !point.combined && !previous?.combined && !point.sharedShop &&
+    !point.combined && !previous?.combined && !point.sharedShop && !previous?.uncertain &&
     Boolean(shop || consistent || relocation)
   const stable=stabilize(point)
   const settled=stable && Boolean(previous?.settled || repeated || consistent)
   let samples=[]
   if(stable){
-    if(consistent)samples=previous.samples.filter(s=>time-s.time<=repeatWindow).slice(-4)
-    samples.push({xyz,time})
+    if(consistent){
+      // A broad, validated planar duplicate benefits from a longer robust
+      // centre window. Exclude unrelated crops and substantial movement.
+      const broad=point.facade===true
+      samples=previous.samples.filter(s=>time-s.time<=(broad?4000:repeatWindow)&&
+        (!broad || s.facade && distance(xyz,s.xyz)<=.14)).slice(broad?-15:-4)
+    }
+    samples.push({xyz,time,facade:point.facade===true})
     if(point.visualMatch && streetLabel(point.label)){
       // A tie-breaker can retain an identity, but must not pull a pin
       // towards the midpoint or enter the robust position sample window.
@@ -529,6 +542,7 @@ function remembered(track){
 
 export class SemanticMap{
   #tracks=[]
+  #drift=new LandmarkCorrection()
   #shops=[]
   #pending=0
   #merged=0
@@ -545,6 +559,7 @@ export class SemanticMap{
 
   clear(){
     this.#revoke()
+    this.#drift.clear()
     this.#tracks=[]
     this.#jumps=[]
     this.#neighbors=[]
@@ -554,6 +569,10 @@ export class SemanticMap{
     this.#clipped=[]
     this.#clock=this.#last=-Infinity
   }
+
+  get correction(){return this.#drift.status}
+
+  correctedPose(pose){return this.#drift.correctedPose(pose)}
 
   get mergedCones(){return this.#merged}
 
@@ -573,6 +592,7 @@ export class SemanticMap{
     if(validTime(time))this.#last=Math.max(this.#last,time)
     this.#merged=this.#mergedStreet=0
     this.#clipped=[]
+    this.#drift.interrupt()
     const changed=this.#shops.length || this.#jumps.length || this.#neighbors.length ||
       this.#tracks.some(t=>t.marker.current && t.marker.layer)
     if(!changed)return false
@@ -618,7 +638,43 @@ export class SemanticMap{
     }
     const {time}=snapshot
     const prior=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
-    const measurements=observations(snapshot,detections,prior,time-this.#last<=repeatWindow?this.#shops:[])
+    const raw=snapshots.get(snapshot)
+    const correctedGrid=()=>({...raw,m:this.correctedPose({worldFromCamera:raw.m}).worldFromCamera})
+    let grid=correctedGrid()
+    const recentShops=time-this.#last<=repeatWindow?this.#shops:[]
+    let measurements=observations(grid,detections,prior,recentShops)
+    const correction=this.#drift.update(measurements.points,time)
+    if(correction.changed){
+      grid=correctedGrid()
+      measurements=observations(grid,detections,prior,recentShops)
+    }
+    if(correction.hold){
+      // Do not refresh, train or create identities during a disputed shift.
+      this.#last=time
+      this.#revoke()
+      const retained=measurements.points.filter(p=>p.layer!==0&&!p.combined&&!p.duplicateStreet)
+      const local=[]
+      this.#tracks=prior.filter(t=>!t.provisional).map(t=>{
+        const p=t.marker
+        // Retain only fresh measurements on independently settled pins.
+        // A disputed shift cannot create another slot or rearm approval.
+        const choices=retained.filter(q=>q.label===p.label&&distance(q.xyz,p.xyz)<=.035)
+        if(!t.settled||choices.length!==1||prior.filter(b=>b.marker.label===p.label&&
+          distance(b.marker.xyz,choices[0].xyz)<=.035).length!==1)return remembered(t)
+        const {visualMatch,...last}=p
+        const marker=Object.freeze({...last,seen:time,current:true,repeated:false,referenceUncertain:true,score:choices[0].score})
+        local.push(marker)
+        return {...t,marker,uncertain:true,samples:[]}
+      })
+      this.#shops=[]
+      this.#jumps=[]
+      this.#neighbors=[]
+      this.#pending=0
+      this.#merged=measurements.merged
+      this.#mergedStreet=measurements.mergedStreet
+      this.#clipped=measurements.clipped
+      return local
+    }
     this.#merged=measurements.merged
     this.#mergedStreet=measurements.mergedStreet
     this.#clipped=measurements.clipped
@@ -629,7 +685,7 @@ export class SemanticMap{
     this.#jumps=[]
     const conflicts=new Map()
     const matches=associate(points,prior,time,conflicts)
-    const {m}=snapshots.get(snapshot)
+    const {m}=grid
     this.#neighbors=separateNeighbors(points,matches,conflicts,this.#neighbors,time,m)
     const returns=rangeReturns(points,prior,matches,m)
     const checks=associate(points,jumps.filter(p=>!p.ambiguous),time)

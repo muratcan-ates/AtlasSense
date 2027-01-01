@@ -223,6 +223,60 @@
     </div>
     <p id="autoStatus" role="status">Örnek ölçümler gösteriliyor. Kamera kapalı, model çalışmıyor.</p>
     <p id="autoConsent">Başlatınca model dosyaları indirilir. Görüntü cihazda işlenir. Normal kamera göreli derinlik tahmini yapar. AR için ek kamera izni ve uyumlu derinlik verisi gerekir.</p>
+    <details id="drift20">
+      <summary>0.20 · Telefon konumundaki sapmayı düzelt</summary>
+      <p id="driftHelp">Yapay telefonda konum hatası giderek artıyor. Giriş ve mağaza cephesiyle yapılan düzeltmeyi adım adım incele.</p>
+      <div class="orbitGrid">
+        <div class="orbitDiagram">
+          <svg viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+            <path class="walkPaving" d="M0 90H320M0 155H320M0 220H320M58 90V155M262 90V155M160 155V220"/>
+            <path class="walkWall" d="M20 39H68M121 39H166M285 39H300"/>
+            <path class="walkDoor" d="M68 39V12Q93 3 121 39"/>
+            <rect class="driftShop" x="168" y="10" width="116" height="29" rx="4"/>
+            <path class="orbitRoute" d="M110 278H210"/>
+            <g id="driftDevice">
+              <path class="walkHeading" d="M0 -30V-205"/>
+              <rect x="-13" y="-21" width="26" height="42" rx="6"/>
+              <path d="M-6 13H6M-7 0L0 -7L7 0"/>
+            </g>
+            <g id="driftPins"></g>
+          </svg>
+          <p><span>Üstten görünüm</span><span class="orbitDevice">Örnek telefon</span></p>
+          <div class="driftGauge">
+            <h3>Örnek telefona göre yatay hata</h3>
+            <svg viewBox="0 0 320 110" aria-hidden="true" focusable="false">
+              <g class="driftTicks">
+                <text x="48" y="17">−40 cm</text><text x="160" y="17">0</text><text x="272" y="17">+40 cm</text>
+                <path d="M48 25V96M160 25V96M272 25V96"/>
+              </g>
+              <path class="driftAxis" d="M48 46H272M48 85H272"/>
+              <line id="driftRawLine" x1="160" x2="160" y1="46" y2="46"/>
+              <line id="driftCorrectedLine" x1="160" x2="160" y1="85" y2="85"/>
+              <g id="driftRawEnd" transform="translate(160 46)"><rect x="-8" y="-8" width="16" height="16" rx="2"/></g>
+              <g id="driftCorrectedEnd" transform="translate(160 85)"><circle r="9"/><path d="M-4 0L-1 3L4 -3"/></g>
+            </svg>
+            <div class="driftLegend" aria-hidden="true"><span class="raw">Ham ölçüm</span><span class="corrected">Düzeltilmiş</span></div>
+          </div>
+        </div>
+        <div>
+          <label for="driftStep">Deney adımı <span aria-hidden="true" class="reading" id="driftValue">Adım 1 / 19</span></label>
+          <input id="driftStep" type="range" min="1" max="19" step="1" value="1" autocomplete="off" aria-describedby="driftHelp">
+          <div class="orbitActions">
+            <button id="driftPrev" disabled>Önceki adım</button>
+            <button id="driftNext" class="primary">Sonraki adım</button>
+          </div>
+          <p id="driftStatus" role="status" aria-atomic="true"></p>
+          <dl id="driftMeasures">
+            <div><dt>Ham konum hatası</dt><dd id="driftRaw">0 cm</dd></div>
+            <div><dt>Düzeltilmiş konum hatası</dt><dd id="driftCorrected">0 cm</dd></div>
+            <div><dt>Uygulanan yatay düzeltme</dt><dd id="driftOffset">0 cm</dd></div>
+          </dl>
+          <h3>Haritadaki referans adayları</h3>
+          <ul id="driftList"></ul>
+          <p class="helper">Hata yalnız bu yapay deneyin bilinen telefon konumuna göre hesaplanır. Gerçek telefonun konumu kesin olarak bilinmez. Kamera ve model kapalı, durak kaydı yapılmıyor.</p>
+        </div>
+      </div>
+    </details>
     <details id="walk19">
       <summary>0.19 · Sokaktaki işaretleri takip et</summary>
       <p id="walkHelp">Sürgüyle sanal telefonu sağa kaydır. Tekrar görünen nesnelerin numaralarını karşılaştır. Bu simülasyon kamera açmaz ve durak kaydetmez.</p>
@@ -517,7 +571,7 @@
     <p class="sub">Konum ölçümleri ve merkez tahminleri hatalı olabilir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.19.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.20.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

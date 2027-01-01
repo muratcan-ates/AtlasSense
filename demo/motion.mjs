@@ -114,6 +114,7 @@ export function setLandmarkEligibility(marker,eligible){
 // hits. Evict old cells, keep no pictures and do not expose a persistence API.
 export class MotionMap{
   #pose=null
+  #translation=[0,0,0]
   #samples=[]
   #cells=new Map()
   #pins=[]
@@ -130,11 +131,30 @@ export class MotionMap{
   }
   clear(){
     this.#pose=null
+    this.#translation=[0,0,0]
     this.#time=-Infinity
     this.#pins=[]
     this.#samples=[]
     this.#cells.clear()
     this.#target=null
+  }
+  // Automatic and manual pins share the session map frame. Existing
+  // pins stay fixed; fresh hits use the new translation. Re-read the
+  // transient surface and target after adjustment.
+  setCorrection(offset){
+    if(!finite(offset,3)||Math.hypot(...offset)>.601)return false
+    const delta=Array.from(offset,(n,i)=>n-this.#translation[i])
+    if(!delta.some(n=>n!==0))return false
+    this.#translation=Array.from(offset)
+    if(this.#pose){
+      const worldFromCamera=this.#pose.worldFromCamera.slice()
+      for(let i=0;i<3;i++)worldFromCamera[i+12]+=delta[i]
+      this.#pose={...this.#pose,worldFromCamera}
+    }
+    this.#samples=[]
+    this.#cells.clear()
+    this.#target=null
+    return true
   }
   update({time,worldFromCamera:m,projection,hit}){
     if(!validPose(m,projection)||!Number.isFinite(time)||time<0){
@@ -147,13 +167,16 @@ export class MotionMap{
       const dt=time-this.#time
       const prior=this.#pose.worldFromCamera
       // Reject implausible jumps or stale gaps rather than moving the old map.
-      if(dt>750 || Math.hypot(m[12]-prior[12],m[13]-prior[13],m[14]-prior[14])>.35+.004*dt){
+      if(dt>750 || Math.hypot(...this.#translation.map((n,i)=>m[i+12]+n-prior[i+12]))>.35+.004*dt){
         this.clear()
         reset=true
       }
     }
     this.#time=time
-    this.#pose={worldFromCamera:Array.from(m),projection:Array.from(projection)}
+    const corrected=Array.from(m)
+    for(let i=0;i<3;i++)corrected[12+i]+=this.#translation[i]
+    if(finite(hit,3))hit=Array.from(hit,(n,i)=>n+this.#translation[i])
+    this.#pose={worldFromCamera:corrected,projection:Array.from(projection)}
     this.#pins=this.#pins.filter(p=>time-p.created<life[p.layer])
     for(const [key,cell] of this.#cells){
       if(time-cell.time<15000)break

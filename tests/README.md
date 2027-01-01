@@ -40,6 +40,26 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.20 · Geniş cepheler ve yerel telefon sapması
+
+[Konum sapması deneyi](xr-drift20.md) ve [geniş cephe deneyi](xr-facade20.md) aynı sentetik girdileri 0.19 ve 0.20 ile karşılaştırır. Kamera izni ve gerçek model gerektirmez.
+
+```sh
+node --test demo/facade-center.test.mjs demo/landmark-correction.test.mjs demo/drift-lab20.test.mjs
+base=$(mktemp -d)
+git archive e9e49720c219149d09948d484954f581d4bfe948 demo | tar -x -C "$base"
+node tests/xr_drift20.mjs "$base/demo"
+node tests/xr_street19.mjs "$base/demo"
+python tests/landmark_correction_xr_smoke.py
+python tests/drift20_smoke.py
+python scripts/build_demo.py /tmp/AtlasSense-0.20.0.html
+python tests/drift20_smoke.py --html /tmp/AtlasSense-0.20.0.html
+```
+
+- Telefon pozuna yapay hata verip gerçek WebGL yolu üzerinden giriş, mağaza ve çöp kutusunun numaralarının korunmasını sınayın. Belirsiz karede onay düğmeleri çalışmamalı, sıfırlamada geçici referanslar silinmeli.
+- Kamerasız denemede ham ve düzeltilmiş konumu, hata vektörlerini, klavyeyle 19 adımı ve referans yokken tutulan son ofseti inceleyin.
+- Gerçek cihaz ölçümü ayrıdır. Bilinen koordinatlı sabit referanslar ve bağımsız poz ölçümü olmadan saha doğruluğu iddia edilmemelidir.
+
 ### 0.19 · Çöp kutusu, mağaza ve giriş
 
 [Karşılaştırma raporunda](xr-street19.md) çift kutu, komşu, kısmi görünüm ve gerçek fotoğraf ölçümlerinin sınırları açıklanır. Tarayıcı kurulumu için önceki bölümü kullanın.

@@ -74,6 +74,7 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
         return
       }
       const tracked=map.ingest(snapshot,detections,finished)
+      const fix=map.correction
       const pending=map.pendingStorefronts
       const jumps=map.pendingRelocations
       const neighbors=map.pendingNeighbors
@@ -81,6 +82,11 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       // Unlocated observations are text only, never projected with synthetic depth.
       const total=found.length
       let summary=total+' tespit · '+measured+' konum ölçümü'
+      if(fix.state==='conflict')summary+=' · Referanslar uyuşmadı, yeni konum bekleniyor'
+      else if(fix.state==='waiting'&&(fix.support||fix.offset.some(Boolean)))
+        summary+=' · '+fix.support+' referans · Düzeltme bekleniyor'
+      else if(fix.state==='corrected'&&fix.offset.some(Boolean))
+        summary+=' · '+fix.support+' referans · Konum sapması düzeltme tahmini '+Math.round(Math.hypot(...fix.offset)*100)+' cm'
       if(map.mergedCones)summary+=' · '+map.mergedCones+' yinelenen koni kutusu birleştirildi'
       if(map.mergedStreetObjects)summary+=' · '+map.mergedStreetObjects+' yinelenen sokak tespiti birleştirildi'
       const partial=map.partialObjects
@@ -108,6 +114,7 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
   }
   return {
     wants,unavailable,reset,close,
+    get correction(){return map.correction},
     async start(){
       if(closed)return
       try{
