@@ -40,6 +40,23 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.24 · İki bölge ve poz grafiği
+
+[26 yapay rota, beş çalışma modu ve kritik çift-benzer-bölge sınırı](xr-graph24.md). Gerçek telefon ya da tanıma modeli kullanılmaz.
+
+```sh
+node --test demo/pose-graph.test.mjs demo/route-gate.test.mjs demo/graph-lab24.test.mjs
+base=$(mktemp -d)
+git archive 1457b87f131baba3f44226fa8bca6ed24feefa74 demo | tar -x -C "$base"
+node tests/xr_graph24.mjs "$base/demo"
+python tests/graph24_smoke.py
+python scripts/build_demo.py /tmp/AtlasSense-0.24.0.html
+python tests/graph24_smoke.py --html /tmp/AtlasSense-0.24.0.html
+```
+
+- Ardışık ham pozlar ile göreli kenarlar, yaw sarmalama, ayrı grafik parçaları, süre/kapasite sınırları, doğrulama artık hataları ve başarısız çözümün geri alınması test edilir.
+- İki bağımsız arşiv kaydı, aynı yerin tekrar oyu, yeni arşiv, çelişki, kesinti, zaman aşımı ve ayırt edilemeyen çift bölge sınanır. Grafik modunun kapalı olduğu iki eski çalışma seçeneğinde v0.23 ile eşitlik kontrol edilir.
+
 ### 0.23 · Oturum içi bölgeye dönüş
 
 [Sentetik dönüş testi ve bilinen yanlış eşleşme](xr-loop23.md). Gerçek algılayıcı veya telefon kullanılmadan aynı hazır kamera/depth ölçümleri v0.22 ile, v0.23 kapalı ve açıkken karşılaştırılır. Ayırt edilemeyen iki sokak deneyi bilerek yanlış dönüş eşleşmesini gösterir.

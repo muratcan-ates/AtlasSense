@@ -282,16 +282,28 @@ export class LoopClosure{
       ...(time-prior.counted>=minFrameSpacing?{count:prior.count+1,counted:time}:{})}
     const sample=this.#learning
     if(sample.count<4||time-sample.first<750)return
-    this.#places.push({id:this.#nextId++,refs:sample.refs,camera:sample.camera,
+    const id=this.#nextId++
+    this.#places.push({id,refs:sample.refs,camera:sample.camera,
       lastVisit:time,away:false,departure:null})
     this.#learning=null
     this.#publish('tracking',sample.refs.length)
+    return Object.freeze({placeId:id,time})
   }
 
-  accept(proposal){
+  // Strict route mode can retain a candidate without changing the archive.
+  defer(proposal){
+    if(!this.#pending||this.#pending.proposal!==proposal)return false
+    this.#pending=this.#candidate=this.#learning=null
+    this.#allowLearn=false
+    this.#publish('candidate',proposal.support)
+    return true
+  }
+
+  accept(proposal,verifiedPlaces=[]){
     if(!this.#pending||this.#pending.proposal!==proposal)return false
     const {place}=this.#pending
     place.lastVisit=proposal.time
+    for(const p of this.#places)if(verifiedPlaces.includes(p.id))p.lastVisit=proposal.time
     // The map frame just changed. Require renewed departure evidence for
     // all places; never carry a path estimate across a coordinate jump.
     for(const p of this.#places){p.away=false;p.departure=null}

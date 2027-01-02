@@ -3,6 +3,8 @@
 // pins. New observations and inertial vectors must use the same map frame.
 import {LandmarkCorrection} from './landmark-correction.mjs'
 import {LoopClosure} from './loop-closure.mjs'
+import {PoseGraph} from './pose-graph.mjs'
+import {RouteGate} from './route-gate.mjs'
 import {identityQuaternion,quaternionAngle,quaternionProduct,rigidEuler,
   rotatePoint,rotatePose,yawQuaternion} from './rigid-transform.mjs'
 
@@ -36,15 +38,18 @@ export class LoopCorrection{
   #local=new LandmarkCorrection()
   #base=identity()
   #loop
+  #graph=null
+  #gate=null
   #status
   #time=-Infinity
   #retired=[]
   #locked=false
 
-  constructor({enabled=false}={}){
+  constructor({enabled=false,poseGraph=false}={}){
     // Legacy mode delegates exactly; no archive, longer correction budget,
     // or altered status contract for earlier clients.
-    this.#loop=enabled===true?new LoopClosure():null
+    this.#loop=enabled===true||poseGraph===true?new LoopClosure():null
+    if(poseGraph===true){this.#graph=new PoseGraph();this.#gate=new RouteGate()}
     if(this.#loop)this.#publish()
   }
 
@@ -59,10 +64,12 @@ export class LoopCorrection{
     const rejected=this.#retired.reduce((n,r)=>n+r.status.rejected,local.rejected)
     const suspect=this.#retired.reduce((n,r)=>n+r.status.suspect,local.suspect)
     this.#status=Object.freeze({...local,offset,rotation,yaw,pitch,roll,
-      rejected,suspect,loop:this.#loop.status,...extra})
+      rejected,suspect,loop:this.#loop.status,...(this.#graph?{graph:this.#graph.status,route:this.#gate.status}:{}),...extra})
   }
 
   get status(){return this.#loop?this.#status:this.#local.status}
+
+  get trajectory(){return this.#graph?.snapshot()??null}
 
   correctedPose(pose){
     if(!this.#loop||!nonidentity(this.#base))return this.#local.correctedPose(pose)
@@ -84,6 +91,8 @@ export class LoopCorrection{
     this.#retired=[]
     this.#locked=false
     this.#time=-Infinity
+    this.#graph?.clear()
+    this.#gate?.clear()
     if(this.#loop){
       this.#loop.clear()
       this.#publish()
@@ -92,6 +101,8 @@ export class LoopCorrection{
 
   interrupt(){
     this.#local.interrupt()
+    this.#graph?.interrupt()
+    this.#gate?.interrupt()
     if(this.#loop){
       this.#loop.interrupt()
       const tilt=hasTilt(this.#total().rotation)||hasTilt(this.#local.status.rotation)
@@ -109,7 +120,7 @@ export class LoopCorrection{
     this.#local=new LandmarkCorrection()
   }
 
-  update(points,time,evidence=null,camera=null){
+  update(points,time,evidence=null,camera=null,rawMatrix=null){
     if(!this.#loop)return this.#local.update(points,time,evidence)
     if(!Number.isFinite(time)||time<0||time<=this.#time){
       this.interrupt()
@@ -128,6 +139,32 @@ export class LoopCorrection{
       return {hold:true,changed:false}
     }
     const gravityOK=!up||gravityError(rotatePoint(up,prior.rotation))<=rad(1.25)
+    let graphYaw
+    if(this.#graph){
+      // Use the captured RAW XR matrix for odometry, not successive corrected
+      // poses (a correction jump is not physical movement).
+      const raw=rawMatrix?.length===16&&Array.from(rawMatrix).every(Number.isFinite)?Array.from(rawMatrix):null
+      const corrected=raw?rotatePose(raw,prior.rotation,prior.offset):null
+      const yaw=m=>Math.hypot(m[8],m[10])>=.1?Math.atan2(m[8],m[10]):NaN
+      graphYaw=corrected?yaw(corrected):NaN
+      const rawYaw=raw?yaw(raw):NaN
+      if(!raw||!finite3(camera)||!Number.isFinite(graphYaw)||!Number.isFinite(rawYaw)||
+         norm(camera.map((v,i)=>v-corrected[12+i]))>.005){
+        this.interrupt()
+        this.#publish({state:'waiting',blocked:true,support:0})
+        return {hold:true,changed:false}
+      }
+      const continuous=this.#gate.observe(time,raw.slice(12,15))
+      if(!continuous&&this.#gate.status.reason!=='expired')this.#graph.interrupt()
+      this.#graph.observe({time,raw:raw.slice(12,15),rawYaw,position:camera,yaw:graphYaw})
+      if(!continuous){
+        this.#loop.interrupt()
+        this.#local.interrupt()
+        this.#publish({state:'waiting',blocked:true,support:0})
+        return {hold:true,changed:false}
+      }
+      if(!gravityOK&&this.#gate.pending)this.#gate.interrupt()
+    }
     const safePoints=points.filter(p=>!this.isExcluded(p))
     const disputed=points.length!==safePoints.length
     // Loop closure is deliberately yaw + translation only. An unresolved
@@ -154,15 +191,36 @@ export class LoopCorrection{
           (!(this.#local.status.rejected||this.#local.status.suspect)||this.#retired.length<maxRetiredGuards-1)
         if(!prospective||!inBudget(prospective)||knownChanged||!canRetire){
           this.#loop.reject(p)
+          this.#gate?.reject()
           this.#local.interrupt()
           this.#publish({state:'conflict',blocked:true,support:0})
           return {hold:true,changed:false}
         }
-        if(!this.#loop.accept(p)){
+        let verifiedPlaces
+        if(this.#graph){
+          const alreadyPending=this.#gate.pending
+          const review=this.#gate.review(p,camera,graphYaw)
+          if(review.state==='pending'&&(alreadyPending||this.#graph.pin(time))){
+            this.#loop.defer(p)
+            this.#local.interrupt()
+            this.#publish({state:'waiting',support:p.support,blocked:true,fusion:up?'imu':'visual'})
+            return {hold:true,changed:false}
+          }
+          if(review.state!=='ready'||!this.#graph.pin(time)||!this.#graph.close(review.constraints)){
+            this.#loop.reject(p)
+            this.#gate.reject()
+            this.#local.interrupt()
+            this.#publish({state:'conflict',blocked:true,support:0})
+            return {hold:true,changed:false}
+          }
+          verifiedPlaces=review.constraints.map(c=>c.placeId)
+        }
+        if(!this.#loop.accept(p,verifiedPlaces)){
           this.#local.interrupt()
           this.#publish({state:'conflict',blocked:true,support:0})
           return {hold:true,changed:false}
         }
+        this.#gate?.accept()
         this.#retire()
         this.#base=prospective
         this.#locked=false
@@ -172,11 +230,19 @@ export class LoopCorrection{
         return {hold:false,changed,closedLoop:p}
       }
       if(match.hold){
+        if(this.#loop.status.state==='conflict'&&this.#gate?.pending)this.#gate.reject()
         this.#local.interrupt()
         this.#publish({state:this.#loop.status.state==='conflict'?'conflict':'waiting',
           support:this.#loop.status.support,blocked:true,fusion:up?'imu':'visual'})
         return {hold:true,changed:false}
       }
+    }
+    if(this.#gate?.pending){
+      // Both region estimates must share the exact same correction frame.
+      // No new semantic identities or learning while a first vote is pending.
+      this.#local.interrupt()
+      this.#publish({state:'waiting',blocked:true,support:0})
+      return {hold:true,changed:false}
     }
     if(this.#locked){
       this.#publish({state:'conflict',blocked:true,support:0})
@@ -207,8 +273,11 @@ export class LoopCorrection{
     if(!result.hold&&!result.changed&&gravityOK&&!disputed){
       // A reference may have become suspect during the just-completed
       // update. Never archive a frame containing such a changed identity.
-      if(points.every(p=>!this.isExcluded(p)))this.#loop.learn(safePoints,time,camera)
-      else this.#loop.interrupt()
+      if(points.every(p=>!this.isExcluded(p))){
+        const learned=this.#loop.learn(safePoints,time,camera)
+        if(learned&&this.#graph&&this.#graph.pin(time)&&this.#graph.markPlace(learned.placeId,time))
+          this.#gate.archive(learned.placeId,time)
+      }else this.#loop.interrupt()
     }
     this.#publish()
     return result

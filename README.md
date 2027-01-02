@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.23.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.24.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,19 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.24 · İki bağımsız bölgeyle doğrulanan poz grafiği
+
+**Kamerasız deney** · **Canlı tanıma → 0.24 · İki bölgeli poz grafiği ve rota sapması**. A ve B başlangıçta öğrenilir. **A dönüşüne ilerle**, ardından **Sonraki adım** ile ikinci eski bölgeye varın. Kesik çizgi ham XR kamera rotası; düz çizgi grafikteki konum tahmini; kareler doğrulanmış konum hedefleridir. Deneyde dört koşul vardır: iki doğru dönüş, tek benzer yanlış bölge, iki çelişkili bölge ve ikisi de ayırt edilemeyen başka bölgeler. Son koşulda **yanlış eşleşme gerçekleşir**.
+
+**Canlı AR (varsayılan kapalı)** · Kontrollü ortamda deneysel sokak modelini ve **Deneysel iki bölgeli poz grafiğini kullan** kutusunu açıp **3B AR ile tanı** başlatın. İki bölgeli mod, işaretli olsa dahi v0.23 tek bölge modunun yerine geçer. Kamera ve eşzamanlı derinlik/poz gerekir. Tek bölge dönüşünün bekletilmesi bilinçli bir tercih: yanlış birleşmeleri azaltmak için bazı doğru dönüşleri de geciktirir veya reddeder. Önceki çalışma modları değişmez.
+
+- **Rota kanıtı**: v0.23 görünüm ve geometri kontrolüne ek olarak, önceden öğrenilmiş iki farklı bölgeden bağımsız referanslar gerekir. İlk adaydan sonra aynı bölgenin tekrarları ikinci oy sayılmaz. İki aday arasındaki ölçülmüş hareket ve yer değiştirme en az 3 m, süre en fazla 60 s olmalı; iki dönüş tahmini her iki kamera konumunda 12 cm ve yönelimde 1° içinde uyuşmalı. Referanslar fiziksel olarak örtüşmemeli. İlk aday beklerken yeni otomatik konum ve öğrenme durdurulur. Kesinti, çelişki veya süre aşımıyla aday kanıtı silinir.
+- **Poz grafiği**: en fazla 120 düğüm, 24 doğrulama faktörü. Her düğüm üç eksenli kamera konumu ve yatay dönüşü içerir; kenarlar ardışık ham XR pozlarından hesaplanmış göreli hareketlerdir. İlk poz her kesintisiz parçada sabitlenir; kesintide yapay kenar üretilmez. İki bölgenin doğrulanmış dönüşleri önceki arşivden türetilen mutlak yerel poz faktörleri olarak eklenir. Gauss–Newton ve blok üç köşegenli çözüm geçmiş kamera pozlarını birlikte iyileştirir; artık hata ya da sınır denetimi başarısızsa çözüm kabul edilmez. Sınır dolduğunda yeni grafik düzeltmesi yapılmaz.
+- **Ortak dünya çerçevesi**: canlı kamera için v0.23'teki toplam 2 m/20° sınırı ve v0.22 sensör kontrolleri korunur. Büyük düzeltme sonrası otomatik işaretler güncel ölçümden kurulur. Grafik geçmiş kamera pozlarını düzeltir; eski elle işaretlenen noktalar, nesneler veya hafıza sarayı durakları geçmişe dönük taşınmaz. Arşivdeki bölge etiketleri, grafik düğümleri ile bağlantı bilgisidir; tüm nesne koordinatlarını yeniden çözen ortak SLAM değildir.
+- **Mahremiyet ve sınırlama**: ham kamera pozları, görünüm özetleri ve grafik yalnızca oturum belleğinde tutulur; takip sıfırlanınca veya oturum bitince silinir. Ses, titreşim, algılayıcı ağırlıkları ve üç katman aynı kalır. İki bölge de aynı görünüm/geometri ve dönüşümle taklit edilebiliyorsa yanlış birleşme hâlâ mümkündür. Bu araştırma aracı yolun açık olduğunu göstermez; gerçek telefon saha doğrulaması yapılmadı.
+
+[26 sentetik rota karşılaştırması](tests/xr-graph24.md) gerçek cihaz doğruluğu değildir. Sapmalı iki rotada aynı anahtar karelerden ölçülen ham geçmiş konum RMSE ortalaması 57,41 cm, grafik sonrası 19,37 cm'dir. Tek yanlış yakın bölgeyi engelleyen iki bölgeli kontrol, iki eşdeğer yanlış bölgeyi içeren adversarial denemede başarısız olmuştur. Geçmiş yatay açının iyileşmesi bu örnekte sınırlıdır.
 
 ## 0.23 · Oturum içi bölgeye dönüş (deneysel loop closure)
 

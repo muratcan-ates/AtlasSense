@@ -562,8 +562,8 @@ export class SemanticMap{
   #clock=-Infinity
   #last=-Infinity
 
-  constructor({loopClosure=false}={}){
-    this.#drift=new LoopCorrection({enabled:loopClosure===true})
+  constructor({loopClosure=false,poseGraph=false}={}){
+    this.#drift=new LoopCorrection({enabled:loopClosure===true,poseGraph:poseGraph===true})
   }
 
   #revoke(){
@@ -586,6 +586,8 @@ export class SemanticMap{
   get correction(){return this.#drift.status}
 
   correctedPose(pose){return this.#drift.correctedPose(pose)}
+
+  get trajectory(){return this.#drift.trajectory}
 
   get mergedCones(){return this.#merged}
 
@@ -660,7 +662,7 @@ export class SemanticMap{
     let grid=correctedGrid()
     let recentShops=time-this.#last<=repeatWindow?this.#shops:[]
     let measurements=observations(grid,detections,usable(),recentShops)
-    const correction=this.#drift.update(measurements.points,time,raw.imu,grid.m.slice(12,15))
+    const correction=this.#drift.update(measurements.points,time,raw.imu,grid.m.slice(12,15),raw.m)
     if(correction.closedLoop && correction.changed){
       // Previously projected points from the drifted leg are not a verified
       // trajectory graph. Drop automatic display slots and stale evidence;

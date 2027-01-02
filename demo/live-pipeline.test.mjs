@@ -9,12 +9,12 @@ const depth={width:96,height:72,getDepthInMeters:()=>2}
 const box=(label,score=.9)=>({label,score,box:[.4,.4,.2,.2],depth:.8})
 const bench=box('bench')
 const hold=()=>Promise.withResolvers()
-function scene(detect=()=>[bench],loopClosure=false){
+function scene(detect=()=>[bench],loopClosure=false,poseGraph=false){
   const events=[]
   const state={time:0,events,changes:0,disposals:0}
   state.auto=autoMapping({
     models:{name:'test',open(){},detect,close(){state.disposals++}},
-    notice:s=>events.push(s),clock:()=>state.time,changed:()=>state.changes++,loopClosure
+    notice:s=>events.push(s),clock:()=>state.time,changed:()=>state.changes++,loopClosure,poseGraph
   })
   state.send=(time,info=depth,x=0,delay=20)=>{
     state.time=time+delay
@@ -421,4 +421,19 @@ test('loop archive diagnostics are opt-in and cleared with the camera session',a
   assert.deepEqual(on.auto.visible(20),[])
   await on.auto.close()
   await off.auto.close()
+})
+
+test('strict route option creates raw pose graph and reset discards all session nodes',async()=>{
+  const on=scene(()=>[bench],false,true)
+  await on.auto.start()
+  await on.send(0)
+  await on.send(250,depth,.1)
+  await on.send(500,depth,.4)
+  assert.ok(on.auto.correction.graph.nodes>=2)
+  assert.match(on.events.at(-1),/rota düğümü/)
+  assert.ok(on.auto.trajectory.nodes.length>=2)
+  on.auto.reset()
+  assert.equal(on.auto.correction.graph.nodes,0)
+  assert.deepEqual(on.auto.trajectory.nodes,[])
+  await on.auto.close()
 })

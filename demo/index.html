@@ -232,6 +232,42 @@
       <label class="check"><input id="loopEnable" type="checkbox" autocomplete="off" aria-describedby="loopHelp">Deneysel bölgeye dönüş düzeltmesini kullan</label>
       <p id="loopHelp" class="helper">Yalnız 3B AR tanıma. En az dört sabit referansın görünüm ve geometrisini oturum içinde karşılaştırır. Sokak modelini de aç. Görüntü kaydedilmez; referans konumları ve küçük görünüm özetleri yalnız oturum belleğinde kalır, takip sıfırlanınca silinir. Eski elle işaretlenen konumlar otomatik doğrulanmaz. Aynı görünen yakın sokaklar yanlış eşleşebilir; güvenli yürüyüş için kullanma.</p>
     </div>
+    <div id="graphOption" class="imuOption">
+      <label class="check"><input id="graphEnable" type="checkbox" autocomplete="off" aria-describedby="graphHelp">Deneysel iki bölgeli poz grafiğini kullan</label>
+      <p id="graphHelp" class="helper">3B AR tanımada önceki tek bölge seçeneğinin yerine daha sıkı iki bölge doğrulamasını uygular. Arada en az 3 m ölçülmüş hareket gerekir. İlk adaydan sonra yeni işaretler bekletilir. Oturumdaki kamera rotası ve geçici bölge özetleri sıfırlamada silinir. İki benzer bölge yine yanlış eşleşebilir; navigasyon için kullanma.</p>
+    </div>
+    <details id="graph24">
+      <summary>0.24 · İki bölgeli poz grafiği ve rota sapması</summary>
+      <p>Önce A ve B bölgesini öğren, sonra yapay rotada iki bölgeye dön. İlk eşleşme tek başına konumu değiştirmez. Grafik geçmiş kamera pozlarını gösterir, yolun açık olduğunu göstermez.</p>
+      <div class="tiltControls">
+        <label for="graphMode">Dönüş senaryosu</label>
+        <select id="graphMode">
+          <option value="same">İki doğru bölge, konum sapması var</option>
+          <option value="single">Tek yanlış benzer bölge</option>
+          <option value="conflict">İki bölgenin düzeltmesi çelişkili</option>
+          <option value="alias">İki ayrı bölge de ayırt edilemeyen kopya</option>
+        </select>
+        <div class="orbitActions">
+          <button id="graphPrev" disabled>Önceki adım</button>
+          <button id="graphNext" class="primary">Sonraki adım</button>
+          <button id="graphReturn">A dönüşüne ilerle</button>
+        </div>
+      </div>
+      <p id="graphStatus" role="status" aria-atomic="true"></p>
+      <div id="graphPlotWrap"><canvas id="graphPlot" aria-hidden="true"></canvas></div>
+      <div class="graphLegend" aria-hidden="true"><span class="graphRawLine">Kesik: ham kamera rotası</span><span class="graphFixedLine">Düz: grafikteki rota</span><span>Kare: doğrulama hedefi</span></div>
+      <dl id="graphMeasures">
+        <div><dt>Güncel ham hata</dt><dd id="graphRaw">0 cm</dd></div>
+        <div><dt>Güncel düzeltilmiş hata</dt><dd id="graphFixed">0 cm</dd></div>
+        <div><dt>Ham geçmiş rota RMSE</dt><dd id="graphPathRaw">0 cm</dd></div>
+        <div><dt>Grafik rota RMSE</dt><dd id="graphPathFixed">0 cm</dd></div>
+        <div><dt>Poz düğümü</dt><dd id="graphNodes">0</dd></div>
+        <div><dt>Hareket kenarı</dt><dd id="graphEdges">0</dd></div>
+        <div><dt>Bekleyen doğrulama desteği</dt><dd id="graphSupport">0</dd></div>
+        <div><dt>Kabul edilen çift</dt><dd id="graphAccepted">0</dd></div>
+      </dl>
+      <p class="helper">Yapay deneyde gerçek konum bilinir; gerçek telefonda bu hata ölçülemez. Yalnız geçmiş kamera pozları optimize edilir, eski elle eklenen işaretler veya nesneler otomatik taşınmaz.</p>
+    </details>
     <details id="loop23">
       <summary>0.23 · Önceki bölgeye dönüş ve konum düzeltmesi</summary>
       <p>Yapay rota boyunca telefonun konumu sapıyor. Dört sabit referansı olan bölgeye dönünce aynı yer, değişmiş yer ve iki farklı sokak koşulunu karşılaştır.</p>
@@ -706,7 +742,7 @@
     <p class="sub">Konum ölçümleri ve merkez tahminleri hatalı olabilir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.23.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.24.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

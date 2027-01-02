@@ -361,7 +361,7 @@ export function motionUI(saveStop){
       const models=localModels({progress:notice,street:by('streetLive').checked,
         streetMode:by('streetLiveMode').value,
         streetStatus:value=>{by('streetXRStatus').textContent=value}})
-      auto=autoMapping({models,clock:sampleTime,notice,loopClosure:by('loopEnable').checked,changed:()=>{
+      auto=autoMapping({models,clock:sampleTime,notice,loopClosure:by('loopEnable').checked,poseGraph:by('graphEnable').checked,changed:()=>{
         if(!session)return
         const fix=auto.correction
         if(map.setCorrection(fix.offset,fix.rotation??fix.yaw,Boolean(fix.loop?.closures))){

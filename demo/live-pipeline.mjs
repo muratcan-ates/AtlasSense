@@ -20,8 +20,8 @@ export function imageResults(items,aspect){
 
 // Keep one frame in flight. The reader's 2D canvas is not overwritten while
 // busy. No XR frame or depth API is used after the synchronous capture.
-export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=false}){
-  const map=new SemanticMap({loopClosure})
+export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=false,poseGraph=false}){
+  const map=new SemanticMap({loopClosure,poseGraph})
   let ready=false,closed=false,busy=false,next=0,generation=0,summaryTime
   let hints=null,lastMiss=-Infinity
   function reset(){
@@ -105,6 +105,16 @@ export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=fals
         if(fix.loop.places)summary+=' · '+fix.loop.places+' geçici bölge'
         if(fix.loop.closures)summary+=' · '+fix.loop.closures+' bölge düzeltmesi · Önceki elle işaretler yeniden doğrulanmadı'
       }
+      if(fix.graph){
+        const routeText={pending:'Birinci bölge aday; ikinci bağımsız eski bölge bekleniyor',
+          ready:'İki bölge uyumlu',accepted:'İki bölgeyle rota doğrulandı',
+          conflict:'Rota kanıtı uyuşmadı',expired:'İkinci bölge için süre doldu'}[fix.route?.state]
+        if(fix.route?.reason==='expired')summary+=' · İkinci bölge için süre doldu'
+        else if(routeText)summary+=' · '+routeText
+        summary+=' · '+fix.graph.nodes+' rota düğümü · '+fix.graph.edges+' hareket bağlantısı'
+        if(fix.graph.closures)summary+=' · '+fix.graph.closures+' rota düzeltmesi'
+        if(fix.graph.state==='full'||fix.graph.state==='conflict')summary+=' · Rota belleği veya dönüşüm doğrulaması yetersiz'
+      }
       if(fix.suspect)summary+=' · '+fix.suspect+' referansta değişim şüphesi'
       if(fix.rejected)summary+=' · '+fix.rejected+' değişmiş olabilecek referans düzeltme dışında'
       if(map.mergedCones)summary+=' · '+map.mergedCones+' yinelenen koni kutusu birleştirildi'
@@ -135,6 +145,7 @@ export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=fals
   return {
     wants,unavailable,reset,close,
     get correction(){return map.correction},
+    get trajectory(){return map.trajectory},
     async start(){
       if(closed)return
       try{

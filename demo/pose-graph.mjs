@@ -1,0 +1,322 @@
+// Bounded gravity-aligned pose graph for *one* research session.
+// Nodes are measured camera poses (x,y,z,yaw). Adjacent nodes carry relative
+// raw-XR odometry; independently confirmed landmark returns supply absolute
+// map-frame pose factors. The first node of each continuous segment is fixed
+// to remove gauge freedom. There is no image, GPS, persistent identity, full
+// six-axis SLAM, or modification of the live object/manual-pin map here.
+import {yawPoint} from './yaw-transform.mjs'
+
+const LIMIT=120, CONSTRAINT_LIMIT=24, rad=x=>x*Math.PI/180
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+const sub=(a,b)=>a.map((x,i)=>x-b[i])
+const norm=a=>Math.hypot(...a)
+const finite3=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)&&norm(a)<=1e4
+const frozen=a=>Object.freeze([...a])
+const placeId=id=>Number.isSafeInteger(id)&&id>0||typeof id==='string'&&id.length>0&&id.length<=64
+
+const zeros=()=>new Float64Array(16)
+const zero4=()=>new Float64Array(4)
+const copy4=a=>new Float64Array(a)
+const ix=(i,j)=>i*4+j
+
+// Relative raw-camera odometry residual and analytic Jacobians. The yaw
+// convention is identical to yawPoint (+Y right-handed). Vertical motion is
+// taken directly from raw XR; pitch/roll are intentionally absent.
+function edgeResidual(e,a,b){
+  const p=yawPoint(sub(b.slice(0,3),a.slice(0,3)),-a[3])
+  return [p[0]-e.delta[0],p[1]-e.delta[1],p[2]-e.delta[2],wrap(b[3]-a[3]-e.yaw)]
+}
+function edgeJacobians(e,a,b){
+  const p=yawPoint(sub(b.slice(0,3),a.slice(0,3)),-a[3])
+  const c=Math.cos(a[3]),s=Math.sin(a[3])
+  return [
+    [-c,0,s,-p[2],0,-1,0,0,-s,0,-c,p[0],0,0,0,-1],
+    [c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]
+  ]
+}
+const unaryResidual=(p,c)=>[...sub(p.slice(0,3),c.position),wrap(p[3]-c.yaw)]
+const edgeWeight=e=>1/Math.max(.2,e.dt/750)
+const yawWeight=2.25, landmarkWeight=48
+
+function objective(states,edges,constraints){
+  let cost=0
+  for(const e of edges){
+    const r=edgeResidual(e,states[e.from],states[e.to])
+    cost+=edgeWeight(e)*(r[0]**2+r[1]**2+r[2]**2+yawWeight*r[3]**2)
+  }
+  for(const c of constraints){
+    const r=unaryResidual(states[c.node],c)
+    cost+=landmarkWeight*(r[0]**2+r[1]**2+r[2]**2+yawWeight*r[3]**2)
+  }
+  return cost
+}
+
+// A chain + unary factors yields a symmetric block-tridiagonal normal matrix
+// (4x4 blocks). Block elimination costs O(nodes) instead of a dense O(n^3)
+// solve, and a positive damping term makes the numerical factorization safe.
+function factor4(a){
+  const l=zeros()
+  for(let i=0;i<4;i++)for(let j=0;j<=i;j++){
+    let v=a[ix(i,j)]
+    for(let k=0;k<j;k++)v-=l[ix(i,k)]*l[ix(j,k)]
+    if(i===j){
+      if(!Number.isFinite(v)||v<=1e-12)return null
+      l[ix(i,j)]=Math.sqrt(v)
+    }else l[ix(i,j)]=v/l[ix(j,j)]
+  }
+  return l
+}
+function solve4(l,v){
+  const x=copy4(v)
+  for(let i=0;i<4;i++){
+    for(let j=0;j<i;j++)x[i]-=l[ix(i,j)]*x[j]
+    x[i]/=l[ix(i,i)]
+  }
+  for(let i=3;i>=0;i--){
+    for(let j=i+1;j<4;j++)x[i]-=l[ix(j,i)]*x[j]
+    x[i]/=l[ix(i,i)]
+  }
+  return x
+}
+function solveChain(diag,upper,rhs){
+  const n=diag.length,transformed=[],values=[]
+  for(let i=0;i<n;i++){
+    const l=factor4(diag[i])
+    if(!l)return null
+    const d=solve4(l,rhs[i])
+    if(!d.every(Number.isFinite))return null
+    values.push(d)
+    if(i===n-1)break
+    const u=upper[i],b=zeros()
+    for(let c=0;c<4;c++){
+      const x=solve4(l,[u[c],u[4+c],u[8+c],u[12+c]])
+      for(let r=0;r<4;r++)b[ix(r,c)]=x[r]
+    }
+    transformed.push(b)
+    for(let r=0;r<4;r++){
+      for(let k=0;k<4;k++)rhs[i+1][r]-=u[ix(k,r)]*d[k]
+      for(let c=0;c<4;c++)for(let k=0;k<4;k++)diag[i+1][ix(r,c)]-=u[ix(k,r)]*b[ix(k,c)]
+    }
+  }
+  for(let i=n-2;i>=0;i--)for(let r=0;r<4;r++)
+    for(let c=0;c<4;c++)values[i][r]-=transformed[i][ix(r,c)]*values[i+1][c]
+  return values
+}
+
+function step(states,edges,constraints,start,end){
+  const n=end-start,diag=Array.from({length:n},zeros),upper=Array.from({length:n-1},zeros)
+  const rhs=Array.from({length:n},zero4),index=i=>i-start-1
+  function accumulate(i,j,r,w,a,b){
+    // Fixed first node of segment has no unknown and no block.
+    const x=index(i),y=index(j),activeA=x>=0,activeB=y>=0
+    for(let row=0;row<4;row++){
+      const weight=w*(row===3?yawWeight:1)
+      for(let k=0;k<4;k++){
+        if(activeA)rhs[x][k]-=weight*a[ix(row,k)]*r[row]
+        if(activeB)rhs[y][k]-=weight*b[ix(row,k)]*r[row]
+        for(let l=0;l<4;l++){
+          if(activeA)diag[x][ix(k,l)]+=weight*a[ix(row,k)]*a[ix(row,l)]
+          if(activeB)diag[y][ix(k,l)]+=weight*b[ix(row,k)]*b[ix(row,l)]
+          if(activeA&&activeB)upper[x][ix(k,l)]+=weight*a[ix(row,k)]*b[ix(row,l)]
+        }
+      }
+    }
+  }
+  for(const e of edges){
+    const a=states[e.from],b=states[e.to]
+    const [ja,jb]=edgeJacobians(e,a,b)
+    accumulate(e.from,e.to,edgeResidual(e,a,b),edgeWeight(e),ja,jb)
+  }
+  for(const c of constraints){
+    const i=index(c.node)
+    if(i<0)continue
+    const r=unaryResidual(states[c.node],c)
+    for(let k=0;k<4;k++){
+      const w=landmarkWeight*(k===3?yawWeight:1)
+      diag[i][ix(k,k)]+=w
+      rhs[i][k]-=w*r[k]
+    }
+  }
+  for(const d of diag)for(let i=0;i<4;i++)d[ix(i,i)]+=1e-5
+  return solveChain(diag,upper,rhs)
+}
+
+function optimize(nodes,edges,constraints,start,end){
+  let states=nodes.map(n=>[...n.position,n.yaw])
+  const initialCost=objective(states,edges,constraints)
+  let cost=initialCost
+  if(!Number.isFinite(cost))return null
+  for(let iter=0;iter<10;iter++){
+    const delta=step(states,edges,constraints,start,end)
+    if(!delta||delta.some(v=>!v.every(Number.isFinite)))return null
+    const magnitude=Math.max(...delta.map(v=>Math.hypot(...v)))
+    if(magnitude<1e-7)break
+    let accepted=false
+    // Monotone line search for the nonlinear yaw/translation coupling.
+    for(const scale of [1,.5,.25,.125,.0625]){
+      const next=states.slice()
+      for(let i=start+1;i<=end;i++)next[i]=states[i].map((v,k)=>
+        k===3?wrap(v+scale*delta[i-start-1][k]):v+scale*delta[i-start-1][k])
+      const nc=objective(next,edges,constraints)
+      if(Number.isFinite(nc)&&nc<=cost+1e-12){
+        states=next;cost=nc;accepted=true;break
+      }
+    }
+    if(!accepted)break
+  }
+  // Landmark factors are soft but may not be an excuse to split an
+  // inconsistent route. Reject the entire transaction rather than editing
+  // any connected historical node when targets or relative edges disagree.
+  for(const c of constraints){
+    const r=unaryResidual(states[c.node],c)
+    if(norm(r.slice(0,3))>.08||Math.abs(r[3])>rad(1.5))return null
+  }
+  for(const e of edges){
+    const r=edgeResidual(e,states[e.from],states[e.to]),scale=Math.max(1,e.dt/750)
+    if(norm(r.slice(0,3))>.25*scale||Math.abs(r[3])>rad(6)*scale)return null
+  }
+  for(let i=start;i<=end;i++){
+    const p=states[i],n=nodes[i]
+    if(!p.every(Number.isFinite)||norm(sub(p.slice(0,3),n.observedPosition))>2.000001||
+      Math.abs(wrap(p[3]-n.observedYaw))>rad(20)+1e-9)return null
+  }
+  if(cost>initialCost+1e-9)return null
+  return {states,cost,initialCost}
+}
+
+export class PoseGraph{
+  #nodes=[]
+  #edges=[]
+  #constraints=[]
+  #latest=null
+  #lastTime=-Infinity
+  #segment=-1
+  #closures=0
+  #cost=null
+  #initialCost=null
+  #state='learning'
+  #pending=null
+  #full=false
+
+  get status(){return Object.freeze({state:this.#state,nodes:this.#nodes.length,
+    edges:this.#edges.length,segments:this.#nodes.length?this.#segment+1:0,
+    closures:this.#closures,constraints:this.#constraints.length,cost:this.#cost,initialCost:this.#initialCost})}
+  snapshot(){
+    return Object.freeze({
+      nodes:Object.freeze(this.#nodes.map(n=>Object.freeze({...n}))),
+      edges:Object.freeze(this.#edges.slice()),
+      constraints:Object.freeze(this.#constraints.slice())
+    })
+  }
+  clear(){
+    this.#nodes=[];this.#edges=[];this.#constraints=[];this.#latest=null
+    this.#lastTime=-Infinity;this.#segment=-1;this.#closures=0;this.#cost=this.#initialCost=null
+    this.#state='learning';this.#pending=null;this.#full=false
+  }
+  interrupt(){
+    this.#latest=null;this.#pending=null
+    this.#state=this.#full?'full':this.#nodes.length?'interrupted':'learning'
+  }
+  observe(sample){
+    this.#pending=null
+    if(!sample||!Number.isFinite(sample.time)||sample.time<0||sample.time<=this.#lastTime||
+      !finite3(sample.raw)||!finite3(sample.position)||!Number.isFinite(sample.rawYaw)||!Number.isFinite(sample.yaw)){
+      this.interrupt();return false
+    }
+    const {time,raw,rawYaw,position,yaw}=sample
+    const dt=time-this.#lastTime
+    // An unobserved gap or implausible inter-capture position jump starts a
+    // new segment, anchored independently. Never invent a reconnecting edge.
+    const discontinuous=!this.#latest||dt>1500||norm(sub(raw,this.#latest.raw))>.35+.004*dt
+    this.#lastTime=time
+    this.#latest={time,raw:frozen(raw),rawYaw:wrap(rawYaw),position:frozen(position),yaw:wrap(yaw),
+      segment:discontinuous?this.#segment+1:this.#segment}
+    if(this.#full){this.#state='full';return false}
+    const prior=this.#nodes.at(-1)
+    if(discontinuous||!prior||time-prior.time>=750||norm(sub(raw,prior.raw))>=.35||
+      Math.abs(wrap(rawYaw-prior.rawYaw))>=rad(6))return this.pin(time)
+    // Keep accepted diagnostics visible until a later closure or interruption.
+    if(this.#state!=='optimized')this.#state='tracking'
+    return true
+  }
+  pin(time){
+    const latest=this.#latest
+    if(!Number.isFinite(time)||!latest||time!==latest.time)return false
+    const prior=this.#nodes.at(-1)
+    if(prior?.time===time)return true
+    this.#pending=null
+    if(this.#nodes.length>=LIMIT){this.#full=true;this.#state='full';return false}
+    const id=this.#nodes.length
+    const n={...latest,id,observedPosition:latest.position,observedYaw:latest.yaw}
+    this.#nodes.push(n)
+    if(prior?.segment===n.segment){
+      const delta=yawPoint(sub(n.raw,prior.raw),-prior.rawYaw)
+      this.#edges.push(Object.freeze({from:prior.id,to:id,delta:frozen(delta),
+        yaw:wrap(n.rawYaw-prior.rawYaw),dt:n.time-prior.time}))
+    }
+    this.#segment=n.segment
+    if(this.#state!=='optimized')this.#state='tracking'
+    return true
+  }
+  // This label refers to the capture where the archive was learned. It is
+  // scene metadata, not a loop constraint or a persistent physical identity.
+  markPlace(id,time){
+    if(!placeId(id)||!this.pin(time))return false
+    const n=this.#nodes.at(-1)
+    if(n.placeId!==undefined&&n.placeId!==id)return false
+    // An archive ID is assigned once; revisits are constraints, not relabels.
+    if(this.#nodes.some(p=>p!==n&&p.placeId===id))return false
+    this.#pending=null
+    n.placeId=id
+    return true
+  }
+  prepare(targets){
+    this.#pending=null
+    const failure=()=>{this.#state=this.#full?'full':'conflict';return null}
+    if(!Array.isArray(targets)||targets.length<2||targets.length>4||
+      this.#constraints.length+targets.length>CONSTRAINT_LIMIT||this.#full||!this.#latest)return failure()
+    const ordered=[...targets].sort((a,b)=>(a?.time??Infinity)-(b?.time??Infinity))
+    if(ordered.at(-1)?.time!==this.#latest.time)return failure()
+    const next=[]
+    for(const c of ordered){
+      if(!c||!Number.isFinite(c.time)||!finite3(c.position)||!Number.isFinite(c.yaw)||!placeId(c.placeId)||
+        next.some(p=>p.placeId===c.placeId||Math.abs(p.time-c.time)<250)||this.#constraints.some(p=>p.time===c.time))return failure()
+      const n=this.#nodes.find(p=>p.time===c.time)
+      if(!n||n.segment!==this.#segment||norm(sub(n.position,c.position))>2.000001||
+        Math.abs(wrap(n.yaw-c.yaw))>rad(20)+1e-9)return failure()
+      // Live route corroboration includes the archive learning capture.
+      // Retain this topology in the snapshot without pretending that the
+      // accepted absolute pose factor is a jointly optimized landmark node.
+      const archived=c.archivedAt===undefined?null:this.#nodes.find(p=>p.time===c.archivedAt&&p.placeId===c.placeId)
+      if(c.archivedAt!==undefined&&(!archived||archived.time>=c.time))return failure()
+      next.push(Object.freeze({node:n.id,time:c.time,position:frozen(c.position),yaw:wrap(c.yaw),placeId:c.placeId,
+        ...(archived?{archivedAt:archived.time,archivedNode:archived.id}:{})}))
+    }
+    const start=this.#nodes.findIndex(n=>n.segment===this.#segment),end=this.#nodes.length-1
+    if(next.some(c=>c.node<=start)||end<=start)return failure()
+    const all=[...this.#constraints,...next],constraints=all.filter(c=>c.node>=start&&c.node<=end)
+    const edges=this.#edges.filter(e=>e.from>=start&&e.to<=end)
+    const solved=optimize(this.#nodes,edges,constraints,start,end)
+    if(!solved)return failure()
+    const token=Object.freeze({cost:solved.cost,initialCost:solved.initialCost})
+    this.#pending={token,solved,all,start,end}
+    return token
+  }
+  commit(token){
+    const p=this.#pending
+    if(!p||p.token!==token)return false
+    this.#pending=null
+    for(let i=p.start+1;i<=p.end;i++){
+      const state=p.solved.states[i]
+      const n=this.#nodes[i]
+      n.position=frozen(state.slice(0,3));n.yaw=state[3]
+    }
+    this.#constraints=p.all;this.#closures++;this.#cost=p.solved.cost;this.#initialCost=p.solved.initialCost
+    this.#state='optimized'
+    return true
+  }
+  close(targets){
+    const token=this.prepare(targets)
+    return token!==null&&this.commit(token)
+  }
+}
