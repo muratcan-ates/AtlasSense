@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.27.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.28.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,19 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.28 · Bağımsız fiziksel cephe ve giriş noktaları (deneysel)
+
+**Kamerasız deney** · **Canlı tanıma → 0.28**. Yapay cephelerde kutu merkezi değişirken gerçek görüntü köşelerinin izini inceleyin. Kutu merkezi ve fiziksel köşe farklı büyüklüklerdir; hata oranları doğrudan karşılaştırılmaz. Yapay kutular gerçek model performansını ölçmez.
+
+**Canlı AR (varsayılan kapalı)** · Sokak modelini ve **Deneysel fiziksel cephe ve giriş noktalarını izle** seçeneğini etkinleştirin. Ham XR koordinatlarındaki ayrı panel güncel ve geçmiş ölçümleri gösterir. Ana üç katmanlı harita, poz grafiği, telefon düzeltmesi, engel veya hafıza sarayı kararlarına hiçbir veri geri beslenmez. v0.27 ile birlikte ya da bağımsız açılabilir.
+
+- 640 piksel üst sınırı, altı tam mağaza/giriş kutusu, kutu başına en fazla sekiz köşe. İki yönlü parlaklık değişiminden 48 üç değerli karşılaştırma simgesi çıkarılır; düz alan, çizgi, kırpılmış kutu ve benzer desen reddedilir. Geçici piksel kopyası temizlenir. Sabit boyutlu betimleyici büyük perspektif/ölçek değişimine dayanıklı olmayabilir.
+- Aynı kareye ait en fazla 48×48 temel XR derinlik ızgarasından kutu içindeki 3×3 yama; en az sekiz geçerli ölçüm ve en çok 6 cm derinlik yayılımı. Derinlik kesintisinde veya çelişkisinde yeni 3B kanıt üretilmez.
+- Karşılıklı tekil eşleşme ve en az üç 18 cm ayrımlı kamera merkezi, 35 cm toplam açıklık, 4° paralaks gerekir. Ortanca tahminin her ölçüme uzaklığı en fazla 8,5 cm, görüş ışınına dik uzaklığı 5,5 cm, bir görüş çıkarılınca değişimi 4,5 cm. Bu v0.27 üçgenlemesinden bağımsız, ölçülmüş noktaların sağlam ortancasıdır.
+- En fazla 96 iz, sekiz bağımsız görüş/iz; 8 s iz zaman aşımı, 1,5 s kare boşluğunda veya takip kaybında sıfırlama. Ortak derinlik/pose sapması yeni noktalara taşınabilir. Oturumlar arasında görüntü veya betimleyici saklanmaz.
+
+[20 sentetik rota ve 200 kare](tests/structural28.md): kutu merkezi hatası 0,122 → 7,284 cm olduğunda fiziksel nokta RMSE iki senaryoda da 0,635 cm. Yalnız dönüş, tekrarlı desen ve çift kutuda doğrulama yok; ortak derinlik yanlılığı altında fiziksel nokta RMSE 4,897 cm. Bunlar gerçek cihaz, nesne kimliği veya güvenli mesafe doğrulaması değildir. Model ağırlıkları, ses ve titreşim değişmedi.
 
 ## 0.27 · Çok görüşlü üç boyutlu derinlik doğrulaması (deneysel)
 

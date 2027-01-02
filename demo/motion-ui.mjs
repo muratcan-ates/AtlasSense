@@ -139,6 +139,31 @@ export function motionUI(saveStop){
   let auto,restoreFocus,nextGrid=0
   const jointPanel=by('xrJointPanel')
   const jointList=by('xrJointList')
+  const structuralPanel=by('xrStructuralPanel'),structuralList=by('xrStructuralList')
+  function renderStructural(){
+    if(structuralPanel.hidden||!structuralPanel.open)return
+    const now=sampleTime()
+    const result=auto?.structuralState(now)
+    const points=result?.points??[]
+    by('xrStructuralCount').textContent=points.filter(p=>p.validated&&p.current).length+
+      ' güncel, çok konumlu fiziksel nokta · '+points.length+' toplam aday'
+    for(const [i,p] of points.entries()){
+      let row=structuralList.children[i]
+      if(!row){row=document.createElement('li');structuralList.append(row)}
+      const s='Nokta '+p.id+' · '+(p.label==='entrance'?'Bina girişi':'Mağaza')+' · '+
+        (p.reason==='conflict'?'Çelişki · Son ölçüm':p.current?(p.validated?'Çok konumlu destek':'Aday'):'Son ölçüm')+
+        ' · '+coords(p.xyz)+' m · '+p.views+' ayrı kamera merkezi'
+      if(row.textContent!==s)row.textContent=s
+    }
+    while(structuralList.children.length>points.length)structuralList.lastChild.remove()
+  }
+  function clearStructural(){
+    structuralPanel.open=false
+    structuralPanel.hidden=true
+    structuralList.replaceChildren()
+    by('xrStructuralCount').textContent=''
+  }
+  structuralPanel.ontoggle=renderStructural
   function renderJointMemory(){
     if(jointPanel.hidden||!jointPanel.open)return
     const refs=auto?.landmarkMap??[]
@@ -200,6 +225,7 @@ export function motionUI(saveStop){
     if(!force && map.time-lastText<180)return
     lastText=map.time
     renderJointMemory()
+    renderStructural()
     by('xrAim').textContent=stale?'Yeni konum ölçümü bekleniyor.':!pose?'Takip bekleniyor.':map.full?'İşaret sınırına ulaştın.':
       !target?'Yüzeyi tara, sonra nişangâhı sabit tut.':
       'Yüzey hazır · '+meters(measure(target,pose).distance)
@@ -344,6 +370,7 @@ export function motionUI(saveStop){
     jointPanel.hidden=true
     jointList.replaceChildren()
     by('xrJointCount').textContent=''
+    clearStructural()
     nextGrid=0
     by('xrAutoStatus').textContent=''
     by('streetXRStatus').textContent=''
@@ -379,6 +406,8 @@ export function motionUI(saveStop){
     jointPanel.open=false
     jointList.replaceChildren()
     by('xrJointCount').textContent=''
+    clearStructural()
+    structuralPanel.hidden=!(recognize&&by('structuralEnable').checked)
     by('xrAutoStatus').hidden=!recognize
     by('xrImuStatus').hidden=true
     if(recognize){
@@ -387,7 +416,7 @@ export function motionUI(saveStop){
       const models=localModels({progress:notice,street:by('streetLive').checked,
         streetMode:by('streetLiveMode').value,
         streetStatus:value=>{by('streetXRStatus').textContent=value}})
-      auto=autoMapping({models,clock:sampleTime,notice,loopClosure:by('loopEnable').checked,poseGraph:by('graphEnable').checked,jointMap:by('jointEnable').checked,uncertaintyMap:by('uncertaintyEnable').checked,multiviewMap:by('multiviewEnable').checked,changed:()=>{
+      auto=autoMapping({models,clock:sampleTime,notice,loopClosure:by('loopEnable').checked,poseGraph:by('graphEnable').checked,jointMap:by('jointEnable').checked,uncertaintyMap:by('uncertaintyEnable').checked,multiviewMap:by('multiviewEnable').checked,structuralMap:by('structuralEnable').checked,changed:()=>{
         if(!session)return
         const fix=auto.correction
         if(map.setCorrection(fix.offset,fix.rotation??fix.yaw,Boolean(fix.loop?.closures))){

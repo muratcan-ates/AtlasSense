@@ -240,6 +240,42 @@
       <label class="check"><input id="multiviewEnable" type="checkbox" autocomplete="off" aria-describedby="multiviewHelp">Deneysel çok görüşlü sabit referans doğrulamasını kullan</label>
       <p class="helper" id="multiviewHelp">3B AR'de önceki ortak optimizasyon modunun üzerine uygulanır. İlk ziyarette farklı kamera merkezlerinden gelen tutarlı görüş ışınları, geçmiş mağaza ve giriş tahminlerini sınırlı biçimde değiştirir. Telefon dönüşümünü, yer kimliğini, güncel engel konumlarını veya elle kaydedilen durakları değiştirmez. Navigasyon için kullanma.</p>
     </div>
+    <div id="structuralOption" class="imuOption">
+      <label class="check"><input id="structuralEnable" type="checkbox" autocomplete="off" aria-describedby="structuralHelp">Deneysel fiziksel cephe ve giriş noktalarını izle</label>
+      <p class="helper" id="structuralHelp">3B AR ve sokak modeliyle görsel köşeleri mevcut derinlikten ayrı ayrı konumlandırır. Yalnız oturum belleğinde, ham kamera koordinatlarında tutulur. Ana haritayı, telefon pozunu veya durağı değiştirmez. Görüntü saklanmaz. Güvenli yürüyüş için kullanma.</p>
+    </div>
+    <details id="structural28">
+      <summary>0.28 · Fiziksel cephe ve giriş noktaları</summary>
+      <p>Yapay RGB ve derinlik karelerinde merkezleri değişebilen algılama kutularından ayrı olarak fiziksel görsel noktaları izle. Kamera veya model çalışmaz.</p>
+      <div class="tiltControls">
+        <label for="structuralMode">Görüş senaryosu</label>
+        <select id="structuralMode">
+          <option value="shift">Değişen algılama kutusu, hareketli kamera</option>
+          <option value="rotation">Sabit merkezden telefonun dönmesi</option>
+          <option value="repeat">Tekrarlanan cephe desenleri</option>
+          <option value="moved">Fiziksel mağaza değişikliği</option>
+          <option value="missing">Derinlik kesintisi</option>
+        </select>
+        <div class="orbitActions">
+          <button id="structuralPrev" disabled>Önceki adım</button>
+          <button id="structuralNext" class="primary">Sonraki adım</button>
+          <button id="structuralLast">Son adıma ilerle</button>
+        </div>
+      </div>
+      <p id="structuralStatus" role="status" aria-atomic="true"></p>
+      <dl id="structuralMeasures">
+        <div><dt>Görüntü + derinlik noktası</dt><dd id="structuralObserved">0</dd></div>
+        <div><dt>Bu adımda görülen iz</dt><dd id="structuralCurrent">0</dd></div>
+        <div><dt>Çok görüşte doğrulanan güncel iz</dt><dd id="structuralValidated">0</dd></div>
+        <div><dt>Bekletilen eşleşme</dt><dd id="structuralHeld">0</dd></div>
+        <div><dt>En büyük kutu merkezi değişimi</dt><dd id="structuralCentreShift">—</dd></div>
+        <div><dt>Aynı izde en büyük ölçüm farkı</dt><dd id="structuralFeatureShift">—</dd></div>
+      </dl>
+      <div id="structuralPlotWrap"><canvas id="structuralPlot" aria-hidden="true"></canvas></div>
+      <div class="graphLegend" aria-hidden="true"><span>Turuncu artı: yapay kutu merkezi</span><span>Mavi çember: güncel ölçüm</span><span>Yeşil kare: çok görüşte doğrulanan güncel iz</span></div>
+      <ul id="structuralList" aria-label="Oturum içi fiziksel referans izleri"></ul>
+      <p class="helper">Merkez ve fiziksel köşe farklı hedeflerdir; iki değişim değeri konum hatası karşılaştırması değildir. Eski izler güncel engel bilgisi sayılmaz. Doku ve desen benzerliği tek başına kimlik kanıtı değildir.</p>
+    </details>
     <details id="multiview27">
       <summary>0.27 · Çok görüşlü üç boyutlu derinlik doğrulaması</summary>
       <p>Aynı yapay rotada v0.26 derinlik tahminiyle v0.27 görüş ışını kesişimini karşılaştır. Kamera konumları her iki modda aynıdır; derinlik ve görüş ışınları çelişirse eski nesne tahmini korunur.</p>
@@ -863,6 +899,12 @@
       <p class="helper">Geçmiş tahmin; güncel engel veya kullanıcı onayı değildir.</p>
       <ol id="xrJointList" aria-label="Geçmiş tahmini sabit referans konumları"></ol>
     </details>
+    <details id="xrStructuralPanel" hidden>
+      <summary>Deneysel fiziksel cephe ve giriş noktaları</summary>
+      <p id="xrStructuralCount"></p>
+      <p class="helper">Ham XR koordinatları; harita düzeltmesinden bağımsız. Bir köşe noktasının güncel desteği nesne kimliği veya güvenli mesafe anlamına gelmez.</p>
+      <ol id="xrStructuralList" aria-label="Fiziksel özellik noktalarının tahmini konumları"></ol>
+    </details>
     <div class="xrStrip">
       <canvas id="xrRadar" aria-hidden="true"></canvas>
       <div><p id="xrCount"></p><ol id="xrList" aria-label="Haritadaki işaretler"></ol></div>
@@ -880,7 +922,7 @@
     <p class="sub">Konum ölçümleri ve merkez tahminleri hatalı olabilir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.27.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.28.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

@@ -197,6 +197,40 @@ function worldPoint(grid,point,quality=null){
   return Object.freeze([0,1,2].map(i=>m[12+i]+x*m[i]+y*m[4+i]-z*m[8+i]))
 }
 
+// Independent structural-feature measurements. Deliberately use only the
+// synchronous base grid (never a previous frame, or a detector depth). A
+// corner at a depth discontinuity is not a reliable physical 3D anchor.
+export function structuralCapturePose(snapshot){
+  const grid=snapshots.get(snapshot)
+  return grid?Object.freeze(grid.m.slice()):null
+}
+export function structuralDepthPoint(snapshot,box,u,v){
+  const grid=snapshots.get(snapshot)
+  if(!grid||!Array.isArray(box)||box.length!==4||!box.every(Number.isFinite)||
+    !Number.isFinite(u)||!Number.isFinite(v)||partialBox(box))return null
+  const [l,t,w,h]=box,{width,height,data,p,m}=grid
+  if(l<0||t<0||w<=0||h<=0||l+w>1||t+h>1||u<l||u>l+w||v<t||v>t+h)return null
+  const col=Math.floor(u*width),row=Math.floor(v*height)
+  if(col<1||row<1||col>=width-1||row>=height-1||
+    (col-.5)/width<l||(col+1.5)/width>l+w||
+    (row-.5)/height<t||(row+1.5)/height>t+h)return null
+  const center=data[row*width+col]
+  if(!center)return null
+  const values=[]
+  for(let y=row-1;y<=row+1;y++)for(let x=col-1;x<=col+1;x++){
+    const z=data[y*width+x]
+    if(z)values.push(z)
+  }
+  // All but one depth cell must be valid; even one conflicting valid
+  // depth rejects the feature. No attempt is made to fill occlusions.
+  if(values.length<8||Math.max(...values)-Math.min(...values)>.06)return null
+  values.sort((a,b)=>a-b)
+  const z=values[Math.floor(values.length/2)]
+  const x=(2*u-1+p[8])*z/p[0],y=(1-2*v+p[9])*z/p[5]
+  if(![x,y,z].every(Number.isFinite)||Math.abs(x)>10||Math.abs(y)>10)return null
+  return Object.freeze([0,1,2].map(i=>m[12+i]+x*m[i]+y*m[i+4]-z*m[i+8]))
+}
+
 // Two detector crops can disagree by more than the generic 10 cm
 // radius. Require image AND world agreement before merging neighbouring
 // cones. Nearly coincident boxes can also sample different depth surfaces.

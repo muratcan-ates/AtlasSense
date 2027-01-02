@@ -40,6 +40,18 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.28 · Fiziksel özellik noktaları
+
+[Bağımsız sentetik RGB ve derinlik rotaları](structural28.md). Kutular kontrollü olarak üretilir; piksel, derinlik, köşe çıkarımı ve takip kodu gerçekten çalışır. Kutu merkezinin kendi gerçek merkezine hatası ile köşenin kendi fiziksel konumuna hatası ayrı hesaplanır. Opt-in entegrasyon testi semantik harita/telefon pozunun eşitliğini, senkron derinlik ve temizleme kurallarını denetler.
+
+```sh
+node --test demo/structural-*.test.mjs
+node tests/structural28_benchmark.mjs > /tmp/structural28.json
+python tests/structural28_smoke.py
+```
+
+Tarayıcı testi tek dosya HTML ile de çalışır. Gerçek cihaz kalibrasyonu, model doğruluğu ve güvenli navigasyon bu testlerle doğrulanmaz.
+
 ### 0.27 · Çok görüşlü doğrulama
 
 [46 sentetik rota ve yedi çalışma modu karşılaştırması](xr-multiview27.md). Yeni modda kamera, derinlik grafı ve önceki ölçüm faktörleri v0.26 ile birebir karşılaştırılır. Bağımsız merkezler, saf dönüş, tutarsız kutu merkezi, ortak derinlik yanlılığı ve kopya bölgeler sınanır. Kontrollü kamera/derinlik girdileri gerçek telefon doğrulaması değildir.

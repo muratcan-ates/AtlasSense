@@ -508,6 +508,18 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 
 #jointList,#xrJointList,#uncertaintyList,#multiviewList{overflow-wrap:anywhere;font-size:.86rem;padding-inline-start:1.3rem}
 #xrJointPanel{margin-block:8px;border:1px solid var(--line);padding:8px;border-radius:9px}
+#xrStructuralPanel{margin-block:8px;border:1px solid var(--line);padding:8px;border-radius:9px}
+#xrStructuralList{overflow-wrap:anywhere;font-size:.86rem;padding-inline-start:1.3rem}
+
+#structural28 .tiltControls{display:grid;gap:8px;margin-top:12px;max-width:460px}
+#structural28 .orbitActions{display:flex;flex-wrap:wrap;gap:8px}
+#structuralMeasures{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}
+#structuralMeasures div{border:1px solid var(--line);border-radius:10px;padding:10px}
+#structuralMeasures dt{color:var(--mute);font-size:.9rem}
+#structuralMeasures dd{margin:5px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
+#structuralPlotWrap{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+#structuralPlot{display:block;width:100%;height:auto}
+#structuralList{overflow-wrap:anywhere;font-size:.86rem;padding-inline-start:1.3rem}
 
 .uncertaintyTableWrap{margin-block:12px;overflow-x:auto}
 .uncertaintyTable{border-collapse:collapse;width:100%;font-size:.9rem;table-layout:fixed}

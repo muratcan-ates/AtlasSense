@@ -1,6 +1,8 @@
 import {withConeAppearance} from './cone-appearance.mjs'
-import {depthHints,SemanticMap,semanticLayer,snapshotDepth} from './semantic-map.mjs'
+import {depthHints,SemanticMap,semanticLayer,snapshotDepth,structuralCapturePose} from './semantic-map.mjs'
 import {fromDetection} from './space.mjs'
+import {StructuralTracks} from './structural-tracks.mjs'
+import {fromStructuralCanvas} from './structural-evidence.mjs'
 
 export const layerNames=['Anlık','Değişken','Sabit adayı']
 
@@ -20,14 +22,16 @@ export function imageResults(items,aspect){
 
 // Keep one frame in flight. The reader's 2D canvas is not overwritten while
 // busy. No XR frame or depth API is used after the synchronous capture.
-export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=false,poseGraph=false,jointMap=false,uncertaintyMap=false,multiviewMap=false}){
+export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=false,poseGraph=false,jointMap=false,uncertaintyMap=false,multiviewMap=false,structuralMap=false}){
   const map=new SemanticMap({loopClosure,poseGraph,jointMap,uncertaintyMap,multiviewMap})
+  const structural=structuralMap?new StructuralTracks():null
   let ready=false,closed=false,busy=false,next=0,generation=0,summaryTime
   let hints=null,lastMiss=-Infinity
   function reset(){
     hints=null
     generation++
     map.clear()
+    structural?.clear()
     next=0
     lastMiss=-Infinity
     summaryTime=undefined
@@ -57,23 +61,34 @@ export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=fals
       const now=clock()
       if(!Number.isFinite(now) || now<time || now-time>1200){
         const interrupted=map.interrupt(time)
+        structural?.interrupt(time)
         notice('Analiz gecikti. Bu kare haritaya eklenmedi.')
-        if(interrupted)changed()
+        if(interrupted||structural)changed()
         return
       }
       const found=imageResults(result,1)
       hints=depthHints(snapshot,found)
       const detections=snapshot?withConeAppearance(canvas,result):result
+      const features=structural&&snapshot?fromStructuralCanvas(snapshot,result,canvas):null
       // Readback can take time on mobile. Apply the same age limit after it.
       const finished=snapshot?clock():now
       if(!Number.isFinite(finished) || finished<now || finished-time>1200){
         const interrupted=map.interrupt(time)
+        structural?.interrupt(time)
         hints=null
         notice('Analiz gecikti. Bu kare haritaya eklenmedi.')
-        if(interrupted)changed()
+        if(interrupted||structural)changed()
         return
       }
       const tracked=map.ingest(snapshot,detections,finished)
+      // No feedback to semantic association, loop closure, or phone pose.
+      if(structural){
+        if(features===null)structural.interrupt(time)
+        else{
+          try{structural.update({time,pose:structuralCapturePose(snapshot),observations:features})}
+          catch{structural.interrupt(time)}
+        }
+      }
       const fix=map.correction
       const pending=map.pendingStorefronts
       const jumps=map.pendingRelocations
@@ -137,6 +152,7 @@ export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=fals
       if(jumps)summary+=' · '+jumps+' konum farkı yeniden ölçüm bekliyor'
       if(neighbors)summary+=' · '+neighbors+' yakın nesne ayrı konum için ikinci ölçümü bekliyor'
       if(!snapshot)summary+=' · Uyumlu derinlik yok'
+      if(structural)summary+=' · '+structural.points.filter(p=>p.validated&&p.current).length+' güncel deneysel fiziksel nokta (ayrı panel)'
       if(total && !measured && total>partial.length){
         const names=found.slice(0,4).map(p=>p.name+' ('+layerNames[p.layer]+')')
         summary+=' · Yalnız görüntüde görülenler — '+names.join(', ')
@@ -153,6 +169,7 @@ export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=fals
     get correction(){return map.correction},
     get trajectory(){return map.trajectory},
     get landmarkMap(){return map.landmarkMap},
+    structuralState(now){return structural?.snapshot(now)??null},
     async start(){
       if(closed)return
       try{
@@ -171,7 +188,8 @@ export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=fals
         // closes the time window for older images, hints and UI summaries.
         lastMiss=sample.time
         hints=null
-        if(map.interrupt(sample.time)){
+        structural?.interrupt(sample.time)
+        if(map.interrupt(sample.time)||structural){
           notice('Yeni kamera görüntüsü bekleniyor.')
           changed()
         }
@@ -183,7 +201,10 @@ export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=fals
       hints=null
       // Missing depth is known before the detector yields. A click while the
       // next image is being analysed must not use the previous evidence.
-      if(!snapshot && map.interrupt(sample.time))changed()
+      if(!snapshot){
+        structural?.interrupt(sample.time)
+        if(map.interrupt(sample.time)||structural)changed()
+      }
       try{return run(models.detect(canvas),snapshot,sample.time,generation,canvas)}
       catch{busy=false;unavailable('model')}
     },
