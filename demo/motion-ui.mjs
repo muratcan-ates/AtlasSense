@@ -155,12 +155,12 @@ export function motionUI(saveStop){
       const layer=p.automatic?' · '+layerNames[p.layer]+' · %'+Math.round(100*p.score):''
       const estimate=p.axisEstimate?' · Merkez tahmini':p.pendingView?' · İkinci açı bekleniyor':''
       const old=p.automatic && (!p.current || sampleTime()-p.seen>1200)
-      const match=old?'':p.referenceUncertain?' · Referans doğrulaması bekleniyor':p.competing?' · İki tespit, konum belirsiz':
+      const match=p.referenceChanged?' · Referans değişimi şüphesi, son konum':old?'':p.referenceUncertain?' · Referans doğrulaması bekleniyor':p.competing?' · İki tespit, konum belirsiz':
         p.visualMatch && p.label!=='traffic cone'?' · Görünüm yardımıyla eşleşti':''
       const s=p.number+'. '+p.name+layer+estimate+match+' · '+meters(d.distance)+' · '+bearing(d)+' · '+(old?'Son görülen konum':where(d))
       if(!row.firstChild)row.append(document.createElement('span'))
       if(row.firstChild.textContent!==s)row.firstChild.textContent=s
-      const canSave=p.current && p.repeated && d.screen && sampleTime()-p.seen<=1200 && !map.full
+      const canSave=!auto?.correction.blocked && !p.referenceChanged && p.current && p.repeated && d.screen && sampleTime()-p.seen<=1200 && !map.full
       let button=row.querySelector('button')
       // Recycled numbers are not identities. Only reuse the control for the
       // exact frozen position object belonging to this same candidate track.
@@ -230,7 +230,7 @@ export function motionUI(saveStop){
     paint(first || state==='reset')
   }
   pin.onclick=()=>{
-    if(!session || pin.disabled || lastFrame===undefined)return
+    if(!session || pin.disabled || auto?.correction.blocked || lastFrame===undefined)return
     const result=map.pin(Number(type.value),sampleTime())
     if(result!=='added'){
       say(result==='duplicate'?'Bu konumda aynı işaret zaten var.':
@@ -249,7 +249,7 @@ export function motionUI(saveStop){
     paint(true)
   }
   by('xrCheck').onclick=()=>{
-    const check=map.compareLastStop(sampleTime())
+    const check=auto?.correction.blocked?null:map.compareLastStop(sampleTime())
     if(!check){say('Yeni ölçüm bekleniyor.');return}
     const {stop,meters:gap}=check
     say(stop.number+'. '+stop.name+' · İki işaret arası '+gap.toFixed(2).replace('.',',')+' m. İlk işaret korundu.')
@@ -307,7 +307,7 @@ export function motionUI(saveStop){
         streetStatus:value=>{by('streetXRStatus').textContent=value}})
       auto=autoMapping({models,clock:sampleTime,notice,changed:()=>{
         if(!session)return
-        if(map.setCorrection(auto.correction.offset)){
+        if(map.setCorrection(auto.correction.offset,auto.correction.yaw)){
           grid.clear()
           nextGrid=0
         }

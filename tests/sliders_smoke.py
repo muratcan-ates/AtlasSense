@@ -38,7 +38,7 @@ def verify(page, target, name, minimum, maximum):
 def check(page):
     page.route("**/*", serve)
     page.goto("http://localhost/")
-    expect(page.locator('input[type="range"]')).to_have_count(12)
+    expect(page.locator('input[type="range"]')).to_have_count(13)
     verify(page, "yaw", "Telefon yönü", "180 derece sola", "180 derece sağa")
     verify(page, "depth", "Koninin öndeki konumu", "0,5 metre", "5,0 metre")
     page.click("#motion")
@@ -48,6 +48,9 @@ def check(page):
     verify(page, "mpitch", "Dikey eğim", "30,0° aşağı", "30,0° yukarı")
     page.click("#auto")
     verify(page, "scanPosition", "Telefonu yana kaydır", "65 cm sol", "65 cm sağ")
+    page.click("#turn21 summary")
+    verify(page, "turnStep", "Açı deneyi adımı", "Adım 1 / 24", "Adım 24 / 24")
+    page.click("#turn21 summary")
     page.click("#drift20 summary")
     verify(page, "driftStep", "Deney adımı", "Adım 1 / 19", "Adım 19 / 19")
     page.click("#drift20 summary")
@@ -72,6 +75,6 @@ if __name__ == "__main__":
             page.on("pageerror", lambda error: errors.append(str(error)))
             check(page)
             assert not errors, errors
-            print("All twelve slider checks passed at 320 px.")
+            print("All thirteen slider checks passed at 320 px.")
         finally:
             browser.close()

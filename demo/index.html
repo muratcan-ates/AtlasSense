@@ -223,6 +223,72 @@
     </div>
     <p id="autoStatus" role="status">Örnek ölçümler gösteriliyor. Kamera kapalı, model çalışmıyor.</p>
     <p id="autoConsent">Başlatınca model dosyaları indirilir. Görüntü cihazda işlenir. Normal kamera göreli derinlik tahmini yapar. AR için ek kamera izni ve uyumlu derinlik verisi gerekir.</p>
+    <details id="turn21">
+      <summary>0.21 · Dönüş sapması ve değişen referanslar</summary>
+      <p id="turnHelp">Yapay telefonun yatay yönü zamanla sapıyor. C girişi daha sonra yer değiştiriyor. Dört ve üç referansla düzeltmenin nasıl değiştiğini karşılaştır.</p>
+      <div class="orbitGrid">
+        <div class="orbitDiagram">
+          <svg viewBox="0 0 320 310" aria-hidden="true" focusable="false">
+            <path class="walkPaving" d="M0 90H320M0 155H320M0 220H320M58 90V155M262 90V155M160 155V220"/>
+            <path class="walkWall" d="M16 61H74M80 61H224M240 61H304"/>
+            <path class="walkDoor" d="M42 61V34Q64 17 86 34V61"/>
+            <rect class="driftShop" x="240" y="28" width="63" height="33" rx="5"/>
+            <path class="orbitRoute" d="M85 280H235"/>
+            <g id="turnPins"></g>
+            <g id="turnRawHeading" class="turnRawHeading">
+              <path d="M0 0V-190M-5 -181L0 -190L5 -181"/>
+            </g>
+            <g id="turnFixedHeading" class="turnFixedHeading">
+              <path d="M0 0V-180M-5 -171L0 -180L5 -171"/>
+            </g>
+            <g id="turnDevice" class="turnDevice">
+              <rect x="-11" y="-18" width="22" height="36" rx="5"/>
+              <path d="M-5 9H5M-5 -6L0 -12L5 -6"/>
+            </g>
+          </svg>
+          <p><span>Üstten görünüm · Bilinen örnek sahne</span></p>
+          <div class="driftLegend" aria-hidden="true"><span class="raw">Ham yön</span><span class="corrected">Düzeltilmiş yön</span></div>
+          <div class="driftGauge">
+            <h3>Örnek telefona göre açı hatası</h3>
+            <svg viewBox="0 0 320 100" aria-hidden="true" focusable="false">
+              <g class="driftTicks">
+                <text x="55" y="16">−8°</text><text x="160" y="16">0°</text><text x="265" y="16">+8°</text>
+                <path d="M55 22V88M160 22V88M265 22V88"/>
+              </g>
+              <path class="driftAxis" d="M55 40H265M55 75H265"/>
+              <line id="turnRawBar" class="turnRawHeading" x1="160" x2="160" y1="40" y2="40"/>
+              <line id="turnFixedBar" class="turnFixedHeading" x1="160" x2="160" y1="75" y2="75"/>
+              <g id="turnRawDot" class="turnRawHeading" transform="translate(160 40)"><rect x="-7" y="-7" width="14" height="14" rx="2"/></g>
+              <g id="turnFixedDot" class="turnFixedHeading" transform="translate(160 75)"><circle r="8"/></g>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <label for="turnMode">Sabit referans senaryosu</label>
+          <select id="turnMode">
+            <option value="four">4 referans · 1 değişim</option>
+            <option value="three">3 referans · 1 değişim</option>
+          </select>
+          <label for="turnStep">Açı deneyi adımı <span aria-hidden="true" class="reading" id="turnValue">Adım 1 / 24</span></label>
+          <input id="turnStep" type="range" min="1" max="24" step="1" value="1" autocomplete="off" aria-describedby="turnHelp">
+          <div class="orbitActions">
+            <button id="turnPrev" disabled>Önceki adım</button>
+            <button id="turnNext" class="primary">Sonraki adım</button>
+          </div>
+          <p id="turnStatus" role="status" aria-atomic="true"></p>
+          <dl id="turnMeasures">
+            <div><dt>Ham açı hatası</dt><dd id="turnBefore">0,0°</dd></div>
+            <div><dt>Düzeltmeden sonra</dt><dd id="turnAfter">0,0°</dd></div>
+            <div><dt>Uygulanan yön düzeltmesi</dt><dd id="turnOffset">0,0°</dd></div>
+            <div><dt>Eşleşen destek</dt><dd id="turnSupport">0</dd></div>
+            <div><dt>Karantinaya alınan referans</dt><dd id="turnRejected">0</dd></div>
+          </dl>
+          <h3>Deneyde bilinen referanslar</h3>
+          <ul id="turnRefList"></ul>
+          <p class="helper">Hata örnek sahnenin bilinen yönüne göre hesaplanır. Listedeki yer değiştirme deney verisidir; sistemin hangi öğeyi karantinaya aldığını göstermez. Yalnız yatay yön sınanır. Kamera, model ve kayıt kapalı.</p>
+        </div>
+      </div>
+    </details>
     <details id="drift20">
       <summary>0.20 · Telefon konumundaki sapmayı düzelt</summary>
       <p id="driftHelp">Yapay telefonda konum hatası giderek artıyor. Giriş ve mağaza cephesiyle yapılan düzeltmeyi adım adım incele.</p>
@@ -571,7 +637,7 @@
     <p class="sub">Konum ölçümleri ve merkez tahminleri hatalı olabilir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.20.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.21.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

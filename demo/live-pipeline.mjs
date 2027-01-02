@@ -83,10 +83,13 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       const total=found.length
       let summary=total+' tespit · '+measured+' konum ölçümü'
       if(fix.state==='conflict')summary+=' · Referanslar uyuşmadı, yeni konum bekleniyor'
-      else if(fix.state==='waiting'&&(fix.support||fix.offset.some(Boolean)))
+      else if(fix.state==='waiting'&&(fix.blocked||fix.support||fix.offset.some(Boolean)||fix.yaw))
         summary+=' · '+fix.support+' referans · Düzeltme bekleniyor'
       else if(fix.state==='corrected'&&fix.offset.some(Boolean))
-        summary+=' · '+fix.support+' referans · Konum sapması düzeltme tahmini '+Math.round(Math.hypot(...fix.offset)*100)+' cm'
+        summary+=' · '+fix.support+' referans · '+(fix.yaw?'Yerel öteleme bileşeni ':'Konum sapması düzeltme tahmini ')+Math.round(Math.hypot(...fix.offset)*100)+' cm'
+      if(fix.yaw)summary+=' · Yatay yön düzeltme tahmini '+(fix.yaw*180/Math.PI).toFixed(1).replace('.',',')+'°'
+      if(fix.suspect)summary+=' · '+fix.suspect+' referansta değişim şüphesi'
+      if(fix.rejected)summary+=' · '+fix.rejected+' değişmiş olabilecek referans düzeltme dışında'
       if(map.mergedCones)summary+=' · '+map.mergedCones+' yinelenen koni kutusu birleştirildi'
       if(map.mergedStreetObjects)summary+=' · '+map.mergedStreetObjects+' yinelenen sokak tespiti birleştirildi'
       const partial=map.partialObjects

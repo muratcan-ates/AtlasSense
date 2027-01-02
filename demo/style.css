@@ -350,9 +350,9 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 
 @media(max-width:430px){#clipReview>.row{display:grid;grid-template-columns:minmax(0,1fr)}}
 
-:is(#orbit18,#walk19,#drift20){border:1px solid #406b5c;background:#0b1f1d;border-radius:14px;padding:0 16px;margin-top:16px}
-:is(#orbit18,#walk19,#drift20) summary{min-height:48px;padding-block:12px;overflow-wrap:anywhere}
-:is(#orbit18,#walk19,#drift20)[open]{padding-bottom:16px}
+:is(#orbit18,#walk19,#drift20,#turn21){border:1px solid #406b5c;background:#0b1f1d;border-radius:14px;padding:0 16px;margin-top:16px}
+:is(#orbit18,#walk19,#drift20,#turn21) summary{min-height:48px;padding-block:12px;overflow-wrap:anywhere}
+:is(#orbit18,#walk19,#drift20,#turn21)[open]{padding-bottom:16px}
 .orbitGrid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);gap:clamp(16px,3vw,32px);margin-top:16px;align-items:center}
 .orbitDiagram{background:var(--bg);border-radius:12px;padding-bottom:12px}
 .orbitDiagram svg{display:block;width:100%;max-width:380px;margin:auto}
@@ -371,18 +371,18 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 .orbitDiagram p{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 20px;font-size:.95rem}
 .orbitDevice{display:flex;align-items:center;gap:6px;color:var(--mint)}
 .orbitDevice::before{content:"";border:2px solid currentColor;border-radius:3px;width:9px;height:16px}
-:is(#orbit18,#walk19,#drift20) label{margin:0;display:flex;justify-content:space-between;color:var(--ink)}
-:is(#orbitDegrees,#walkValue,#driftValue){color:var(--mint);font-weight:700}
-:is(#orbitAngle,#walkX,#driftStep){height:44px;margin:8px 0 10px}
+:is(#orbit18,#walk19,#drift20,#turn21) label{margin:0;display:flex;justify-content:space-between;color:var(--ink)}
+:is(#orbitDegrees,#walkValue,#driftValue,#turnValue){color:var(--mint);font-weight:700}
+:is(#orbitAngle,#walkX,#driftStep,#turnStep){height:44px;margin:8px 0 10px}
 .orbitActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .orbitActions button{padding:8px 4px}
-:is(#orbitStatus,#walkStatus,#driftStatus){margin-block:16px;color:var(--mint);font-weight:600}
-:is(#orbit18,#walk19,#drift20) h3{font-size:1rem;margin-bottom:6px}
+:is(#orbitStatus,#walkStatus,#driftStatus,#turnStatus){margin-block:16px;color:var(--mint);font-weight:600}
+:is(#orbit18,#walk19,#drift20,#turn21) h3{font-size:1rem;margin-bottom:6px}
 #orbitList,#walkList{list-style:none;padding:0;margin:0 0 12px;font-variant-numeric:tabular-nums}
 #orbitList li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;border-top:1px solid var(--line);padding:9px 0}
 #orbitList strong{color:var(--gold)}
 #orbitList small,#walkList small{grid-column:1/-1;font-size:.94rem;color:var(--mute)}
-:is(#orbit18,#walk19,#drift20) .helper{font-size:.94rem}
+:is(#orbit18,#walk19,#drift20,#turn21) .helper{font-size:.94rem}
 #walk19 .orbitGrid{align-items:start}
 .walkPaving{fill:none;stroke:var(--line)}
 .walkWall,.walkDoor{stroke:var(--mute);stroke-width:5;fill:none}
@@ -400,7 +400,7 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
   #walk19 .orbitActions button{font-size:.94rem}
 }
 @media(max-width:740px){
-  :is(#orbit18,#walk19,#drift20){padding-inline:12px}
+  :is(#orbit18,#walk19,#drift20,#turn21){padding-inline:12px}
   .orbitGrid{grid-template-columns:minmax(0,1fr)}
   .orbitDiagram svg{max-width:300px}
 }
@@ -456,3 +456,29 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 }
 
 .driftSrOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+
+#turn21 .orbitGrid{align-items:start}
+#turnMode{width:100%;margin:6px 0 12px}
+.turnDevice{stroke:var(--mute);stroke-width:2.5;fill:var(--bg)}
+.turnDevice path{fill:none}
+.turnRawHeading{stroke:var(--gold);stroke-width:3;fill:var(--gold)}
+.turnRawHeading path,#turnRawBar{fill:none;stroke-dasharray:5 5}
+.turnFixedHeading{stroke:var(--mint);stroke-width:3;fill:var(--mint)}
+.turnFixedHeading path,#turnFixedBar{fill:none}
+.turnRef rect{fill:var(--mint);stroke:var(--mint);stroke-width:2}
+.turnRef text{fill:var(--bg);font-size:18px;font-weight:750;text-anchor:middle}
+.turnRef.shifted rect{fill:var(--gold);stroke:var(--gold)}
+.turnPrevious>rect,.turnPrevious>line{fill:none;stroke:var(--gold);stroke-dasharray:4 3;stroke-width:2}
+:is(#turnMeasures,#turnRefList){margin:0 0 14px;padding:0;font-variant-numeric:tabular-nums}
+#turnMeasures div,#turnRefList li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;border-top:1px solid var(--line);padding-block:8px}
+#turnMeasures dt,#turnRefList span{color:var(--mute);font-size:.94rem}
+#turnMeasures dd{margin:0;font-weight:700;color:var(--mint)}
+#turnMeasures #turnBefore,#turnRefList .shifted span{color:var(--gold)}
+#turnRefList strong{color:var(--mint)}
+#turnRefList .shifted strong{color:var(--gold)}
+@media(max-width:360px){#turn21 .orbitActions button{font-size:.94rem}}
+@media(forced-colors:active){
+  .turnDevice,.turnRawHeading,.turnFixedHeading,.turnRef rect,.turnRef.shifted rect,.turnPrevious>rect,.turnPrevious>line{fill:Canvas;stroke:CanvasText}
+  .turnRef text{fill:CanvasText}
+}

@@ -637,17 +637,28 @@ export class SemanticMap{
       return []
     }
     const {time}=snapshot
-    const prior=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
+    const stored=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
+    const exclude=point=>this.#drift.isExcluded(point)
+    // Rejected reference observations never steer duplicate pairing or
+    // relocalisation. Their last known markers remain as uncertain memory.
+    const usable=()=>stored.filter(t=>!exclude(t.marker))
     const raw=snapshots.get(snapshot)
     const correctedGrid=()=>({...raw,m:this.correctedPose({worldFromCamera:raw.m}).worldFromCamera})
     let grid=correctedGrid()
     const recentShops=time-this.#last<=repeatWindow?this.#shops:[]
-    let measurements=observations(grid,detections,prior,recentShops)
+    let measurements=observations(grid,detections,usable(),recentShops)
     const correction=this.#drift.update(measurements.points,time)
     if(correction.changed){
       grid=correctedGrid()
-      measurements=observations(grid,detections,prior,recentShops)
+      measurements=observations(grid,detections,usable(),recentShops)
     }
+    const prior=usable()
+    const excluded=stored.filter(t=>exclude(t.marker)&&!t.provisional).map(t=>{
+      const {visualMatch,...previous}=t.marker
+      return {...t,uncertain:true,samples:[],
+        marker:Object.freeze({...previous,current:false,repeated:false,referenceChanged:true})}
+    })
+    measurements={...measurements,points:measurements.points.filter(p=>!exclude(p))}
     if(correction.hold){
       // Do not refresh, train or create identities during a disputed shift.
       this.#last=time
@@ -666,6 +677,7 @@ export class SemanticMap{
         local.push(marker)
         return {...t,marker,uncertain:true,samples:[]}
       })
+      this.#tracks.push(...excluded)
       this.#shops=[]
       this.#jumps=[]
       this.#neighbors=[]
@@ -728,8 +740,8 @@ export class SemanticMap{
     }
     // Give current observations priority over old, unseen ones. Marker
     // numbers are small, recyclable, session-local display slots only.
-    const unseen=prior.filter(track=>!track.provisional && !refreshed.has(track)).map(remembered)
-      .sort((a,b)=>b.marker.seen-a.marker.seen).slice(0,capacity-updates.length-fresh.length)
+    const unseen=[...prior.filter(track=>!track.provisional && !refreshed.has(track)).map(remembered),
+      ...excluded].sort((a,b)=>b.marker.seen-a.marker.seen).slice(0,capacity-updates.length-fresh.length)
     const used=new Set([...unseen,...updates].map(t=>t.marker.number))
     let number=firstNumber
     for(const point of fresh){

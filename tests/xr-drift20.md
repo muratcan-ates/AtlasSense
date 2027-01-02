@@ -4,12 +4,14 @@ Sabit bir giriş ve mağazanın ölçülen konumu, telefonun konum tahmini kayd�
 
 ## Yeniden çalıştırma
 
-Depo kökünde Node.js kullanın. Karşılaştırma için 0.19 commit'ini ayrı bir klasöre çıkarın.
+Depo kökünde Node.js kullanın. Bu sürüme özgü betik kamera dönüşünün değişmediğini doğrular; 0.21 ve sonrası yatay dönüşü de değiştirebilir. Eski sonuçları yeniden üretmek için iki sürümü de sabit commit'lerinden çalıştırın.
 
 ```sh
 base=$(mktemp -d)
+v20=$(mktemp -d)
 git archive e9e49720c219149d09948d484954f581d4bfe948 demo | tar -x -C "$base"
-node tests/xr_drift20.mjs "$base/demo"
+git archive 973efdd85a3308d407eb1b41dfc3631926e9468a demo tests/xr_drift20.mjs | tar -x -C "$v20"
+node "$v20/tests/xr_drift20.mjs" "$base/demo"
 ```
 
 İkinci argüman güvenilir bir yerel JavaScript kodu klasörü olmalıdır. Argüman olmadan mevcut sürümün sonuçları üretilir.

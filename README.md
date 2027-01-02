@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.20.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.21.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,17 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.21 · Yatay yön sapması ve değişen referanslar
+
+**Kamerasız deney** · **Canlı tanıma → 0.21 · Dönüş sapması ve değişen referanslar** bölümünü açın. Dört referansla ve üç referansla aynı yapay sapmayı karşılaştırın. Bir giriş yer değiştirdiğinde dört referanslı deneyde kalan üçü tutarlıysa düzeltme sürer. Üç referanslı deneyde bir referans uyuşmadığında güvenilir çoğunluk yetersiz kalabilir.
+
+- **Yerel katı dönüşüm** · Yerçekimine hizalı Y ekseni etrafında yatay açıyı ve üç eksenli ötelemeyi birlikte tahmin eder. En az üç bağımsız, yeterince ayrık giriş/mağaza ölçümü ve iki farklı sınıf gerekir. Eşleşmeler bire bir olmalı, üç boyutlu geometrik farklar küçük olmalıdır. İki ardışık ölçüm uyuşmadan poz düzeltilmez. Düzeltme radar, yeni derinlik ölçümleri ve otomatik/elle işaretler için aynı koordinat sisteminde uygulanır; eski işaretler kendiliğinden döndürülmez.
+- **Değişim şüphesi** · Eşleştirilen referansların kesin çoğunluğu (en az üç) bir dönüşümü desteklerken başka bir referans onlarla uyuşmuyorsa şüpheli ölçüm dışarıda bırakılır. Aynı üç referansla ardışık üç tutarlı değişim kanıtı varsa şüpheli referans bu oturumda düzeltmeden ayrılır. Eski konumu son görülen, doğrulanmamış konum olarak belirtilir; yeni durak onayı kapatılır. Bu, fiziksel değişimin kesin kanıtı değildir; hatalı tespit de aynı sonucu doğurabilir.
+- **Önceki davranış** · Henüz sadece iki farklı türde bağımsız referans öğrenilmişse 0.20'nin sınırlı öteleme modu kalır. Üç referanslı moda geçildikten sonra iki referansa düşüldüğünde dönüş tahmini yapılmaz, son dönüşüm korunur. Yakın ve belirsiz eşleşmelerde yeni konum güncellemeleri bekletilebilir.
+- **Sınırlar** · Oturum sıfırlanınca düzeltme ve geçici referanslar silinir. Toplam yatay açı düzeltmesi 10° ve yerel öteleme bileşeni 60 cm ile sınırlıdır. Dönüşüm bir GPS veya mutlak poz düzeltmesi değildir; eğim ve yuvarlanma (pitch/roll) düzeltilmez. Referans geometrisi yeterli değilse eğim ile düşey öteleme birbirine karışabilir; belirsiz düşey düzeltme bekletilir. Tüm referansların aynı yönde birlikte değişmesiyle kamera sapması, yalnız bu ölçümlerden kesin ayrılamaz. Fiziksel telefon testi henüz yoktur.
+
+[Yatay yön ve referans değişimi deneyleri](tests/xr-turn21.md) aynı sentetik ölçümleri 0.20 ile karşılaştırır. Mevcut model ağırlıkları korunmuştur.
 
 ## 0.20 · Cephe geometrisi ve yerel konum sapması
 

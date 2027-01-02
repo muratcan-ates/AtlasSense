@@ -40,6 +40,25 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.21 · Yatay yön ve değişen referanslar
+
+[Karşılaştırma ve kapsam](xr-turn21.md) 18 senaryoyu iki farklı sentetik dizide inceler. Girdi kutuları ve derinlik bilgisi hazırdır; gerçek model veya telefon gerekli değildir.
+
+```sh
+node --test demo/landmark-correction.test.mjs demo/yaw-transform.test.mjs demo/turn-lab21.test.mjs
+base=$(mktemp -d)
+git archive 973efdd85a3308d407eb1b41dfc3631926e9468a demo | tar -x -C "$base"
+node tests/xr_turn21.mjs "$base/demo"
+python tests/yaw_correction_xr_smoke.py
+python tests/turn21_smoke.py
+python scripts/build_demo.py /tmp/AtlasSense-0.21.0.html
+python tests/turn21_smoke.py --html /tmp/AtlasSense-0.21.0.html
+```
+
+- WebGL testinde sadece bildirilen kamera yönüne 2,5° hata eklenir. Dört referans ve bağımsız çöp kutusunun işaretleri düzeltmeden sonra korunmalı. Bir giriş taşındığında kalan üç referansla düzeltme devam edebilmeli, değişmiş olabilecek girişin onayı kapatılmalı.
+- Dönüşümü hem kamera matrisine hem elle seçilen isabet noktalarına aynı biçimde uygulayın. Ham matrisin değişmediğini, eski noktaların korunmasını ve sıfırlamada açının silinmesini denetleyin.
+- Üç referansın biri değişirse düzeltilmiş pozun doğruluğu garantili değildir. Eksik referans, örtülme, aynı anda iki referans değişimi ve bütün referansların birlikte hareketi ayrı sınanmalıdır. Bu deneyler gerçek yürüyüş güvenliğini ölçmez.
+
 ### 0.20 · Geniş cepheler ve yerel telefon sapması
 
 [Konum sapması deneyi](xr-drift20.md) ve [geniş cephe deneyi](xr-facade20.md) aynı sentetik girdileri 0.19 ve 0.20 ile karşılaştırır. Kamera izni ve gerçek model gerektirmez.
@@ -47,9 +66,11 @@ Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests 
 ```sh
 node --test demo/facade-center.test.mjs demo/landmark-correction.test.mjs demo/drift-lab20.test.mjs
 base=$(mktemp -d)
+v20=$(mktemp -d)
 git archive e9e49720c219149d09948d484954f581d4bfe948 demo | tar -x -C "$base"
-node tests/xr_drift20.mjs "$base/demo"
-node tests/xr_street19.mjs "$base/demo"
+git archive 973efdd85a3308d407eb1b41dfc3631926e9468a demo tests/xr_drift20.mjs tests/xr_street19.mjs | tar -x -C "$v20"
+node "$v20/tests/xr_drift20.mjs" "$base/demo"
+node "$v20/tests/xr_street19.mjs" "$base/demo"
 python tests/landmark_correction_xr_smoke.py
 python tests/drift20_smoke.py
 python scripts/build_demo.py /tmp/AtlasSense-0.20.0.html

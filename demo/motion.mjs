@@ -1,3 +1,4 @@
+import {yawPoint,yawPose} from './yaw-transform.mjs'
 // Native WebXR coordinates, metres. Right-handed, camera looks down -Z.
 // Matrices are column-major. Never mix these coordinates with sample/photograph XYZ.
 const finite=(v,n)=>v?.length===n && Array.from(v).every(Number.isFinite)
@@ -114,7 +115,9 @@ export function setLandmarkEligibility(marker,eligible){
 // hits. Evict old cells, keep no pictures and do not expose a persistence API.
 export class MotionMap{
   #pose=null
+  #rawPose=null
   #translation=[0,0,0]
+  #yaw=0
   #samples=[]
   #cells=new Map()
   #pins=[]
@@ -131,7 +134,9 @@ export class MotionMap{
   }
   clear(){
     this.#pose=null
+    this.#rawPose=null
     this.#translation=[0,0,0]
+    this.#yaw=0
     this.#time=-Infinity
     this.#pins=[]
     this.#samples=[]
@@ -139,17 +144,16 @@ export class MotionMap{
     this.#target=null
   }
   // Automatic and manual pins share the session map frame. Existing
-  // pins stay fixed; fresh hits use the new translation. Re-read the
-  // transient surface and target after adjustment.
-  setCorrection(offset){
-    if(!finite(offset,3)||Math.hypot(...offset)>.601)return false
-    const delta=Array.from(offset,(n,i)=>n-this.#translation[i])
-    if(!delta.some(n=>n!==0))return false
+  // pins stay fixed; fresh poses and hits use the same rigid transform.
+  // Always recalculate the last raw pose, never accumulate rotations.
+  setCorrection(offset,yaw=0){
+    if(!finite(offset,3)||Math.hypot(...offset)>.601||
+       !Number.isFinite(yaw)||Math.abs(yaw)>radians(10)+1e-6)return false
+    if(yaw===this.#yaw&&offset.every((n,i)=>n===this.#translation[i]))return false
     this.#translation=Array.from(offset)
-    if(this.#pose){
-      const worldFromCamera=this.#pose.worldFromCamera.slice()
-      for(let i=0;i<3;i++)worldFromCamera[i+12]+=delta[i]
-      this.#pose={...this.#pose,worldFromCamera}
+    this.#yaw=yaw
+    if(this.#rawPose){
+      this.#pose={...this.#pose,worldFromCamera:yawPose(this.#rawPose,yaw,this.#translation)}
     }
     this.#samples=[]
     this.#cells.clear()
@@ -167,15 +171,16 @@ export class MotionMap{
       const dt=time-this.#time
       const prior=this.#pose.worldFromCamera
       // Reject implausible jumps or stale gaps rather than moving the old map.
-      if(dt>750 || Math.hypot(...this.#translation.map((n,i)=>m[i+12]+n-prior[i+12]))>.35+.004*dt){
+      if(dt>750 || distance(yawPoint(Array.from(m).slice(12,15),this.#yaw,this.#translation),
+                            prior.slice(12,15))>.35+.004*dt){
         this.clear()
         reset=true
       }
     }
     this.#time=time
-    const corrected=Array.from(m)
-    for(let i=0;i<3;i++)corrected[12+i]+=this.#translation[i]
-    if(finite(hit,3))hit=Array.from(hit,(n,i)=>n+this.#translation[i])
+    this.#rawPose=Array.from(m)
+    const corrected=yawPose(this.#rawPose,this.#yaw,this.#translation)
+    if(finite(hit,3))hit=yawPoint(hit,this.#yaw,this.#translation)
     this.#pose={worldFromCamera:corrected,projection:Array.from(projection)}
     this.#pins=this.#pins.filter(p=>time-p.created<life[p.layer])
     for(const [key,cell] of this.#cells){
