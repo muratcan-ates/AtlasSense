@@ -287,7 +287,7 @@ export class LoopClosure{
       lastVisit:time,away:false,departure:null})
     this.#learning=null
     this.#publish('tracking',sample.refs.length)
-    return Object.freeze({placeId:id,time})
+    return Object.freeze({placeId:id,time,refs:sample.refs})
   }
 
   // Strict route mode can retain a candidate without changing the archive.

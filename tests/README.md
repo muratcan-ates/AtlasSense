@@ -40,6 +40,20 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.25 · Ortak kamera ve nesne grafiği
+
+[30 yapay rota, beş çalışma modu ve hata karşılaştırması](xr-joint25.md). Kamera/depth, IMU ve nesne tespitleri sentetiktir; gerçek telefon veya güvenli navigasyon doğrulaması değildir.
+
+```sh
+node --test demo/joint-graph25.test.mjs demo/landmark-observations.test.mjs demo/joint-lab25.test.mjs
+base=$(mktemp -d)
+git archive 0de7756ab8197ad305bde5f1b52aa30f9ff1e189 demo | tar -x -C "$base"
+node tests/xr_joint25.mjs "$base/demo" > /tmp/xr-joint25.json
+python tests/joint25_smoke.py
+```
+
+Tarayıcı testi aynı zamanda `--html /path/to/AtlasSense-0.25.0.html` ile bağımsız HTML paketinde çalışır. Çift taklit senaryosunun yanlış kabulü belgelenmiş bir başarısızlıktır; tüm referans hatalarının azalması beklenmez.
+
 ### 0.24 · İki bölge ve poz grafiği
 
 [26 yapay rota, beş çalışma modu ve kritik çift-benzer-bölge sınırı](xr-graph24.md). Gerçek telefon ya da tanıma modeli kullanılmaz.

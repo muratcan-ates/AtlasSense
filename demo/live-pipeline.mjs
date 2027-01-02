@@ -20,8 +20,8 @@ export function imageResults(items,aspect){
 
 // Keep one frame in flight. The reader's 2D canvas is not overwritten while
 // busy. No XR frame or depth API is used after the synchronous capture.
-export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=false,poseGraph=false}){
-  const map=new SemanticMap({loopClosure,poseGraph})
+export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=false,poseGraph=false,jointMap=false}){
+  const map=new SemanticMap({loopClosure,poseGraph,jointMap})
   let ready=false,closed=false,busy=false,next=0,generation=0,summaryTime
   let hints=null,lastMiss=-Infinity
   function reset(){
@@ -115,6 +115,10 @@ export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=fals
         if(fix.graph.closures)summary+=' · '+fix.graph.closures+' rota düzeltmesi'
         if(fix.graph.state==='full'||fix.graph.state==='conflict')summary+=' · Rota belleği veya dönüşüm doğrulaması yetersiz'
       }
+      if(fix.landmarkEvidence){
+        summary+=' · '+fix.landmarkEvidence.observations+' sabit referans gözlemi'
+        if(fix.graph?.joint)summary+=' · '+fix.graph.joint.landmarks+' birlikte optimize edilmiş referans (geçmiş tahmin)'
+      }
       if(fix.suspect)summary+=' · '+fix.suspect+' referansta değişim şüphesi'
       if(fix.rejected)summary+=' · '+fix.rejected+' değişmiş olabilecek referans düzeltme dışında'
       if(map.mergedCones)summary+=' · '+map.mergedCones+' yinelenen koni kutusu birleştirildi'
@@ -146,6 +150,7 @@ export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=fals
     wants,unavailable,reset,close,
     get correction(){return map.correction},
     get trajectory(){return map.trajectory},
+    get landmarkMap(){return map.landmarkMap},
     async start(){
       if(closed)return
       try{

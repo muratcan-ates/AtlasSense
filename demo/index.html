@@ -236,6 +236,45 @@
       <label class="check"><input id="graphEnable" type="checkbox" autocomplete="off" aria-describedby="graphHelp">Deneysel iki bölgeli poz grafiğini kullan</label>
       <p id="graphHelp" class="helper">3B AR tanımada önceki tek bölge seçeneğinin yerine daha sıkı iki bölge doğrulamasını uygular. Arada en az 3 m ölçülmüş hareket gerekir. İlk adaydan sonra yeni işaretler bekletilir. Oturumdaki kamera rotası ve geçici bölge özetleri sıfırlamada silinir. İki benzer bölge yine yanlış eşleşebilir; navigasyon için kullanma.</p>
     </div>
+    <div id="jointOption" class="imuOption">
+      <label class="check"><input id="jointEnable" type="checkbox" autocomplete="off" aria-describedby="jointHelp">Deneysel ortak kamera ve sabit referans optimizasyonunu kullan</label>
+      <p class="helper" id="jointHelp">3B AR tanımada iki bölgeli doğrulamayı kullanır. Mağaza ve bina girişlerinin oturum içi tahmini koordinatlarını geçmiş kameralarla birlikte iyileştirir. Hareketli ve değişebilir nesneler, elle kaydedilen duraklar ve güncel engel onayları ayrı kalır. Benzer bölgeler yanlış eşleşebilir. Navigasyon için kullanma.</p>
+    </div>
+    <details id="joint25">
+      <summary>0.25 · Kamera ve sabit nesnelerin ortak optimizasyonu</summary>
+      <p>İki bölgeli dönüş doğrulandığında kamera rotası ve sabit referans konumları birlikte hesaplanır. Hareketli nesneler örnekte bulunur fakat grafiğe sabit referans olarak girmez.</p>
+      <div class="tiltControls">
+        <label for="jointMode">Ortak optimizasyon senaryosu</label>
+        <select id="jointMode">
+          <option value="same">İki doğru bölge, gürültülü ölçümler</option>
+          <option value="single">Tek benzer bölge</option>
+          <option value="changed">İkinci bölgede taşınmış referans</option>
+          <option value="alias">İki ayırt edilemeyen kopya bölge</option>
+        </select>
+        <div class="orbitActions">
+          <button id="jointPrev" disabled>Önceki adım</button>
+          <button id="jointNext" class="primary">Sonraki adım</button>
+          <button id="jointReturn">A dönüşüne ilerle</button>
+        </div>
+      </div>
+      <p id="jointStatus" role="status" aria-atomic="true"></p>
+      <div id="jointPlotWrap"><canvas id="jointPlot" aria-hidden="true"></canvas></div>
+      <div class="graphLegend" aria-hidden="true"><span class="graphRawLine">Kesik: ham rota</span><span class="graphFixedLine">Düz: iyileştirilen rota</span><span>Çember: ilk nesne konumu</span><span>Kare: yeni nesne konumu / dönüş hedefi</span></div>
+      <dl id="jointMeasures">
+        <div><dt>Güncel ham hata</dt><dd id="jointRaw">—</dd></div>
+        <div><dt>Güncel düzeltilmiş hata</dt><dd id="jointFixed">—</dd></div>
+        <div><dt>Ham geçmiş rota RMSE</dt><dd id="jointPathRaw">—</dd></div>
+        <div><dt>Ortak rota RMSE</dt><dd id="jointPathFixed">—</dd></div>
+        <div><dt>İlk referans RMSE</dt><dd id="jointRefRaw">—</dd></div>
+        <div><dt>Yeni referans RMSE</dt><dd id="jointRefFixed">—</dd></div>
+        <div><dt>Optimize edilen sabit referans</dt><dd id="jointRefs">0</dd></div>
+        <div><dt>Kamera-nesne ölçüm faktörü</dt><dd id="jointFactors">0</dd></div>
+        <div><dt>Kabul edilen çift</dt><dd id="jointAccepted">0</dd></div>
+        <div><dt>Sabit grafiğe giren hareketli nesne</dt><dd id="jointDynamic">0</dd></div>
+      </dl>
+      <ol id="jointList" aria-label="Yerel üç eksenli tahmini referans konumları"></ol>
+      <p class="helper">Hatalar yalnız yapay deneyde bilinir. Gerçekte referans koordinatları iyileşmeyebilir. Geçmiş tahminler güncel engel veya güvenli yol bilgisi değildir.</p>
+    </details>
     <details id="graph24">
       <summary>0.24 · İki bölgeli poz grafiği ve rota sapması</summary>
       <p>Önce A ve B bölgesini öğren, sonra yapay rotada iki bölgeye dön. İlk eşleşme tek başına konumu değiştirmez. Grafik geçmiş kamera pozlarını gösterir, yolun açık olduğunu göstermez.</p>
@@ -725,6 +764,12 @@
     <p id="xrAutoStatus" hidden></p>
     <p id="xrImuStatus" role="status" hidden></p>
     <p class="streetStatus" id="streetXRStatus" role="status"></p>
+    <details id="xrJointPanel" hidden>
+      <summary>Oturum içi sabit referans tahminleri</summary>
+      <p id="xrJointCount"></p>
+      <p class="helper">Geçmiş tahmin; güncel engel veya kullanıcı onayı değildir.</p>
+      <ol id="xrJointList" aria-label="Geçmiş tahmini sabit referans konumları"></ol>
+    </details>
     <div class="xrStrip">
       <canvas id="xrRadar" aria-hidden="true"></canvas>
       <div><p id="xrCount"></p><ol id="xrList" aria-label="Haritadaki işaretler"></ol></div>
@@ -742,7 +787,7 @@
     <p class="sub">Konum ölçümleri ve merkez tahminleri hatalı olabilir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.24.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.25.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

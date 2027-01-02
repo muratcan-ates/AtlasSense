@@ -137,6 +137,21 @@ export function motionUI(saveStop){
   }
   const say=message=>{by('xrNotice').textContent=message}
   let auto,restoreFocus,nextGrid=0
+  const jointPanel=by('xrJointPanel')
+  const jointList=by('xrJointList')
+  function renderJointMemory(){
+    if(jointPanel.hidden||!jointPanel.open)return
+    const refs=auto?.landmarkMap??[]
+    by('xrJointCount').textContent=refs.length+' geçmiş sabit referans tahmini'
+    for(const [i,l] of refs.entries()){
+      let row=jointList.children[i]
+      if(!row){row=document.createElement('li');jointList.append(row)}
+      const value=(l.label==='entrance'?'Bina girişi':'Mağaza')+' · '+coords(l.position)+' m · '+l.observations+' ölçüm'+(l.uncertain?' · Değişim şüphesi':'')
+      if(row.textContent!==value)row.textContent=value
+    }
+    while(jointList.children.length>refs.length)jointList.lastChild.remove()
+  }
+  jointPanel.ontoggle=()=>renderJointMemory()
   let session, lastFrame, lastText, watchdog, sessionKey, recovering=false
   // Animation callbacks may run late. Project elapsed wall time onto the XR
   // timeline without rewinding it when a delayed callback finally arrives.
@@ -182,6 +197,7 @@ export function motionUI(saveStop){
     by('xrCheck').disabled=!target || !fixed
     if(!force && map.time-lastText<180)return
     lastText=map.time
+    renderJointMemory()
     by('xrAim').textContent=stale?'Yeni konum ölçümü bekleniyor.':!pose?'Takip bekleniyor.':map.full?'İşaret sınırına ulaştın.':
       !target?'Yüzeyi tara, sonra nişangâhı sabit tut.':
       'Yüzey hazır · '+meters(measure(target,pose).distance)
@@ -322,6 +338,10 @@ export function motionUI(saveStop){
     by('xrImuStatus').textContent=''
     auto?.close()
     auto=null
+    jointPanel.open=false
+    jointPanel.hidden=true
+    jointList.replaceChildren()
+    by('xrJointCount').textContent=''
     nextGrid=0
     by('xrAutoStatus').textContent=''
     by('streetXRStatus').textContent=''
@@ -353,6 +373,10 @@ export function motionUI(saveStop){
     recovering=false
     sessionKey=Date.now().toString(36)
     by(restoreFocus).disabled=true
+    jointPanel.hidden=!(recognize&&by('jointEnable').checked)
+    jointPanel.open=false
+    jointList.replaceChildren()
+    by('xrJointCount').textContent=''
     by('xrAutoStatus').hidden=!recognize
     by('xrImuStatus').hidden=true
     if(recognize){
@@ -361,7 +385,7 @@ export function motionUI(saveStop){
       const models=localModels({progress:notice,street:by('streetLive').checked,
         streetMode:by('streetLiveMode').value,
         streetStatus:value=>{by('streetXRStatus').textContent=value}})
-      auto=autoMapping({models,clock:sampleTime,notice,loopClosure:by('loopEnable').checked,poseGraph:by('graphEnable').checked,changed:()=>{
+      auto=autoMapping({models,clock:sampleTime,notice,loopClosure:by('loopEnable').checked,poseGraph:by('graphEnable').checked,jointMap:by('jointEnable').checked,changed:()=>{
         if(!session)return
         const fix=auto.correction
         if(map.setCorrection(fix.offset,fix.rotation??fix.yaw,Boolean(fix.loop?.closures))){

@@ -562,8 +562,8 @@ export class SemanticMap{
   #clock=-Infinity
   #last=-Infinity
 
-  constructor({loopClosure=false,poseGraph=false}={}){
-    this.#drift=new LoopCorrection({enabled:loopClosure===true,poseGraph:poseGraph===true})
+  constructor({loopClosure=false,poseGraph=false,jointMap=false}={}){
+    this.#drift=new LoopCorrection({enabled:loopClosure===true,poseGraph:poseGraph===true,jointMap:jointMap===true})
   }
 
   #revoke(){
@@ -588,6 +588,13 @@ export class SemanticMap{
   correctedPose(pose){return this.#drift.correctedPose(pose)}
 
   get trajectory(){return this.#drift.trajectory}
+
+  // Optimized structural reference memory is separate from live obstacles.
+  get landmarkMap(){
+    return Object.freeze((this.#drift.trajectory?.landmarks??[]).map(l=>Object.freeze({...l,
+      uncertain:this.#drift.isExcluded({label:l.label,xyz:l.observedPosition})||
+        this.#drift.isExcluded({label:l.label,xyz:l.position})})))
+  }
 
   get mergedCones(){return this.#merged}
 

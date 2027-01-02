@@ -50,14 +50,15 @@ export function graphFrames(mode='same'){
 const by=id=>document.getElementById(id)
 const cm=v=>Math.round(v*100).toLocaleString('tr-TR')+' cm'
 const phase=['İlk gözlemler','A bölgesi arşivde','B bölgesi arşivde','Dönüş yolunda','A’ya dönüş','A’dan B’ye hareket','B’ye dönüş','Son ölçüm']
-function plot(canvas,graph){
+export function drawTrajectory(canvas,graph){
   if(!canvas.clientWidth)return
   const w=canvas.clientWidth,h=Math.min(270,Math.max(190,w*.55)),dpi=Math.min(2,window.devicePixelRatio||1)
   canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)
   const ctx=canvas.getContext('2d');ctx.scale(dpi,dpi)
   const nodes=graph.nodes
   if(!nodes.length)return
-  const positions=nodes.flatMap(n=>[n.raw,n.position])
+  const landmarks=graph.landmarks??[]
+  const positions=nodes.flatMap(n=>[n.raw,n.position]).concat(landmarks.flatMap(l=>[l.observedPosition,l.position]))
   const xs=positions.map(p=>p[0]),zs=positions.map(p=>p[2])
   const loX=Math.min(-.5,...xs),hiX=Math.max(6.3,...xs),loZ=Math.min(-.5,...zs),hiZ=Math.max(4.8,...zs)
   const scale=Math.min((w-38)/(hiX-loX),(h-38)/(hiZ-loZ))
@@ -75,6 +76,12 @@ function plot(canvas,graph){
       ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(...xy(nodes[c.archivedNode].position))
       ctx.lineTo(...xy(nodes[c.node].position));ctx.stroke();ctx.setLineDash([])
     }
+  }
+  for(const l of landmarks){
+    const [x,y]=xy(l.observedPosition),[X,Y]=xy(l.position)
+    ctx.strokeStyle='#ffca89';ctx.lineWidth=2
+    ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.stroke()
+    ctx.fillStyle='#a9cfff';ctx.fillRect(X-3,Y-3,6,6)
   }
   for(const node of nodes.filter(n=>n.placeId)){
     const [x,y]=xy(node.position)
@@ -97,7 +104,7 @@ export function bindGraphLab(){
     for(const [id,v] of Object.entries({graphNodes:fix.graph.nodes,graphEdges:fix.graph.edges,
       graphAccepted:fix.graph.closures,graphSupport:route.support,graphRaw:cm(raw),graphFixed:cm(fixed),
       graphPathRaw:cm(pathRaw),graphPathFixed:cm(pathFixed)}))by(id).textContent=v
-    plot(by('graphPlot'),graph)
+    drawTrajectory(by('graphPlot'),graph)
     prev.disabled=i===0;next.textContent=i===graphSteps-1?'Başa dön':'Sonraki adım'
   }
   next.onclick=()=>render((i+1)%graphSteps)
@@ -105,6 +112,6 @@ export function bindGraphLab(){
   by('graphReturn').onclick=()=>render(4)
   mode.onchange=()=>{frames=null;render(0)}
   panel.ontoggle=()=>{if(panel.open){frames=null;render(0)}else frames=null}
-  new ResizeObserver(()=>{if(panel.open&&frames)plot(by('graphPlot'),frames[i].graph)}).observe(by('graphPlotWrap'))
+  new ResizeObserver(()=>{if(panel.open&&frames)drawTrajectory(by('graphPlot'),frames[i].graph)}).observe(by('graphPlotWrap'))
   return {reset(hidden){panel.open=false;panel.hidden=hidden;frames=null;mode.value='same'}}
 }

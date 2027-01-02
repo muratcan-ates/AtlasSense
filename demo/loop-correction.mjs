@@ -5,6 +5,7 @@ import {LandmarkCorrection} from './landmark-correction.mjs'
 import {LoopClosure} from './loop-closure.mjs'
 import {PoseGraph} from './pose-graph.mjs'
 import {RouteGate} from './route-gate.mjs'
+import {LandmarkObservations} from './landmark-observations.mjs'
 import {identityQuaternion,quaternionAngle,quaternionProduct,rigidEuler,
   rotatePoint,rotatePose,yawQuaternion} from './rigid-transform.mjs'
 
@@ -40,16 +41,19 @@ export class LoopCorrection{
   #loop
   #graph=null
   #gate=null
+  #joint=null
+  #firstJointBatch=null
   #status
   #time=-Infinity
   #retired=[]
   #locked=false
 
-  constructor({enabled=false,poseGraph=false}={}){
+  constructor({enabled=false,poseGraph=false,jointMap=false}={}){
     // Legacy mode delegates exactly; no archive, longer correction budget,
     // or altered status contract for earlier clients.
-    this.#loop=enabled===true||poseGraph===true?new LoopClosure():null
-    if(poseGraph===true){this.#graph=new PoseGraph();this.#gate=new RouteGate()}
+    this.#loop=enabled===true||poseGraph===true||jointMap===true?new LoopClosure():null
+    if(poseGraph===true||jointMap===true){this.#graph=new PoseGraph();this.#gate=new RouteGate()}
+    if(jointMap===true)this.#joint=new LandmarkObservations()
     if(this.#loop)this.#publish()
   }
 
@@ -64,7 +68,8 @@ export class LoopCorrection{
     const rejected=this.#retired.reduce((n,r)=>n+r.status.rejected,local.rejected)
     const suspect=this.#retired.reduce((n,r)=>n+r.status.suspect,local.suspect)
     this.#status=Object.freeze({...local,offset,rotation,yaw,pitch,roll,
-      rejected,suspect,loop:this.#loop.status,...(this.#graph?{graph:this.#graph.status,route:this.#gate.status}:{}),...extra})
+      rejected,suspect,loop:this.#loop.status,...(this.#graph?{graph:this.#graph.status,route:this.#gate.status}:{}),
+      ...(this.#joint?{landmarkEvidence:this.#joint.status}:{}),...extra})
   }
 
   get status(){return this.#loop?this.#status:this.#local.status}
@@ -93,6 +98,8 @@ export class LoopCorrection{
     this.#time=-Infinity
     this.#graph?.clear()
     this.#gate?.clear()
+    this.#joint?.clear()
+    this.#firstJointBatch=null
     if(this.#loop){
       this.#loop.clear()
       this.#publish()
@@ -103,6 +110,8 @@ export class LoopCorrection{
     this.#local.interrupt()
     this.#graph?.interrupt()
     this.#gate?.interrupt()
+    this.#joint?.interrupt()
+    this.#firstJointBatch=null
     if(this.#loop){
       this.#loop.interrupt()
       const tilt=hasTilt(this.#total().rotation)||hasTilt(this.#local.status.rotation)
@@ -110,6 +119,11 @@ export class LoopCorrection{
         blocked:true,state:this.#locked?'conflict':'waiting',
         ...(tilt?{fusion:'imu-waiting'}:{})}:{} )})
     }
+  }
+
+  #discardJointVote(){
+    this.#firstJointBatch=null
+    this.#joint?.interrupt()
   }
 
   #retire(){
@@ -139,7 +153,7 @@ export class LoopCorrection{
       return {hold:true,changed:false}
     }
     const gravityOK=!up||gravityError(rotatePoint(up,prior.rotation))<=rad(1.25)
-    let graphYaw
+    let graphYaw,graphSegment
     if(this.#graph){
       // Use the captured RAW XR matrix for odometry, not successive corrected
       // poses (a correction jump is not physical movement).
@@ -157,13 +171,15 @@ export class LoopCorrection{
       const continuous=this.#gate.observe(time,raw.slice(12,15))
       if(!continuous&&this.#gate.status.reason!=='expired')this.#graph.interrupt()
       this.#graph.observe({time,raw:raw.slice(12,15),rawYaw,position:camera,yaw:graphYaw})
+      graphSegment=this.#graph.status.segments-1
       if(!continuous){
+        this.#discardJointVote()
         this.#loop.interrupt()
         this.#local.interrupt()
         this.#publish({state:'waiting',blocked:true,support:0})
         return {hold:true,changed:false}
       }
-      if(!gravityOK&&this.#gate.pending)this.#gate.interrupt()
+      if(!gravityOK&&this.#gate.pending){this.#gate.interrupt();this.#discardJointVote()}
     }
     const safePoints=points.filter(p=>!this.isExcluded(p))
     const disputed=points.length!==safePoints.length
@@ -182,7 +198,7 @@ export class LoopCorrection{
         const p=match.proposal
         const valid=Number.isFinite(p.yaw)&&Math.abs(p.yaw)<=totalLimit.angle&&
           finite3(p.offset)&&norm(p.offset)<=totalLimit.offset&&p.support>=4
-        const prospective=valid?compose({rotation:yawQuaternion(p.yaw),offset:p.offset},prior):null
+        let prospective=valid?compose({rotation:yawQuaternion(p.yaw),offset:p.offset},prior):null
         // Verify that archived identities do not overlap a known changed
         // reference, and reserve space to preserve current exclusion guards.
         const knownChanged=!Array.isArray(p.anchors)||p.anchors.length!==p.support||
@@ -192,6 +208,7 @@ export class LoopCorrection{
         if(!prospective||!inBudget(prospective)||knownChanged||!canRetire){
           this.#loop.reject(p)
           this.#gate?.reject()
+          this.#discardJointVote()
           this.#local.interrupt()
           this.#publish({state:'conflict',blocked:true,support:0})
           return {hold:true,changed:false}
@@ -200,19 +217,53 @@ export class LoopCorrection{
         if(this.#graph){
           const alreadyPending=this.#gate.pending
           const review=this.#gate.review(p,camera,graphYaw)
+          // Joint observations describe the raw physical depth hit relative to
+          // the current yaw-aligned camera. They are not old projected pins.
+          // Do not mix an existing tilt correction into this four-DOF graph.
+          const batch=this.#joint&&!hasTilt(prior.rotation)?
+            this.#joint.candidate(p,safePoints,time,camera,graphYaw,graphSegment):null
+          const fail=()=>{
+            this.#loop.reject(p)
+            this.#gate.reject()
+            this.#discardJointVote()
+            this.#local.interrupt()
+            this.#publish({state:'conflict',blocked:true,support:0})
+            return {hold:true,changed:false}
+          }
+          if(this.#joint&&!batch)return fail()
           if(review.state==='pending'&&(alreadyPending||this.#graph.pin(time))){
+            if(this.#joint&&!alreadyPending)this.#firstJointBatch=batch
             this.#loop.defer(p)
             this.#local.interrupt()
             this.#publish({state:'waiting',support:p.support,blocked:true,fusion:up?'imu':'visual'})
             return {hold:true,changed:false}
           }
-          if(review.state!=='ready'||!this.#graph.pin(time)||!this.#graph.close(review.constraints)){
-            this.#loop.reject(p)
-            this.#gate.reject()
-            this.#local.interrupt()
-            this.#publish({state:'conflict',blocked:true,support:0})
-            return {hold:true,changed:false}
-          }
+          if(review.state!=='ready'||!this.#graph.pin(time))return fail()
+          if(this.#joint){
+            const batches=[this.#firstJointBatch,batch]
+            const bundle=batches.every(Boolean)?this.#joint.bundle(batches,graphSegment):null
+            // Every independently matched structural point of both returns
+            // must participate. Do not optimize a convenient subset.
+            if(!bundle||bundle.landmarks.some(l=>this.isExcluded({label:l.label,xyz:l.xyz}))||
+              !batches.every(b=>b.observations.every(o=>bundle.observations.some(v=>
+                v.time===o.time&&v.landmarkId===o.landmarkId))))return fail()
+            const token=this.#graph.prepare(review.constraints,bundle)
+            const target=review.constraints.at(-1),latest=token?.latestPose
+            if(!latest||!finite3(latest.position)||!Number.isFinite(latest.yaw))return fail()
+            const delta=latest.yaw-target.yaw,dyaw=Math.atan2(Math.sin(delta),Math.cos(delta))
+            const shift=norm(latest.position.map((v,i)=>v-target.position[i]))
+            if(shift>.08||Math.abs(dyaw)>rad(1.5))return fail()
+            const r=yawQuaternion(dyaw)
+            const offset=latest.position.map((v,i)=>v-rotatePoint(target.position,r)[i])
+            const refined=compose({rotation:r,offset},prospective)
+            // No small correction may evade the previous absolute limits.
+            if(!inBudget(refined)||hasTilt(refined.rotation))return fail()
+            if(!this.#joint.commitPair(batches)||!this.#graph.commit(token))return fail()
+            // Keep the legacy live deadband for negligible endpoint noise.
+            if(p.yaw||p.offset.some(Boolean)||shift>=.025||Math.abs(dyaw)>=rad(.2))
+              prospective=refined
+            this.#firstJointBatch=null
+          }else if(!this.#graph.close(review.constraints))return fail()
           verifiedPlaces=review.constraints.map(c=>c.placeId)
         }
         if(!this.#loop.accept(p,verifiedPlaces)){
@@ -230,7 +281,7 @@ export class LoopCorrection{
         return {hold:false,changed,closedLoop:p}
       }
       if(match.hold){
-        if(this.#loop.status.state==='conflict'&&this.#gate?.pending)this.#gate.reject()
+        if(this.#loop.status.state==='conflict'&&this.#gate?.pending){this.#gate.reject();this.#discardJointVote()}
         this.#local.interrupt()
         this.#publish({state:this.#loop.status.state==='conflict'?'conflict':'waiting',
           support:this.#loop.status.support,blocked:true,fusion:up?'imu':'visual'})
@@ -275,8 +326,14 @@ export class LoopCorrection{
       // update. Never archive a frame containing such a changed identity.
       if(points.every(p=>!this.isExcluded(p))){
         const learned=this.#loop.learn(safePoints,time,camera)
-        if(learned&&this.#graph&&this.#graph.pin(time)&&this.#graph.markPlace(learned.placeId,time))
-          this.#gate.archive(learned.placeId,time)
+        if(learned&&this.#graph&&this.#graph.pin(time)&&this.#graph.markPlace(learned.placeId,time)){
+          const archived=this.#gate.archive(learned.placeId,time)
+          if(archived&&this.#joint)this.#joint.register(learned,graphSegment)
+        }
+        if(this.#joint&&!hasTilt(prior.rotation)){
+          const batch=this.#joint.observe(safePoints,time,camera,graphYaw,graphSegment)
+          if(batch&&this.#graph.pin(time))this.#joint.commit(batch)
+        }
       }else this.#loop.interrupt()
     }
     this.#publish()

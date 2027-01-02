@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.24.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.25.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,19 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.25 · Kamera ve sabit referansların ortak optimizasyonu (deneysel)
+
+**Kamerasız deney** · **Canlı tanıma → 0.25 · Kamera ve sabit nesnelerin ortak optimizasyonu**. İki bölgeli dönüş, tek benzer bölge, değişmiş referans ve iki ayırt edilemeyen kopya bölgeyi karşılaştırın. İlk konumlar ile ortak çözüm konumları çizimde gösterilir; metin listesinde üç eksenli koordinatlar bulunur.
+
+**Canlı AR (varsayılan kapalı)** · Güvenli, kontrollü ortamda sokak modelini ve **Deneysel ortak kamera ve sabit referans optimizasyonunu kullan** kutusunu açın. Bu seçenek v0.23/v0.24 seçeneklerinin yerine geçer. Yalnız eşzamanlı poz ve derinlik ölçümüyle çalışır.
+
+- **Ortak problem**: hareket kenarlarına ve iki bölge dönüş faktörlerine, yalnız doğrulanmış mağaza/giriş noktalarının kamera koordinatlı XYZ ölçümleri eklenir. Dört serbestlik dereceli kamera (X, Y, Z ve yatay yön) ve üç serbestlik dereceli sabit nesne koordinatları koşullu Gauss–Newton adımları ve ağırlıklı konum güncellemeleriyle birlikte iyileştirilir; ilk poz sabittir, nesne arşiv konumu yumuşak öncüldür. Maliyet azalmıyorsa ya da artık hata/sınır kontrolleri geçmiyorsa çözüm kullanılmaz. Bu, tam altı serbestlik dereceli görsel SLAM değildir.
+- **Ölçüm güveni ve kaynak sınırı**: iki bağımsız bölge, her birinde en az dört bire bir doğrulanan yapısal referans ve her referans için ayrı kamera ölçümleri gerekir. Ölçüm aynı kesintisiz grafik parçasındaki zaman damgalı pozla eşleşmelidir. En çok 64 yapısal referans, 512 ölçüm, 120 kamera düğümü. İki adayın tüm referansları çözümde yer alır; eksik, belirsiz, değişmiş veya karantinadaki referanslarla ortak dönüş yapılmaz. Aktif eğim/yatış düzeltmesi varsa ilgili ortak çözüm uygulanmaz.
+- **Sınırlar**: nesne arşiv konumundan en çok 35 cm kayabilir; gözlem artık hatası 10 cm'yi aşmamalı; son kamera tahmini ikinci bölge hedefinden en çok 8 cm/1,5° ayrılabilir. Toplam canlı dönüşüm sınırı 2 m/20° korunur. Önceki küçük düzeltme eşiği korunur. Çözüm tüm koşulları sağladıktan sonra güncellenir.
+- **Üç katmanın ayrımı**: koni, çöp kutusu, insan gibi değişebilir/anlık nesneler ortak sabit referans grafiğine girmez; güncel ölçümden izlenir. Optimizasyonla elde edilen geçmiş sabit referans tahminleri ayrı salt okunur listede gösterilir. Eski elle eklenen konumlar, kullanıcı onayları, hafıza sarayı durakları ve eşleşme arşivi otomatik değiştirilmez. Tahminler güncel engel bilgisi değildir; kalıcı harita veya GPS oluşturulmaz. Sıfırlama ve oturum bitişinde bellek silinir.
+
+[30 sentetik rota karşılaştırması](tests/xr-joint25.md): 31.530 haritalandırma işlemi; doğru çift dönüşler 8/8 kabul, tek/eksik/çelişkili durumlar 20/20 bekletildi, çift taklitler 2/2 yanlış kabul edildi. Sapmalı iki rotada ortak modun kendi geçmiş kamera örneklerinde 57,22 cm → 16,91 cm RMSE (~%70,4 azalma); eski grafik için 19,37 cm (örnekleme farklı). Son kamera hatası eski grafiğe göre iyileşmedi; temiz sabit referans hatası 0,36 → 0,49 cm arttı, gürültülü örnekte 1,901 → 1,894 cm azaldı. Çift taklitlerde ~1,04 m yanlış canlı konum görüldü. Gerçek cihaz/saha doğrulaması yok; güvenli yönlendirme için kullanmayın. Model ağırlıkları, ses ve titreşim değişmedi.
 
 ## 0.24 · İki bağımsız bölgeyle doğrulanan poz grafiği
 

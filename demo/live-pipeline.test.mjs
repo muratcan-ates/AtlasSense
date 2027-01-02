@@ -9,12 +9,12 @@ const depth={width:96,height:72,getDepthInMeters:()=>2}
 const box=(label,score=.9)=>({label,score,box:[.4,.4,.2,.2],depth:.8})
 const bench=box('bench')
 const hold=()=>Promise.withResolvers()
-function scene(detect=()=>[bench],loopClosure=false,poseGraph=false){
+function scene(detect=()=>[bench],loopClosure=false,poseGraph=false,jointMap=false){
   const events=[]
   const state={time:0,events,changes:0,disposals:0}
   state.auto=autoMapping({
     models:{name:'test',open(){},detect,close(){state.disposals++}},
-    notice:s=>events.push(s),clock:()=>state.time,changed:()=>state.changes++,loopClosure,poseGraph
+    notice:s=>events.push(s),clock:()=>state.time,changed:()=>state.changes++,loopClosure,poseGraph,jointMap
   })
   state.send=(time,info=depth,x=0,delay=20)=>{
     state.time=time+delay
@@ -436,4 +436,19 @@ test('strict route option creates raw pose graph and reset discards all session 
   assert.equal(on.auto.correction.graph.nodes,0)
   assert.deepEqual(on.auto.trajectory.nodes,[])
   await on.auto.close()
+})
+
+
+test('joint history is opt-in, separate from obstacles, and reset with the session',async()=>{
+  const legacy=scene(),s=scene(()=>[box('person'),box('traffic cone'),box('trash can')],false,false,true)
+  assert.equal(legacy.auto.correction.landmarkEvidence,undefined)
+  await s.auto.start()
+  for(let i=0;i<10;i++)await s.send(i*250,depth,i*.08)
+  assert.ok(s.auto.trajectory.nodes.length>0)
+  assert.equal(s.auto.correction.landmarkEvidence.observations,0)
+  assert.deepEqual(s.auto.landmarkMap,[])
+  s.auto.reset()
+  assert.equal(s.auto.trajectory.nodes.length,0)
+  assert.deepEqual(s.auto.landmarkMap,[])
+  s.auto.close()
 })

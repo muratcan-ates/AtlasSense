@@ -4,9 +4,11 @@
 // map-frame pose factors. The first node of each continuous segment is fixed
 // to remove gauge freedom. There is no image, GPS, persistent identity, full
 // six-axis SLAM, or modification of the live object/manual-pin map here.
+// Optional static landmark factors refine the historical poses and 3D landmark
+// nodes together, conditional on corroborated map-frame pose factors.
 import {yawPoint} from './yaw-transform.mjs'
 
-const LIMIT=120, CONSTRAINT_LIMIT=24, rad=x=>x*Math.PI/180
+const LIMIT=120, CONSTRAINT_LIMIT=24, LANDMARK_LIMIT=64, OBSERVATION_LIMIT=512, rad=x=>x*Math.PI/180
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const sub=(a,b)=>a.map((x,i)=>x-b[i])
 const norm=a=>Math.hypot(...a)
@@ -37,8 +39,40 @@ function edgeJacobians(e,a,b){
 const unaryResidual=(p,c)=>[...sub(p.slice(0,3),c.position),wrap(p[3]-c.yaw)]
 const edgeWeight=e=>1/Math.max(.2,e.dt/750)
 const yawWeight=2.25, landmarkWeight=48
+const observationWeight=8,priorWeight=1
+const labelOK=s=>s==='entrance'||s==='storefront'
+const landmarkId=s=>typeof s==='string'&&s.length>0&&s.length<=96
+const predicted=(state,local)=>yawPoint(local,state[3],state.slice(0,3))
+const observationResidual=(states,f,landmarks)=>sub(predicted(states[f.node],f.local),landmarks[f.landmark])
+function jointCost(states,joint){
+  let cost=0
+  for(const f of joint.factors){
+    const r=observationResidual(states,f,joint.positions)
+    cost+=observationWeight*norm(r)**2
+  }
+  for(let i=0;i<joint.defs.length;i++)
+    cost+=priorWeight*norm(sub(joint.positions[i],joint.defs[i].observedPosition))**2
+  return cost
+}
+const residualRMSE=(states,joint)=>Math.sqrt(joint.factors.reduce((n,f)=>
+  n+norm(observationResidual(states,f,joint.positions))**2,0)/joint.factors.length)
 
-function objective(states,edges,constraints){
+// Conditional landmark solve is exact: each static 3D node is the weighted
+// mean of the current camera predictions and a weak immutable archive prior.
+// Then optimize the 4-DOF pose chain conditional on these landmark estimates.
+// This block-coordinate Gauss-Newton avoids a dense mobile Schur matrix.
+function updateLandmarks(states,joint){
+  const sums=joint.defs.map(l=>l.observedPosition.map(x=>x*priorWeight))
+  const weights=joint.defs.map(()=>priorWeight)
+  for(const f of joint.factors){
+    const p=predicted(states[f.node],f.local)
+    for(let k=0;k<3;k++)sums[f.landmark][k]+=observationWeight*p[k]
+    weights[f.landmark]+=observationWeight
+  }
+  return sums.map((p,i)=>p.map(x=>x/weights[i]))
+}
+
+function objective(states,edges,constraints,joint=null){
   let cost=0
   for(const e of edges){
     const r=edgeResidual(e,states[e.from],states[e.to])
@@ -48,7 +82,7 @@ function objective(states,edges,constraints){
     const r=unaryResidual(states[c.node],c)
     cost+=landmarkWeight*(r[0]**2+r[1]**2+r[2]**2+yawWeight*r[3]**2)
   }
-  return cost
+  return joint?cost+jointCost(states,joint):cost
 }
 
 // A chain + unary factors yields a symmetric block-tridiagonal normal matrix
@@ -103,7 +137,7 @@ function solveChain(diag,upper,rhs){
   return values
 }
 
-function step(states,edges,constraints,start,end){
+function step(states,edges,constraints,start,end,joint=null){
   const n=end-start,diag=Array.from({length:n},zeros),upper=Array.from({length:n-1},zeros)
   const rhs=Array.from({length:n},zero4),index=i=>i-start-1
   function accumulate(i,j,r,w,a,b){
@@ -135,6 +169,17 @@ function step(states,edges,constraints,start,end){
       const w=landmarkWeight*(k===3?yawWeight:1)
       diag[i][ix(k,k)]+=w
       rhs[i][k]-=w*r[k]
+    }
+  }
+  if(joint)for(const f of joint.factors){
+    const i=index(f.node)
+    if(i<0)continue
+    const v=yawPoint(f.local,states[f.node][3]),r=observationResidual(states,f,joint.positions)
+    // d R_y(theta)q / d theta = [v.z,0,-v.x].
+    const j=[1,0,0,v[2],0,1,0,0,0,0,1,-v[0]]
+    for(let row=0;row<3;row++)for(let k=0;k<4;k++){
+      rhs[i][k]-=observationWeight*j[ix(row,k)]*r[row]
+      for(let l=0;l<4;l++)diag[i][ix(k,l)]+=observationWeight*j[ix(row,k)]*j[ix(row,l)]
     }
   }
   for(const d of diag)for(let i=0;i<4;i++)d[ix(i,i)]+=1e-5
@@ -184,6 +229,111 @@ function optimize(nodes,edges,constraints,start,end){
   return {states,cost,initialCost}
 }
 
+
+// Build a transaction-local factor set. Old committed observations cannot be
+// rewritten, nor can an unobserved camera time or a disconnected segment vote.
+function buildJoint(input,nodes,segment,oldDefs,oldFactors,targets){
+  if(!input||!Array.isArray(input.landmarks)||!Array.isArray(input.observations)||
+      input.landmarks.length>LANDMARK_LIMIT||input.observations.length>OBSERVATION_LIMIT)return null
+  const defs=new Map(oldDefs.map(l=>[l.id,l]))
+  const factors=new Map(oldFactors.map(f=>[JSON.stringify([f.time,f.landmarkId]),f]))
+  const supplied=new Set(),times=new Map(nodes.filter(n=>n.segment===segment).map(n=>[n.time,n.id]))
+  for(const l of input.landmarks){
+    if(!l||!landmarkId(l.id)||!labelOK(l.label)||!finite3(l.xyz)||supplied.has(l.id))return null
+    supplied.add(l.id)
+    const old=defs.get(l.id)
+    if(old){
+      if(old.segment!==segment||old.label!==l.label||norm(sub(old.observedPosition,l.xyz))>1e-8)return null
+    }else defs.set(l.id,Object.freeze({id:l.id,label:l.label,segment,
+      observedPosition:frozen(l.xyz),position:frozen(l.xyz)}))
+  }
+  for(const f of input.observations){
+    if(!f||!Number.isFinite(f.time)||!times.has(f.time)||!landmarkId(f.landmarkId)||
+      defs.get(f.landmarkId)?.segment!==segment||!finite3(f.local)||norm(f.local)>10)return null
+    const key=JSON.stringify([f.time,f.landmarkId]),old=factors.get(key)
+    if(old){
+      if(norm(sub(old.local,f.local))>1e-8)return null
+    }else factors.set(key,Object.freeze({time:f.time,node:times.get(f.time),
+      landmarkId:f.landmarkId,local:frozen(f.local),segment}))
+  }
+  if(defs.size>LANDMARK_LIMIT||factors.size>OBSERVATION_LIMIT)return null
+  const current=[...defs.values()].filter(l=>l.segment===segment)
+  if(current.length<4||new Set(current.map(l=>l.label)).size!==2)return null
+  const ids=new Map(current.map((l,i)=>[l.id,i]))
+  const observations=[...factors.values()]
+  const currentFactors=observations.filter(f=>f.segment===segment)
+    .map(f=>({...f,landmark:ids.get(f.landmarkId)}))
+  const counts=current.map(()=>0)
+  for(const f of currentFactors)counts[f.landmark]++
+  if(counts.some(n=>n<2))return null
+  // Both accepted return poses must contain independently measured depth
+  // factors; historical observations alone do not validate a new closure.
+  for(const c of targets){
+    const here=currentFactors.filter(f=>f.node===c.node)
+    if(here.length<4||new Set(here.map(f=>current[f.landmark].label)).size!==2)return null
+  }
+  return {defs:current,factors:currentFactors,positions:current.map(l=>Array.from(l.position)),
+    allDefs:[...defs.values()],allFactors:observations,counts,segment}
+}
+
+function optimizeJoint(nodes,edges,constraints,start,end,joint){
+  let states=nodes.map(n=>[...n.position,n.yaw])
+  const initialCost=objective(states,edges,constraints,joint),initialResidualRMSE=residualRMSE(states,joint)
+  if(!Number.isFinite(initialCost)||!Number.isFinite(initialResidualRMSE))return null
+  let cost=initialCost
+  for(let iter=0;iter<30;iter++){
+    const previous=cost
+    const positions=updateLandmarks(states,joint)
+    const updated={...joint,positions}
+    const c=objective(states,edges,constraints,updated)
+    if(!Number.isFinite(c)||c>cost+1e-9)return null
+    joint=updated;cost=c
+    const delta=step(states,edges,constraints,start,end,joint)
+    if(!delta||delta.some(v=>!v.every(Number.isFinite)))return null
+    const magnitude=Math.max(...delta.map(v=>Math.hypot(...v)))
+    if(magnitude<1e-7)break
+    let accepted=false
+    for(const scale of [1,.5,.25,.125,.0625]){
+      const next=states.slice()
+      for(let i=start+1;i<=end;i++)next[i]=states[i].map((v,k)=>
+        k===3?wrap(v+scale*delta[i-start-1][k]):v+scale*delta[i-start-1][k])
+      const nc=objective(next,edges,constraints,joint)
+      if(Number.isFinite(nc)&&nc<=cost+1e-12){
+        states=next;cost=nc;accepted=true;break
+      }
+    }
+    if(!accepted||previous-cost<1e-9)break
+  }
+  // Last exact conditional point update for the final camera solution.
+  joint={...joint,positions:updateLandmarks(states,joint)}
+  cost=objective(states,edges,constraints,joint)
+  // The original v0.24 acceptance guards still apply to joint estimates.
+  for(const c of constraints){
+    const r=unaryResidual(states[c.node],c)
+    if(norm(r.slice(0,3))>.08||Math.abs(r[3])>rad(1.5))return null
+  }
+  for(const e of edges){
+    const r=edgeResidual(e,states[e.from],states[e.to]),scale=Math.max(1,e.dt/750)
+    if(norm(r.slice(0,3))>.25*scale||Math.abs(r[3])>rad(6)*scale)return null
+  }
+  for(let i=start;i<=end;i++){
+    const p=states[i],n=nodes[i]
+    if(!p.every(Number.isFinite)||norm(sub(p.slice(0,3),n.observedPosition))>2.000001||
+      Math.abs(wrap(p[3]-n.observedYaw))>rad(20)+1e-9)return null
+  }
+  // Never discard a disagreeing factor to manufacture consensus. One
+  // excessive residual or moved static node rejects the whole transaction.
+  if(joint.positions.some((p,i)=>!finite3(p)||norm(sub(p,joint.defs[i].observedPosition))>.35))return null
+  if(joint.factors.some(f=>norm(observationResidual(states,f,joint.positions))>.10))return null
+  if(!Number.isFinite(cost)||cost>initialCost+1e-9)return null
+  const refined=new Map(joint.defs.map((l,i)=>[l.id,Object.freeze({...l,position:frozen(joint.positions[i]),
+    observations:joint.counts[i]})]))
+  const landmarks=joint.allDefs.map(l=>refined.get(l.id)??l)
+  const diagnostics=Object.freeze({segment:joint.segment,landmarks:landmarks.length,
+    observations:joint.allFactors.length,initialCost,cost,initialResidualRMSE,residualRMSE:residualRMSE(states,joint)})
+  return {states,cost,initialCost,joint:{landmarks,observations:joint.allFactors,diagnostics}}
+}
+
 export class PoseGraph{
   #nodes=[]
   #edges=[]
@@ -197,21 +347,28 @@ export class PoseGraph{
   #state='learning'
   #pending=null
   #full=false
+  #landmarks=[]
+  #landmarkObservations=[]
+  #jointStatus=null
 
   get status(){return Object.freeze({state:this.#state,nodes:this.#nodes.length,
     edges:this.#edges.length,segments:this.#nodes.length?this.#segment+1:0,
-    closures:this.#closures,constraints:this.#constraints.length,cost:this.#cost,initialCost:this.#initialCost})}
+    closures:this.#closures,constraints:this.#constraints.length,cost:this.#cost,initialCost:this.#initialCost,
+    ...(this.#jointStatus?{joint:this.#jointStatus}:{})})}
   snapshot(){
     return Object.freeze({
       nodes:Object.freeze(this.#nodes.map(n=>Object.freeze({...n}))),
       edges:Object.freeze(this.#edges.slice()),
-      constraints:Object.freeze(this.#constraints.slice())
+      constraints:Object.freeze(this.#constraints.slice()),
+      ...(this.#jointStatus?{landmarks:Object.freeze(this.#landmarks.slice()),
+        landmarkObservations:Object.freeze(this.#landmarkObservations.slice())}:{})
     })
   }
   clear(){
     this.#nodes=[];this.#edges=[];this.#constraints=[];this.#latest=null
     this.#lastTime=-Infinity;this.#segment=-1;this.#closures=0;this.#cost=this.#initialCost=null
     this.#state='learning';this.#pending=null;this.#full=false
+    this.#landmarks=[];this.#landmarkObservations=[];this.#jointStatus=null
   }
   interrupt(){
     this.#latest=null;this.#pending=null
@@ -270,7 +427,7 @@ export class PoseGraph{
     n.placeId=id
     return true
   }
-  prepare(targets){
+  prepare(targets,joint=null){
     this.#pending=null
     const failure=()=>{this.#state=this.#full?'full':'conflict';return null}
     if(!Array.isArray(targets)||targets.length<2||targets.length>4||
@@ -296,9 +453,21 @@ export class PoseGraph{
     if(next.some(c=>c.node<=start)||end<=start)return failure()
     const all=[...this.#constraints,...next],constraints=all.filter(c=>c.node>=start&&c.node<=end)
     const edges=this.#edges.filter(e=>e.from>=start&&e.to<=end)
-    const solved=optimize(this.#nodes,edges,constraints,start,end)
+    let solved
+    if(joint!==null){
+      const factors=buildJoint(joint,this.#nodes,this.#segment,this.#landmarks,this.#landmarkObservations,next)
+      if(!factors)return failure()
+      solved=optimizeJoint(this.#nodes,edges,constraints,start,end,factors)
+    }else{
+      // Do not move cameras under already-committed landmarks in this
+      // segment without the corresponding joint factors.
+      if(this.#landmarks.some(l=>l.segment===this.#segment))return failure()
+      solved=optimize(this.#nodes,edges,constraints,start,end)
+    }
     if(!solved)return failure()
-    const token=Object.freeze({cost:solved.cost,initialCost:solved.initialCost})
+    const token=Object.freeze({cost:solved.cost,initialCost:solved.initialCost,
+      ...(solved.joint?{joint:solved.joint.diagnostics,latestPose:Object.freeze({
+        position:frozen(solved.states[end].slice(0,3)),yaw:solved.states[end][3]})}: {})})
     this.#pending={token,solved,all,start,end}
     return token
   }
@@ -312,11 +481,16 @@ export class PoseGraph{
       n.position=frozen(state.slice(0,3));n.yaw=state[3]
     }
     this.#constraints=p.all;this.#closures++;this.#cost=p.solved.cost;this.#initialCost=p.solved.initialCost
+    if(p.solved.joint){
+      this.#landmarks=p.solved.joint.landmarks
+      this.#landmarkObservations=p.solved.joint.observations
+      this.#jointStatus=p.solved.joint.diagnostics
+    }
     this.#state='optimized'
     return true
   }
-  close(targets){
-    const token=this.prepare(targets)
+  close(targets,joint=null){
+    const token=this.prepare(targets,joint)
     return token!==null&&this.commit(token)
   }
 }
