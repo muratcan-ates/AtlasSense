@@ -272,7 +272,7 @@ def check(page):
 
 
 
-def check_uncertainty(page):
+def check_joint_option(page,option):
     # The new option alone must enable the historical joint graph and panel,
     # without turning a dynamic object into a structural reference.
     page.set_default_timeout(6500)
@@ -283,7 +283,8 @@ def check_uncertainty(page):
     page.goto("http://localhost/")
     page.click("#auto")
     expect(page.locator("#uncertaintyEnable")).not_to_be_checked()
-    page.check("#uncertaintyEnable")
+    expect(page.locator("#multiviewEnable")).not_to_be_checked()
+    page.check(option)
     expect(page.locator("#jointEnable")).not_to_be_checked()
     page.click("#autoXR")
     page.wait_for_function("testXR.ready")
@@ -313,9 +314,11 @@ if __name__ == "__main__":
         try:
             check(page)
             page.close()
-            page=browser.new_page(viewport={"width":390,"height":844}, reduced_motion="reduce")
-            page.on("pageerror", lambda err: errors.append(str(err)))
-            check_uncertainty(page)
+            for option in ("#uncertaintyEnable","#multiviewEnable"):
+                page=browser.new_page(viewport={"width":390,"height":844}, reduced_motion="reduce")
+                page.on("pageerror", lambda err: errors.append(str(err)))
+                check_joint_option(page,option)
+                page.close()
             assert not errors, errors
             print("WebGL camera, synthetic detections, XR depth and lifecycle checks passed.")
         finally:

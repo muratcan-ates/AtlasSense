@@ -48,13 +48,13 @@ export class LoopCorrection{
   #retired=[]
   #locked=false
 
-  constructor({enabled=false,poseGraph=false,jointMap=false,uncertaintyMap=false}={}){
-    const jointEnabled=jointMap===true||uncertaintyMap===true
+  constructor({enabled=false,poseGraph=false,jointMap=false,uncertaintyMap=false,multiviewMap=false}={}){
+    const jointEnabled=jointMap===true||uncertaintyMap===true||multiviewMap===true
     // Legacy mode delegates exactly; no archive, longer correction budget,
     // or altered status contract for earlier clients.
     this.#loop=enabled===true||poseGraph===true||jointEnabled?new LoopClosure():null
     if(poseGraph===true||jointEnabled){this.#graph=new PoseGraph();this.#gate=new RouteGate()}
-    if(jointEnabled)this.#joint=new LandmarkObservations({uncertaintyAware:uncertaintyMap===true})
+    if(jointEnabled)this.#joint=new LandmarkObservations({uncertaintyAware:uncertaintyMap===true,multiviewAware:multiviewMap===true})
     if(this.#loop)this.#publish()
   }
 

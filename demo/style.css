@@ -486,27 +486,27 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
 /* Sensor opt-in and quantitative, camera-free 3-axis replay. */
 .imuOption{margin-top:16px;display:grid;gap:8px;justify-items:start}
 .imuOption p{margin:0}
-#tilt22 .tiltControls,#loop23 .tiltControls,#graph24 .tiltControls,#joint25 .tiltControls,#uncertainty26 .tiltControls{display:grid;gap:8px;margin-top:12px;max-width:460px}
+#tilt22 .tiltControls,#loop23 .tiltControls,#graph24 .tiltControls,#joint25 .tiltControls,#uncertainty26 .tiltControls,#multiview27 .tiltControls{display:grid;gap:8px;margin-top:12px;max-width:460px}
 #tilt22 .tiltChart,#loop23 .tiltChart{display:grid;gap:14px;margin:18px 0}
 .tiltChart>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
 .tiltChart strong{font-variant-numeric:tabular-nums}
 .tiltTrack{grid-column:1/-1;background:var(--line);height:12px;border-radius:6px;overflow:hidden}
 .tiltTrack>div{height:100%;max-width:100%;border-radius:6px;background:#f0bf83}
 #tiltFixedBar,#loopFixedBar{background:#87e3bb}
-#tiltMeasures,#loopMeasures,#graphMeasures,#jointMeasures,#uncertaintyMeasures{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}
-#tiltMeasures div,#loopMeasures div,#graphMeasures div,#jointMeasures div,#uncertaintyMeasures div{border:1px solid var(--line);border-radius:10px;padding:10px}
-#tiltMeasures dt,#loopMeasures dt,#graphMeasures dt,#jointMeasures dt,#uncertaintyMeasures dt{color:var(--mute);font-size:.9rem}
-#tiltMeasures dd,#loopMeasures dd,#graphMeasures dd,#jointMeasures dd,#uncertaintyMeasures dd{margin:5px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
+#tiltMeasures,#loopMeasures,#graphMeasures,#jointMeasures,#uncertaintyMeasures,#multiviewMeasures{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}
+#tiltMeasures div,#loopMeasures div,#graphMeasures div,#jointMeasures div,#uncertaintyMeasures div,#multiviewMeasures div{border:1px solid var(--line);border-radius:10px;padding:10px}
+#tiltMeasures dt,#loopMeasures dt,#graphMeasures dt,#jointMeasures dt,#uncertaintyMeasures dt,#multiviewMeasures dt{color:var(--mute);font-size:.9rem}
+#tiltMeasures dd,#loopMeasures dd,#graphMeasures dd,#jointMeasures dd,#uncertaintyMeasures dd,#multiviewMeasures dd{margin:5px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
 #xrImuStatus{font-size:.9rem}
 
 #loop23 .orbitActions,#graph24 .orbitActions{display:flex;flex-wrap:wrap;gap:8px}
 
-#graphPlotWrap,#jointPlotWrap,#uncertaintyPlotWrap{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
-#graphPlot,#jointPlot,#uncertaintyPlot{display:block;width:100%;height:auto}
+#graphPlotWrap,#jointPlotWrap,#uncertaintyPlotWrap,#multiviewPlotWrap{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+#graphPlot,#jointPlot,#uncertaintyPlot,#multiviewPlot{display:block;width:100%;height:auto}
 .graphLegend{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;color:var(--mute);margin-top:8px}
 .graphRawLine{color:var(--gold)}.graphFixedLine{color:var(--mint)}
 
-#jointList,#xrJointList,#uncertaintyList{overflow-wrap:anywhere;font-size:.86rem;padding-inline-start:1.3rem}
+#jointList,#xrJointList,#uncertaintyList,#multiviewList{overflow-wrap:anywhere;font-size:.86rem;padding-inline-start:1.3rem}
 #xrJointPanel{margin-block:8px;border:1px solid var(--line);padding:8px;border-radius:9px}
 
 .uncertaintyTableWrap{margin-block:12px;overflow-x:auto}

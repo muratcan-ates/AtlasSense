@@ -146,16 +146,19 @@ export class LandmarkObservations{
   #last=-Infinity
   #lastCommit=-Infinity
   #uncertaintyAware
+  #multiviewAware
 
-  constructor({uncertaintyAware=false}={}){
-    this.#uncertaintyAware=uncertaintyAware===true
+  constructor({uncertaintyAware=false,multiviewAware=false}={}){
+    this.#multiviewAware=multiviewAware===true
+    this.#uncertaintyAware=uncertaintyAware===true||this.#multiviewAware
   }
 
   get status(){
     return Object.freeze({places:this.#places.size,
       landmarks:[...this.#places.values()].reduce((s,p)=>s+p.refs.length,0),
       observations:this.#committed.reduce((s,b)=>s+b.observations.length,0),
-      segments:new Set(this.#committed.map(b=>b.segment)).size})
+      segments:new Set(this.#committed.map(b=>b.segment)).size,
+      ...(this.#multiviewAware?{multiviewAware:true}:{})})
   }
   clear(){
     this.#places.clear();this.#committed=[];this.#issued=new WeakSet()
@@ -229,7 +232,8 @@ export class LandmarkObservations{
       // the original capture's gravity-aligned yaw camera frame.
       const local=frozen(yawPoint(sub(p.xyz,camera),-yaw))
       return Object.freeze({time,landmarkId:a.id,local,...(this.#uncertaintyAware?
-        {sigma:sigmaFor(pair,match.pairs,local,referenceYaw,previous)}:{})})
+        {sigma:sigmaFor(pair,match.pairs,local,referenceYaw,previous)}:{}),
+        ...(this.#multiviewAware?{kind}:{})})
     })
     // A candidate composed entirely of saturated (least trusted) proxies
     // supplies no usable quality corroboration. Reject the entire return,
@@ -308,7 +312,8 @@ export class LandmarkObservations{
     if(eligible.size<2||extraBatches.some(b=>!eligible.has(b.placeId)))return null
     observations.sort((a,b)=>a.time-b.time||a.landmarkId.localeCompare(b.landmarkId))
     return Object.freeze({landmarks:Object.freeze(landmarks),observations:Object.freeze(observations),
-      ...(this.#uncertaintyAware?{uncertaintyAware:true}:{})})
+      ...(this.#uncertaintyAware?{uncertaintyAware:true}:{}),
+      ...(this.#multiviewAware?{multiviewAware:true}:{})})
   }
 
   // Call only after graph and route transaction acceptance. Validate

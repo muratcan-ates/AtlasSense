@@ -7,6 +7,7 @@
 // Optional static landmark factors refine the historical poses and 3D landmark
 // nodes together, conditional on corroborated map-frame pose factors.
 import {yawPoint} from './yaw-transform.mjs'
+import {triangulateLandmark} from './multiview-landmarks.mjs'
 
 const LIMIT=120, CONSTRAINT_LIMIT=24, LANDMARK_LIMIT=64, OBSERVATION_LIMIT=512, rad=x=>x*Math.PI/180
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -253,9 +254,16 @@ function buildJoint(input,nodes,segment,oldDefs,oldFactors,targets){
   if(!input||!Array.isArray(input.landmarks)||!Array.isArray(input.observations)||
       input.landmarks.length>LANDMARK_LIMIT||input.observations.length>OBSERVATION_LIMIT)return null
   const uncertaintyAware=input.uncertaintyAware===true
+  const multiviewAware=input.multiviewAware===true
+  if(multiviewAware&&!uncertaintyAware)return null
   // A committed segment may not silently change the weighting model or
   // retrofit/remove uncertainty on observations already accepted.
   if(oldFactors.some(f=>f.segment===segment&&validSigma(f.sigma)!==uncertaintyAware))return null
+  // Capture provenance is part of the immutable measurement ledger. A
+  // verified return is a depth factor, never an independent parallax view.
+  if(oldFactors.some(f=>f.segment===segment&&Object.hasOwn(f,'kind')!==multiviewAware))return null
+  const returnTimes=new Set(targets.map(c=>c.time))
+  if(multiviewAware)for(const f of oldFactors)if(f.segment===segment&&f.kind==='candidate')returnTimes.add(f.time)
   const defs=new Map(oldDefs.map(l=>[l.id,l]))
   const factors=new Map(oldFactors.map(f=>[JSON.stringify([f.time,f.landmarkId]),f]))
   const supplied=new Set(),times=new Map(nodes.filter(n=>n.segment===segment).map(n=>[n.time,n.id]))
@@ -271,13 +279,15 @@ function buildJoint(input,nodes,segment,oldDefs,oldFactors,targets){
   for(const f of input.observations){
     if(!f||!Number.isFinite(f.time)||!times.has(f.time)||!landmarkId(f.landmarkId)||
       defs.get(f.landmarkId)?.segment!==segment||!finite3(f.local)||norm(f.local)>10||
-      uncertaintyAware&&!validSigma(f.sigma))return null
+      uncertaintyAware&&!validSigma(f.sigma)||
+      multiviewAware&&f.kind!==(returnTimes.has(f.time)?'candidate':'normal'))return null
     const key=JSON.stringify([f.time,f.landmarkId]),old=factors.get(key)
     if(old){
-      if(norm(sub(old.local,f.local))>1e-8||uncertaintyAware&&old.sigma!==f.sigma)return null
+      if(norm(sub(old.local,f.local))>1e-8||uncertaintyAware&&old.sigma!==f.sigma||
+        multiviewAware&&old.kind!==f.kind)return null
     }else factors.set(key,Object.freeze({time:f.time,node:times.get(f.time),
       landmarkId:f.landmarkId,local:frozen(f.local),segment,
-      ...(uncertaintyAware?{sigma:f.sigma}:{})}))
+      ...(uncertaintyAware?{sigma:f.sigma}:{}),...(multiviewAware?{kind:f.kind}:{})}))
   }
   if(defs.size>LANDMARK_LIMIT||factors.size>OBSERVATION_LIMIT)return null
   const current=[...defs.values()].filter(l=>l.segment===segment)
@@ -295,8 +305,8 @@ function buildJoint(input,nodes,segment,oldDefs,oldFactors,targets){
     const here=currentFactors.filter(f=>f.node===c.node)
     if(here.length<4||new Set(here.map(f=>current[f.landmark].label)).size!==2)return null
   }
-  return {defs:current,factors:currentFactors,positions:current.map(l=>Array.from(l.position)),
-    allDefs:[...defs.values()],allFactors:observations,counts,segment,uncertaintyAware}
+  return {defs:current,factors:currentFactors,positions:current.map(l=>Array.from(multiviewAware&&l.depthPosition?l.depthPosition:l.position)),
+    allDefs:[...defs.values()],allFactors:observations,counts,segment,uncertaintyAware,multiviewAware}
 }
 
 // Conditional local evidence diagnostics, not world-coordinate covariance or
@@ -326,6 +336,79 @@ function evidenceDiagnostics(states,joint){
     weightedResidualRMSE:Math.sqrt(sumWR2/sumW),downweightedObservations,robustDownweightedObservations,
     minLandmarkEvidence:Math.min(...perLandmark.map(e=>e.confidence))})
   return {perLandmark,summary}
+}
+
+// A separate camera-conditional estimate, never a new graph factor. Return
+// poses have already borrowed information from the learned archive and are
+// intentionally excluded from the triangulation fit. They still constrain
+// the admissible final position through the original maximum depth residual.
+// The initial, measured, and optimized camera states and depth-fit seed all
+// stay untouched, so these bearing estimates cannot feed back into a later
+// closure, create apparent camera motion, or masquerade as a second identity
+// check. Depth-fit cost and displayed-position cost are reported separately.
+function conditionalMultiview(nodes,states,edges,constraints,joint,depthCost){
+  const depthPositions=joint.positions
+  const positions=depthPositions.slice()
+  const diagnostics=[]
+  let supported=0,biasSupported=0,refined=0,sumShift=0,maxShift=0
+  for(let i=0;i<joint.defs.length;i++){
+    const factors=joint.factors.filter(f=>f.landmark===i)
+    const normal=factors.filter(f=>f.kind==='normal').sort((a,b)=>a.time-b.time)
+    const normalViews=normal.length,viewSpanMs=normalViews?normal.at(-1).time-normal[0].time:0
+    let maxRawPoseDisagreement=0,maxRawYawDisagreementDeg=0
+    let hint=null,reason='geometry-rejected'
+    if(normalViews<3)reason='insufficient-normal-views'
+    else if(viewSpanMs>8000)reason='view-span-limit'
+    else{
+      // Preserve the *raw short-pass relative* baselines and bearings under
+      // one rigid transform, rather than using the depth-conditioned camera
+      // baseline (which can already have absorbed a common range bias).
+      // The earliest fitted normal node anchors this local frame; it is not
+      // absolute ground truth. If the raw trajectory and depth-fitted camera
+      // solution disagree beyond a small fixed bound, withhold refinement.
+      const anchor=normal[0].node,anchorState=states[anchor],anchorNode=nodes[anchor]
+      const dyaw=wrap(anchorState[3]-anchorNode.rawYaw)
+      const views=normal.map(f=>{
+        const n=nodes[f.node],s=states[f.node]
+        const camera=yawPoint(sub(n.raw,anchorNode.raw),dyaw,anchorState.slice(0,3))
+        const yaw=wrap(n.rawYaw+dyaw)
+        maxRawPoseDisagreement=Math.max(maxRawPoseDisagreement,norm(sub(camera,s.slice(0,3))))
+        maxRawYawDisagreementDeg=Math.max(maxRawYawDisagreementDeg,Math.abs(wrap(yaw-s[3]))*180/Math.PI)
+        return {camera,rawCamera:n.raw,yaw,local:f.local,sigma:f.sigma}
+      })
+      if(maxRawPoseDisagreement>.06||maxRawYawDisagreementDeg>1)reason='raw-solved-disagreement'
+      else hint=triangulateLandmark(views,depthPositions[i])
+    }
+    let record={normalViews,viewSpanMs,maxRawPoseDisagreement,maxRawYawDisagreementDeg,applied:false,reason,appliedShift:0}
+    if(hint){
+      supported++
+      const {position:triangulatedPosition,...evidence}=hint
+      record={...record,...evidence,triangulatedPosition:frozen(triangulatedPosition),reason:'no-coherent-bias'}
+      if(hint.biasSupported){
+        biasSupported++
+        // Keep a fixed fraction of the depth-supported estimate and allow
+        // at most 6 cm per closure (not a bound on absolute position error).
+        const delta=sub(triangulatedPosition,depthPositions[i]),d=norm(delta)
+        const alpha=d>0?Math.min(2/3,.06/d):0
+        const proposal=depthPositions[i].map((v,k)=>v+alpha*delta[k]),shift=norm(sub(proposal,depthPositions[i]))
+        if(!finite3(proposal)||shift<1e-5)record.reason='no-shift'
+        else if(norm(sub(proposal,joint.defs[i].observedPosition))>.35)record.reason='archive-bound'
+        else if(factors.some(f=>norm(sub(predicted(states[f.node],f.local),proposal))>.10))record.reason='factor-bound'
+        else{
+          positions[i]=proposal;refined++;sumShift+=shift;maxShift=Math.max(maxShift,shift)
+          record={...record,applied:true,reason:'applied',appliedShift:shift}
+        }
+      }
+    }
+    diagnostics.push(Object.freeze(record))
+  }
+  const finalJoint={...joint,positions}
+  return {finalJoint,depthPositions,diagnostics,summary:Object.freeze({
+    consideredLandmarks:joint.defs.length,geometricallySupported:supported,biasSupportedLandmarks:biasSupported,
+    refinedLandmarks:refined,meanAppliedShift:refined?sumShift/refined:0,maxAppliedShift:maxShift,
+    depthCost,refinedDepthCost:objective(states,edges,constraints,finalJoint),
+    depthResidualRMSE:residualRMSE(states,joint),refinedResidualRMSE:residualRMSE(states,finalJoint)
+  })}
 }
 
 function optimizeJoint(nodes,edges,constraints,start,end,joint){
@@ -378,13 +461,16 @@ function optimizeJoint(nodes,edges,constraints,start,end,joint){
   if(joint.positions.some((p,i)=>!finite3(p)||norm(sub(p,joint.defs[i].observedPosition))>.35))return null
   if(joint.factors.some(f=>norm(observationResidual(states,f,joint.positions))>.10))return null
   if(!Number.isFinite(cost)||cost>initialCost+1e-9)return null
+  const multiview=joint.multiviewAware?conditionalMultiview(nodes,states,edges,constraints,joint,cost):null
+  if(multiview)joint=multiview.finalJoint
   const evidence=joint.uncertaintyAware?evidenceDiagnostics(states,joint):null
   const refined=new Map(joint.defs.map((l,i)=>[l.id,Object.freeze({...l,position:frozen(joint.positions[i]),
-    observations:joint.counts[i],...(evidence?{uncertainty:evidence.perLandmark[i]}:{})})]))
+    observations:joint.counts[i],...(evidence?{uncertainty:evidence.perLandmark[i]}:{}),
+    ...(multiview?{depthPosition:frozen(multiview.depthPositions[i]),multiview:multiview.diagnostics[i]}:{})})]))
   const landmarks=joint.allDefs.map(l=>refined.get(l.id)??l)
   const diagnostics=Object.freeze({segment:joint.segment,landmarks:landmarks.length,
     observations:joint.allFactors.length,initialCost,cost,initialResidualRMSE,residualRMSE:residualRMSE(states,joint),
-    ...(evidence?evidence.summary:{})})
+    ...(evidence?evidence.summary:{}),...(multiview?{multiviewAware:true,multiview:multiview.summary}:{})})
   return {states,cost,initialCost,joint:{landmarks,observations:joint.allFactors,diagnostics}}
 }
 

@@ -40,6 +40,20 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.27 · Çok görüşlü doğrulama
+
+[46 sentetik rota ve yedi çalışma modu karşılaştırması](xr-multiview27.md). Yeni modda kamera, derinlik grafı ve önceki ölçüm faktörleri v0.26 ile birebir karşılaştırılır. Bağımsız merkezler, saf dönüş, tutarsız kutu merkezi, ortak derinlik yanlılığı ve kopya bölgeler sınanır. Kontrollü kamera/derinlik girdileri gerçek telefon doğrulaması değildir.
+
+```sh
+node --test demo/multiview-landmarks.test.mjs demo/multiview-graph27.test.mjs demo/multiview-lab27.test.mjs
+base=$(mktemp -d)
+git archive 7136041d3f63e6e5c427c860ac7f78d9fbe4c22c demo | tar -x -C "$base"
+node tests/xr_multiview27.mjs "$base/demo" > /tmp/xr-multiview27.json
+python tests/multiview27_smoke.py
+```
+
+Tarayıcı testi `--html /path/to/AtlasSense-0.27.0.html` ile tek dosyalık pakette de çalışır. Yalnız sağlanan yapay koşullarda hatayı azaltır. Kamera pozuna bağımlı ışın kesişimi bir bölgenin kimliğini doğrulamaz.
+
 ### 0.26 · Belirsizlik ağırlıklı ortak optimizasyon
 
 [36 sentetik rota ve beş modun karşılaştırması](xr-uncertainty26.md). Eski modun sayısal eşdeğerliği, gerçek ve yanlış dönüşler, karışık kalitedeki ve ortak yanlılık içeren analitik derinlik ölçümleri sınanır. Kamera, derinlik, IMU ve tespit girdileri sentetiktir. Ölçüm desteği kalibre edilmiş konum doğruluğu değildir.

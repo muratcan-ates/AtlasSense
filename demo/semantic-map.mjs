@@ -575,9 +575,9 @@ export class SemanticMap{
 
   #uncertaintyAware=false
 
-  constructor({loopClosure=false,poseGraph=false,jointMap=false,uncertaintyMap=false}={}){
-    this.#uncertaintyAware=uncertaintyMap===true
-    this.#drift=new LoopCorrection({enabled:loopClosure===true,poseGraph:poseGraph===true,jointMap:jointMap===true,uncertaintyMap:this.#uncertaintyAware})
+  constructor({loopClosure=false,poseGraph=false,jointMap=false,uncertaintyMap=false,multiviewMap=false}={}){
+    this.#uncertaintyAware=uncertaintyMap===true||multiviewMap===true
+    this.#drift=new LoopCorrection({enabled:loopClosure===true,poseGraph:poseGraph===true,jointMap:jointMap===true,uncertaintyMap:this.#uncertaintyAware,multiviewMap:multiviewMap===true})
   }
 
   #revoke(){
@@ -607,7 +607,8 @@ export class SemanticMap{
   get landmarkMap(){
     return Object.freeze((this.#drift.trajectory?.landmarks??[]).map(l=>Object.freeze({...l,
       uncertain:this.#drift.isExcluded({label:l.label,xyz:l.observedPosition})||
-        this.#drift.isExcluded({label:l.label,xyz:l.position})})))
+        this.#drift.isExcluded({label:l.label,xyz:l.position})||
+        Boolean(l.depthPosition&&this.#drift.isExcluded({label:l.label,xyz:l.depthPosition}))})))
   }
 
   get mergedCones(){return this.#merged}

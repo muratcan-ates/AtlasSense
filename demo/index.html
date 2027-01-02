@@ -236,6 +236,54 @@
       <label class="check"><input id="graphEnable" type="checkbox" autocomplete="off" aria-describedby="graphHelp">Deneysel iki bölgeli poz grafiğini kullan</label>
       <p id="graphHelp" class="helper">3B AR tanımada önceki tek bölge seçeneğinin yerine daha sıkı iki bölge doğrulamasını uygular. Arada en az 3 m ölçülmüş hareket gerekir. İlk adaydan sonra yeni işaretler bekletilir. Oturumdaki kamera rotası ve geçici bölge özetleri sıfırlamada silinir. İki benzer bölge yine yanlış eşleşebilir; navigasyon için kullanma.</p>
     </div>
+    <div id="multiviewOption" class="imuOption">
+      <label class="check"><input id="multiviewEnable" type="checkbox" autocomplete="off" aria-describedby="multiviewHelp">Deneysel çok görüşlü sabit referans doğrulamasını kullan</label>
+      <p class="helper" id="multiviewHelp">3B AR'de önceki ortak optimizasyon modunun üzerine uygulanır. İlk ziyarette farklı kamera merkezlerinden gelen tutarlı görüş ışınları, geçmiş mağaza ve giriş tahminlerini sınırlı biçimde değiştirir. Telefon dönüşümünü, yer kimliğini, güncel engel konumlarını veya elle kaydedilen durakları değiştirmez. Navigasyon için kullanma.</p>
+    </div>
+    <details id="multiview27">
+      <summary>0.27 · Çok görüşlü üç boyutlu derinlik doğrulaması</summary>
+      <p>Aynı yapay rotada v0.26 derinlik tahminiyle v0.27 görüş ışını kesişimini karşılaştır. Kamera konumları her iki modda aynıdır; derinlik ve görüş ışınları çelişirse eski nesne tahmini korunur.</p>
+      <div class="tiltControls">
+        <label for="multiviewMode">Görüş senaryosu</label>
+        <select id="multiviewMode">
+          <option value="bias">Farklı kamera merkezleri, tutarlı derinlik yanlılığı</option>
+          <option value="rotation">Aynı yerde yalnız telefonun dönmesi</option>
+          <option value="conflict">Geniş mağaza merkezinde görüş değişimi</option>
+          <option value="alias">İki ayırt edilemeyen kopya bölge</option>
+        </select>
+        <div class="orbitActions">
+          <button id="multiviewPrev" disabled>Önceki adım</button>
+          <button id="multiviewNext" class="primary">Sonraki adım</button>
+          <button id="multiviewReturn">A dönüşüne ilerle</button>
+        </div>
+      </div>
+      <p id="multiviewStatus" role="status" aria-atomic="true"></p>
+      <div class="uncertaintyTableWrap">
+        <table class="uncertaintyTable">
+          <caption>Yapay rotada gerçek konuma göre hata</caption>
+          <thead><tr><th scope="col">Ölçüt</th><th scope="col">v0.26</th><th scope="col">v0.27</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Sabit referans RMSE</th><td id="multiviewRefOld">—</td><td id="multiviewRefNew">—</td></tr>
+            <tr><th scope="row">Güncel kamera hatası</th><td id="multiviewCameraOld">—</td><td id="multiviewCameraNew">—</td></tr>
+            <tr><th scope="row">Kabul edilen çift</th><td id="multiviewAcceptedOld">0</td><td id="multiviewAcceptedNew">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <dl id="multiviewMeasures">
+        <div><dt>Geometrisi tutarlı sabit referans</dt><dd id="multiviewSupported">0</dd></div>
+        <div><dt>Konumu değiştirilen sabit referans</dt><dd id="multiviewApplied">0</dd></div>
+        <div><dt>Ortalama uygulanan değişim</dt><dd id="multiviewShift">—</dd></div>
+      </dl>
+      <div class="tiltControls">
+        <label for="multiviewReference">Görüş ışınları gösterilecek referans</label>
+        <select id="multiviewReference" disabled></select>
+      </div>
+      <p id="multiviewSelected" class="helper"></p>
+      <div id="multiviewPlotWrap"><canvas id="multiviewPlot" aria-hidden="true"></canvas></div>
+      <div class="graphLegend" aria-hidden="true"><span>Mavi çember: kamera merkezi</span><span>Mavi çizgi: ilk ziyaret ışını</span><span>Turuncu çember: derinlik tahmini</span><span>Yeşil kare: son tahmin</span></div>
+      <ol id="multiviewList" aria-label="Geçmiş sabit referanslar ve görüş geometrisi"></ol>
+      <p class="helper">Çizim yatay izdüşümdür. Işın kesişimi kamera pozuna ve görüntü kutusunun aynı fiziksel nokta üzerinde olmasına bağlıdır. Kesişim doğruluğu, güvenli mesafe veya yer kimliği kanıtı değildir.</p>
+    </details>
     <div id="uncertaintyOption" class="imuOption">
       <label class="check"><input id="uncertaintyEnable" type="checkbox" autocomplete="off" aria-describedby="uncertaintyHelp">Deneysel belirsizlik ağırlıklı ortak optimizasyonu kullan</label>
       <p class="helper" id="uncertaintyHelp">3B AR'de önceki düzeltme seçeneklerinin yerine geçer. Derinlik dağılımı, örnek desteği ve referans tutarlılığı ağırlıklara katılır. Geçmiş referansların ölçüm desteği, doğruluk olasılığı veya güvenli mesafe değildir. Navigasyon için kullanma.</p>
@@ -832,7 +880,7 @@
     <p class="sub">Konum ölçümleri ve merkez tahminleri hatalı olabilir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.26.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.27.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

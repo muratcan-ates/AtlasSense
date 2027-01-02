@@ -11,6 +11,7 @@ import {bindLoopLab} from './loop-lab23.mjs'
 import {bindGraphLab} from './graph-lab24.mjs'
 import {bindJointLab} from './joint-lab25.mjs'
 import {bindUncertaintyLab} from './uncertainty-lab26.mjs'
+import {bindMultiviewLab} from './multiview-lab27.mjs'
 import {bindDriftLab} from './drift-lab20.mjs'
 import {bindStreetWalk} from './street-walk19.mjs'
 import {bindConeOrbit} from './cone-orbit18.mjs'
@@ -27,7 +28,7 @@ const noCamera='Kamera açılamadı. HTTPS veya localhost üzerinden açıp izni
 
 export function recognitionUI(startXR,inspectFrame){
   const clearClip=clipReview()
-  const turn=bindTurnLab(),tilt=bindTiltLab(),loop=bindLoopLab(),graph=bindGraphLab(),joint=bindJointLab(),uncertainty=bindUncertaintyLab()
+  const turn=bindTurnLab(),tilt=bindTiltLab(),loop=bindLoopLab(),graph=bindGraphLab(),joint=bindJointLab(),uncertainty=bindUncertaintyLab(),multiview=bindMultiviewLab()
   const drift=bindDriftLab()
   const walk=bindStreetWalk()
   const orbit=bindConeOrbit()
@@ -157,6 +158,8 @@ export function recognitionUI(startXR,inspectFrame){
     graph.reset(state)
     joint.reset(state)
     uncertainty.reset(state)
+    multiview.reset(state)
+    hide('multiviewOption',state)
     hide('uncertaintyOption',state)
     hide('jointOption',state)
     hide('graphOption',state)

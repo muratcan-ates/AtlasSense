@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.26.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.27.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,19 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.27 · Çok görüşlü üç boyutlu derinlik doğrulaması (deneysel)
+
+**Kamerasız deney** · **Canlı tanıma → 0.27 · Çok görüşlü üç boyutlu derinlik doğrulaması**. Aynı yapay rotada v0.26 derinlik çözümü ile v0.27 koşullu görüş ışını tahminini karşılaştırın. Ötelenmeli görüntüler, yalnız kamera dönüşü, görüşle değişen mağaza kutusu merkezi ve iki ayırt edilemeyen bölge örnekleri gösterilir. Bir referans seçerek yatay izdüşümde ham göreli kamera merkezlerini ve ölçüm ışınlarını inceleyin. Demo doğrudan yapay ölçümler ve 5,5 cm radyal derinlik yanlılığı üretir; bağımsız rota deneyi ise analitik derinlik görüntüsünü gerçek ölçüm yolundan geçirir.
+
+**Canlı AR (varsayılan kapalı)** · Güvenli, kontrollü ortamda sokak modelini ve **Deneysel çok görüşlü sabit referans doğrulamasını kullan** seçeneğini açın. Bu seçenek v0.26 belirsizlik ağırlıklı grafiğini de etkinleştirir. Yolun açık olduğunu göstermez.
+
+- **Işınlar ve paralaks**: mevcut zaman damgalı, tekil eşleşmesi doğrulanmış mağaza/giriş ölçümlerinin kamera-nesne vektörü normalize edilerek yönü elde edilir. Yön derinliğin ışın boyunca ölçeğinden bağımsızdır; görüntü kutusu merkezinin aynı fiziksel noktayı temsil etmesi gerekir. Normal ilk ziyaret faktörleri kullanılır; dönüş adayları derinlik sınırını denetleyebilir ama üçgenlemeye katılmaz. Ölçüm bankası, aralık, bellek ve kimlik kuralları v0.26 ile aynı kalır.
+- **Ham göreli kamera geometrisi**: en fazla 8 s süren normal ölçümler, ilk optimize kamera pozuna tek bir katı yatay dönüş/öteleme ile hizalanır. Ham XR'nin göreli merkez ve açıları korunur (derinlik grafının zaten etkilenmiş göreli geometrisi kullanılmaz). Her poz derinlik çözümünden en fazla 6 cm ve 1° ayrılabilir. En az üç ayrı kamera merkezi, en az 20 cm çiftli merkez ayrımı, toplam 35 cm taban açıklığı ve 5° ışın açısı gerekir. Aynı noktada telefonun dönmesi yeterli değildir.
+- **Koşullu kesişim**: ışınlara en küçük kareler kesişimi uygulanır; görüş grubu sırayla çıkartılıp sonuç tekrar sınanır. Işın başına en çok 3 cm dik uzaklık ve 0,5° açı hatası, dışarıda bırakılan görüşle tutarlılık ve en çok 6 cm aday farkı aranır. Işınların ölçülmüş menzilinde en az 1,5 cm tutarlı işaretli yanlılık ve önceki tahminle uyumlu yönde kanıt yoksa değişiklik yapılmaz. Aday en çok 8,5 cm, uygulanan değişim en çok 6 cm (kesişime doğru 2/3 karışım); önceki *her ölçüm için* 10 cm artık hata ve 35 cm arşiv sınırı korunur.
+- **Değişmeyenler**: v0.26 kamera çözümü ve ilk derinlik tabanlı nesne çözümü değiştirilmez; yalnız ayrı geçmiş referans tahmini güncellenebilir. Yeni konum sonraki dönüşe ya da optimizasyonun başlangıcına geri beslenmez. İç derinlik maliyeti artabilir ve bağımsız gerçek hata bilinemediğinden ayrı raporlanır. Üç katman, canlı nesne konumları, manuel işaretler, hafıza sarayı durakları, ses/haptik ve model ağırlıkları değişmedi. Oturum kapanınca veya takip sıfırlanınca geçici ölçümler temizlenir.
+
+[46 sentetik rota karşılaştırması](tests/xr-multiview27.md) 65.968 map ingest çağrısı içeren araştırma deneyidir. 6,4 cm ortak derinlik düzlem yanlılığı ve ötelenmeli görüşlerde sabit referans RMSE **8,030 → 3,834 cm** (yaklaşık %52,3 düşüş), 16/16 referans değiştirildi; kamera çözümü birebir kaldı. Saf dönüşte 6,963 cm yanlılık düzeltilemedi; temiz rotada değişiklik yapılmadı. Tutarsız vitrin merkezlerinde vitrinler taşınmadı, yalnız dört giriş iyileştirildi. 22/22 gerçek çift dönüş kabul, 20/20 olumsuz/tek dönüş bekletildi; dört çift taklit yine yanlış kabul edildi (~1,05 m kamera hatası). Ham kamera hataları, ortak konum/ölçek yanlılığı ve gerçek cephedeki merkez kayması ışınları yanıltabilir. Gerçek telefon/saha doğrulaması yoktur; güvenli navigasyon için kullanmayın.
 
 ## 0.26 · Belirsizlik ağırlıklı ortak optimizasyon (deneysel)
 

@@ -20,8 +20,8 @@ export function imageResults(items,aspect){
 
 // Keep one frame in flight. The reader's 2D canvas is not overwritten while
 // busy. No XR frame or depth API is used after the synchronous capture.
-export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=false,poseGraph=false,jointMap=false,uncertaintyMap=false}){
-  const map=new SemanticMap({loopClosure,poseGraph,jointMap,uncertaintyMap})
+export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=false,poseGraph=false,jointMap=false,uncertaintyMap=false,multiviewMap=false}){
+  const map=new SemanticMap({loopClosure,poseGraph,jointMap,uncertaintyMap,multiviewMap})
   let ready=false,closed=false,busy=false,next=0,generation=0,summaryTime
   let hints=null,lastMiss=-Infinity
   function reset(){
@@ -119,6 +119,7 @@ export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=fals
         summary+=' · '+fix.landmarkEvidence.observations+' sabit referans gözlemi'
         if(fix.graph?.joint)summary+=' · '+fix.graph.joint.landmarks+' birlikte optimize edilmiş referans (geçmiş tahmin)'
         if(fix.graph?.joint?.uncertaintyAware)summary+=' · '+fix.graph.joint.downweightedObservations+' düşük ağırlıklı ölçüm · Güven göstergesi deneysel'
+        if(fix.graph?.joint?.multiview)summary+=' · '+fix.graph.joint.multiview.refinedLandmarks+' geçmiş referans çok görüşlü değiştirildi'
       }
       if(fix.suspect)summary+=' · '+fix.suspect+' referansta değişim şüphesi'
       if(fix.rejected)summary+=' · '+fix.rejected+' değişmiş olabilecek referans düzeltme dışında'
