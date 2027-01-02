@@ -361,9 +361,10 @@ export function motionUI(saveStop){
       const models=localModels({progress:notice,street:by('streetLive').checked,
         streetMode:by('streetLiveMode').value,
         streetStatus:value=>{by('streetXRStatus').textContent=value}})
-      auto=autoMapping({models,clock:sampleTime,notice,changed:()=>{
+      auto=autoMapping({models,clock:sampleTime,notice,loopClosure:by('loopEnable').checked,changed:()=>{
         if(!session)return
-        if(map.setCorrection(auto.correction.offset,auto.correction.rotation??auto.correction.yaw)){
+        const fix=auto.correction
+        if(map.setCorrection(fix.offset,fix.rotation??fix.yaw,Boolean(fix.loop?.closures))){
           grid.clear()
           nextGrid=0
         }

@@ -20,8 +20,8 @@ export function imageResults(items,aspect){
 
 // Keep one frame in flight. The reader's 2D canvas is not overwritten while
 // busy. No XR frame or depth API is used after the synchronous capture.
-export function autoMapping({models,clock,notice,changed=()=>{}}){
-  const map=new SemanticMap()
+export function autoMapping({models,clock,notice,changed=()=>{},loopClosure=false}){
+  const map=new SemanticMap({loopClosure})
   let ready=false,closed=false,busy=false,next=0,generation=0,summaryTime
   let hints=null,lastMiss=-Infinity
   function reset(){
@@ -94,6 +94,17 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       if(fix.fusion==='imu-conflict')summary+=' · Sensör ve görüntü uyuşmadı'
       if(fix.fusion==='imu-waiting')summary+=' · Güvenilir sensör ölçümü bekleniyor'
 
+      if(fix.loop){
+        const loopText={
+          learning:'Bölge referansları öğreniliyor',tracking:'Bölge referansları bellekte',away:'Önceki bölge bellekte, dönüş bekleniyor',
+          candidate:'Eski bölge adayı: bağımsız ölçümler bekleniyor',
+          accepted:'Bölge yeniden eşleşti; güncel ölçümler kullanılıyor',
+          conflict:'Bölge eşleşmesi belirsiz; eski haritaya birleştirilmedi'
+        }[fix.loop.state]
+        if(loopText)summary+=' · '+loopText
+        if(fix.loop.places)summary+=' · '+fix.loop.places+' geçici bölge'
+        if(fix.loop.closures)summary+=' · '+fix.loop.closures+' bölge düzeltmesi · Önceki elle işaretler yeniden doğrulanmadı'
+      }
       if(fix.suspect)summary+=' · '+fix.suspect+' referansta değişim şüphesi'
       if(fix.rejected)summary+=' · '+fix.rejected+' değişmiş olabilecek referans düzeltme dışında'
       if(map.mergedCones)summary+=' · '+map.mergedCones+' yinelenen koni kutusu birleştirildi'

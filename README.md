@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.22.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.23.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,19 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.23 · Oturum içi bölgeye dönüş (deneysel loop closure)
+
+**Kamerasız deney** · **Canlı tanıma → 0.23 · Önceki bölgeye dönüş ve konum düzeltmesi**. **Dönüşe ilerle** düğmesiyle ilk dönüş karesine atlayın; sonraki iki ölçümle doğrulamayı izleyin. Aynı yer, değişmiş bir referans, görünümü farklı benzer sokak ve ayırt edilemeyen başka sokak senaryoları var. Son örnekte **yanlış eşleşme gerçekleşir**; ham konum hatası sıfırdan 105 cm'ye çıkar. Simülasyon hatanın gerçek değerini bilir, canlı sistem bilmez.
+
+**Canlı AR (varsayılan kapalı)** · Güvenli, kontrollü bir ortamda, **Deneysel sokak modelini de kullan** ve **Deneysel bölgeye dönüş düzeltmesini kullan** kutularını açıp **3B AR ile tanı** seçeneğini başlatın. Kararlı, eşzamanlı kamera/depth ve geçerli XR pozuyla çalışır. Normal 2B kamera veya farklı AR oturumları arasında bölge eşleştirmesi yapılmaz.
+
+- **Bölge arşivi** · En fazla sekiz bölge, her bölgede dört ila sekiz bağımsız giriş/mağaza referansı. Her iki sınıf, tam kutu, yeterli derinlik, ayırt edilebilir küçük görünüm özeti, 80 cm referans ayrımı ve iki boyutlu yatay açıklık gerekir. En az dört uyumlu ölçüm, 750 ms boyunca görülmeden arşiv oluşturulmaz. Bellek dolduğunda yeni bölge eklenmez. Özetler yalnız sınıf, yerel konum ve küçük sayısal görünüm özellikleridir; görüntü dosyası/GPS kaydı oluşturulmaz.
+- **Dönüş kontrolü** · Arşivden en az 3 m uzakta iki ayrı ölçümle ayrılma kanıtı, son arşivleme veya kabulden itibaren en az 20 s, eski kamera konumunun 2,5 m çevresine yaklaşma gerekir. Tüm arşiv referansları görünümle bire bir eşleşmeli, göreli geometri ve yükseklik uyumlu olmalı, aynı imzayı başka arşiv bölgesi desteklememeli. En az üç farklı ölçüm ve 500 ms doğrulama sonunda aday dönüş uygulanır. Eksik/çelişkili referans, belirsiz veya yinelenen kutu ya da ölçüm kesintisi doğrulamayı durdurur. Başarısızlık fiziksel bir yapı değişiminin kesin kanıtı değildir.
+- **Ortak harita koordinatları** · Döngü düzeltmesi yatay yön ve üç eksenli ötelemedir; v0.22'nin yerel yerçekimi ve üç eksen kontrolleri korunur. Toplam oturum dönüşümü, kabul edilmiş dönüşten sonra en çok 2 m ve 20° ile sınırlıdır; yerel adımların eski sınırları korunur. Tek dönüş adayı 18° ile sınırlıdır; 2,5 cm ve 0,2° altındaki çok küçük düzeltmeler uygulanmaz. Sapmış yolun geçmiş poz grafiği optimize edilmez. Kabulden sonra dönüşüm gerçekten değiştiyse eski otomatik görüntü işaretleri ve onay kanıtı temizlenir, güncel ölçümlerden yeniden oluşturulur. Elle eklenen eski işaretler ve kullanıcı onaylı hafıza sarayı adları değişmez; bunların yeni konuma göre doğruluğu kontrol edilmiş sayılmaz.
+- **Sınır ve mahremiyet** · Takip sıfırlanınca veya oturum kapanınca bölge arşivi ve dönüşüm silinir. Bu bir GPS, global harita, tam SLAM/poz grafiği, kalıcı nesne kimliği veya güvenli yönlendirme sistemi değildir. Benzerliğin ölçümle ayırt edilemediği yakın bir yerde yanlış dönüş düzeltmesi mümkündür; bu nedenle canlı seçenek kapalı başlar. Model ağırlıkları, ses ve titreşim değişmedi.
+
+[Sentetik dönüş karşılaştırması](tests/xr-loop23.md) gerçek telefon/geometri ölçümü veya yeni algılayıcı başarısı değildir. Özellikle ayırt edilemeyen sokak örneği güvenlik testinde bilinen başarısızlıktır; kullanıcı/sensör doğrulaması ve gerçek sahada kontrollü denemeler olmadan yönlendirme için kullanılmamalıdır.
 
 ## 0.22 · Üç eksenli dönüş ve hareket sensörü doğrulaması
 

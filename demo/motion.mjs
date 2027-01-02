@@ -146,13 +146,17 @@ export class MotionMap{
   // Automatic and manual pins share the session map frame. Existing
   // pins stay fixed; fresh poses and hits use the same rigid transform.
   // Always recalculate the last raw pose, never accumulate rotations.
-  setCorrection(offset,rotation=0){
+  setCorrection(offset,rotation=0,closedLoop=false){
+    // The larger session-local budget is explicit and only used after a
+    // verified opt-in loop closure. Legacy local corrections keep v0.22 limits.
+    const angleLimit=radians(closedLoop===true?20:10)+1e-6
+    const translationLimit=closedLoop===true?2.001:.601
     // Preserve the numeric yaw API used by earlier experiments.
-    if(typeof rotation==='number'&&(!Number.isFinite(rotation)||Math.abs(rotation)>radians(10)+1e-6))return false
+    if(typeof rotation==='number'&&(!Number.isFinite(rotation)||Math.abs(rotation)>angleLimit))return false
     const q=typeof rotation==='number'?yawQuaternion(rotation):rotation
-    if(!finite(offset,3)||Math.hypot(...offset)>.601||
+    if(!finite(offset,3)||Math.hypot(...offset)>translationLimit||
        !finite(q,4)||Math.abs(Math.hypot(...q)-1)>.00001||
-       quaternionAngle(q,yawQuaternion(0))>radians(10)+1e-6)return false
+       quaternionAngle(q,yawQuaternion(0))>angleLimit)return false
     if(quaternionAngle(q,this.#rotation)<1e-9&&offset.every((n,i)=>n===this.#translation[i]))return false
     this.#translation=Array.from(offset)
     this.#rotation=Array.from(q)

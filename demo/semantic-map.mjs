@@ -1,4 +1,4 @@
-import {LandmarkCorrection} from './landmark-correction.mjs'
+import {LoopCorrection} from './loop-correction.mjs'
 import {facadePoint} from './facade-center.mjs'
 import {coneEvidence,faceError,updateConeView} from './cone-view.mjs'
 import {partialBox,streetDuplicate,streetEvidence,streetLabel,supportsReturn,
@@ -551,7 +551,7 @@ function remembered(track){
 
 export class SemanticMap{
   #tracks=[]
-  #drift=new LandmarkCorrection()
+  #drift
   #shops=[]
   #pending=0
   #merged=0
@@ -561,6 +561,10 @@ export class SemanticMap{
   #neighbors=[]
   #clock=-Infinity
   #last=-Infinity
+
+  constructor({loopClosure=false}={}){
+    this.#drift=new LoopCorrection({enabled:loopClosure===true})
+  }
 
   #revoke(){
     for(const {marker} of this.#tracks)if(marker.repeated)setLandmarkEligibility(marker,false)
@@ -646,7 +650,7 @@ export class SemanticMap{
       return []
     }
     const {time}=snapshot
-    const stored=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
+    let stored=this.#tracks.filter(({marker:p})=>semanticLayer(p.label)!==0)
     const exclude=point=>this.#drift.isExcluded(point)
     // Rejected reference observations never steer duplicate pairing or
     // relocalisation. Their last known markers remain as uncertain memory.
@@ -654,9 +658,23 @@ export class SemanticMap{
     const raw=snapshots.get(snapshot)
     const correctedGrid=()=>({...raw,m:this.correctedPose({worldFromCamera:raw.m}).worldFromCamera})
     let grid=correctedGrid()
-    const recentShops=time-this.#last<=repeatWindow?this.#shops:[]
+    let recentShops=time-this.#last<=repeatWindow?this.#shops:[]
     let measurements=observations(grid,detections,usable(),recentShops)
-    const correction=this.#drift.update(measurements.points,time,raw.imu)
+    const correction=this.#drift.update(measurements.points,time,raw.imu,grid.m.slice(12,15))
+    if(correction.closedLoop && correction.changed){
+      // Previously projected points from the drifted leg are not a verified
+      // trajectory graph. Drop automatic display slots and stale evidence;
+      // rebuild only from current captures in the corrected frame. Manual
+      // pins and user-approved palace names belong to their separate owner.
+      this.#revoke()
+      this.#tracks=[]
+      this.#shops=[]
+      this.#jumps=[]
+      this.#neighbors=[]
+      this.#pending=0
+      stored=[]
+      recentShops=[]
+    }
     if(correction.changed){
       grid=correctedGrid()
       measurements=observations(grid,detections,usable(),recentShops)

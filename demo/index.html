@@ -228,6 +228,40 @@
       <p id="imuPermission" role="status">İsteğe bağlı. Sensör kapalıyken görsel düzeltme kullanılır.</p>
       <p class="helper" id="imuHelp">Uyumlu telefonda yalnız 3B AR tanıma oturumunda ivmeölçer ve jiroskop ölçülür. Dikey ekran yönünde, güvenli bir yerde sabit durarak kalibrasyon yap. Veriler kaydedilmez veya gönderilmez.</p>
     </div>
+    <div id="loopOption" class="imuOption">
+      <label class="check"><input id="loopEnable" type="checkbox" autocomplete="off" aria-describedby="loopHelp">Deneysel bölgeye dönüş düzeltmesini kullan</label>
+      <p id="loopHelp" class="helper">Yalnız 3B AR tanıma. En az dört sabit referansın görünüm ve geometrisini oturum içinde karşılaştırır. Sokak modelini de aç. Görüntü kaydedilmez; referans konumları ve küçük görünüm özetleri yalnız oturum belleğinde kalır, takip sıfırlanınca silinir. Eski elle işaretlenen konumlar otomatik doğrulanmaz. Aynı görünen yakın sokaklar yanlış eşleşebilir; güvenli yürüyüş için kullanma.</p>
+    </div>
+    <details id="loop23">
+      <summary>0.23 · Önceki bölgeye dönüş ve konum düzeltmesi</summary>
+      <p>Yapay rota boyunca telefonun konumu sapıyor. Dört sabit referansı olan bölgeye dönünce aynı yer, değişmiş yer ve iki farklı sokak koşulunu karşılaştır.</p>
+      <div class="tiltControls">
+        <label for="loopMode">Dönüşte görülen bölge</label>
+        <select id="loopMode">
+          <option value="same">Aynı bölge</option>
+          <option value="changed">Bir referans yer değiştirmiş</option>
+          <option value="similar">Geometrisi benzer, görünümü farklı sokak</option>
+          <option value="alias">Görünüm ve geometrisi ayırt edilemeyen başka sokak</option>
+        </select>
+        <div class="orbitActions">
+          <button id="loopPrev" disabled>Önceki adım</button>
+          <button id="loopNext" class="primary">Sonraki adım</button>
+          <button id="loopReturn">Dönüşe ilerle</button>
+        </div>
+      </div>
+      <p id="loopStatus" role="status" aria-atomic="true"></p>
+      <div class="tiltChart">
+        <div><span>Ham konum hatası</span><strong id="loopRaw">0 cm</strong><div class="tiltTrack"><div id="loopRawBar"></div></div></div>
+        <div><span>Düzeltmeden sonra</span><strong id="loopFixed">0 cm</strong><div class="tiltTrack"><div id="loopFixedBar"></div></div></div>
+      </div>
+      <dl id="loopMeasures">
+        <div><dt>Geçici bölge sayısı</dt><dd id="loopPlaces">0</dd></div>
+        <div><dt>Destekleyen referans</dt><dd id="loopSupport">0</dd></div>
+        <div><dt>Kabul edilen dönüş eşleşmesi</dt><dd id="loopAccepted">0</dd></div>
+        <div><dt>Uyuşmazlık sayısı</dt><dd id="loopConflicts">0</dd></div>
+      </dl>
+      <p class="helper">Gerçek konum bu yapay deneyde biliniyor. Kamera açılmaz. Başka bir sokağın tüm görünüm ve ölçümleri aynıysa bu yöntem farkı kesin bilemez.</p>
+    </details>
     <details id="tilt22">
       <summary>0.22 · Üç eksenli dönüş ve sensör doğrulaması</summary>
       <p id="tiltHelp">Yapay telefonun yön, eğim ve yatış hatalarını karşılaştır. Referanslardan biri yer değiştirebilir; güvenilir yerçekimi ölçümü yoksa önceki görsel yöntem devreye girer veya düzeltme bekletilir.</p>
@@ -672,7 +706,7 @@
     <p class="sub">Konum ölçümleri ve merkez tahminleri hatalı olabilir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.22.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.23.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

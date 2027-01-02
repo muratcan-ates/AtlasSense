@@ -1,0 +1,5381 @@
+{
+  "fixtureSha": "ed37de04d6c2bf636d55105fb1ccb4af05df94f7434c2ee8245b2a8a00812ed0",
+  "baseline": "eb9a7005033f7d646febe51d68b68563b6ae659e",
+  "benchmark": "Synthetic SemanticMap ingest, depth snapshots and correction; no real-world accuracy claim.",
+  "framesPerRoute": 130,
+  "periodMs": 250,
+  "firstReturnFrame": 108,
+  "departureFrame": 14,
+  "tailFrames": 6,
+  "routes": 34,
+  "counts": {
+    "routes": 34,
+    "captures": 4420
+  },
+  "byScenario": {
+    "returnDrift": {
+      "current": {
+        "closures": 2,
+        "meanTailPoseRmsCm": 0.625,
+        "meanTailYawRmsDeg": 0.035,
+        "firstClosureAfterMs": [
+          500,
+          500
+        ],
+        "tailProbeFrames": 12
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "returnStable": {
+      "current": {
+        "closures": 2,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          500,
+          500
+        ],
+        "tailProbeFrames": 12
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "wrongAppearance": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 0
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "changedGeometry": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 0
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "changedDescriptor": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 0
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "partial": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 0
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "duplicate": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 0
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "ambiguousDescriptors": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "aliasWithinGate": {
+      "current": {
+        "closures": 2,
+        "meanTailPoseRmsCm": 104.855,
+        "meanTailYawRmsDeg": 0.035,
+        "firstClosureAfterMs": [
+          500,
+          500
+        ],
+        "tailProbeFrames": 12
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "differentStreet": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 0.313,
+        "meanTailYawRmsDeg": 0.019,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "noDeparture": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "noDescriptor": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "interruptCandidate": {
+      "current": {
+        "closures": 2,
+        "meanTailPoseRmsCm": 0.704,
+        "meanTailYawRmsDeg": 0.025,
+        "firstClosureAfterMs": [
+          1250,
+          1250
+        ],
+        "tailProbeFrames": 12
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "lateCallback": {
+      "current": {
+        "closures": 2,
+        "meanTailPoseRmsCm": 0.704,
+        "meanTailYawRmsDeg": 0.025,
+        "firstClosureAfterMs": [
+          1250,
+          1250
+        ],
+        "tailProbeFrames": 12
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "resetBeforeReturn": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.987,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "beyondYaw": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.444,
+        "meanTailYawRmsDeg": 23.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 0
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.444,
+        "meanTailYawRmsDeg": 23.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 101.444,
+        "meanTailYawRmsDeg": 23.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    },
+    "beyondTranslation": {
+      "current": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 223.946,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 0
+      },
+      "disabled": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 223.946,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      },
+      "previous": {
+        "closures": 0,
+        "meanTailPoseRmsCm": 223.946,
+        "meanTailYawRmsDeg": 11.002,
+        "firstClosureAfterMs": [
+          null,
+          null
+        ],
+        "tailProbeFrames": 12
+      }
+    }
+  },
+  "rows": [
+    {
+      "split": "development",
+      "scenario": "returnDrift",
+      "current": {
+        "closures": 1,
+        "firstClosureFrame": 110,
+        "firstClosureAfterMs": 500,
+        "maxPlaces": 1,
+        "heldReturn": 2,
+        "tailPoseRmsCm": 0.793,
+        "tailYawRmsDeg": 0.051,
+        "tailProbeRmsCm": 0.436,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 95.008,
+        "maxOffsetCm": 93.406,
+        "maxYawDeg": 9.351,
+        "visibleProbeFrames": 20,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "candidate": 2,
+          "accepted": 1,
+          "tracking": 19
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 169.003,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "accepted",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 3,
+            "poseCm": 0.431,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 111,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.808,
+            "yawDeg": 0.051
+          },
+          {
+            "frame": 112,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.996,
+            "yawDeg": 0.077
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 1.084,
+            "yawDeg": 0.023
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "returnStable",
+      "current": {
+        "closures": 1,
+        "firstClosureFrame": 110,
+        "firstClosureAfterMs": 500,
+        "maxPlaces": 1,
+        "heldReturn": 2,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": 0.426,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 20,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "candidate": 2,
+          "accepted": 1,
+          "tracking": 19
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.168,
+            "yawDeg": 0.003
+          },
+          {
+            "frame": 108,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 4,
+            "poseCm": 0.171,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 109,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 4,
+            "poseCm": 0.378,
+            "yawDeg": 0.002
+          },
+          {
+            "frame": 110,
+            "loop": "accepted",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 3,
+            "poseCm": 0.284,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 111,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.31,
+            "yawDeg": 0.001
+          },
+          {
+            "frame": 112,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.3,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.417,
+            "yawDeg": 0.026
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": 0.359,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": 0.359,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "wrongAppearance",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.168,
+            "yawDeg": 0.003
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.171,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.378,
+            "yawDeg": 0.002
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.284,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.31,
+            "yawDeg": 0.001
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.3,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.417,
+            "yawDeg": 0.026
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": 0.332,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": 0.332,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "changedGeometry",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 169.003,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.99,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.25,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.559,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 93.668,
+            "yawDeg": 9.374
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "changedDescriptor",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 169.003,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.99,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.25,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.559,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 93.668,
+            "yawDeg": 9.374
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "partial",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 169.003,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.99,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.25,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.559,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 93.668,
+            "yawDeg": 9.374
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "duplicate",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 169.003,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.99,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.25,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.559,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 93.668,
+            "yawDeg": 9.374
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "ambiguousDescriptors",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "learning": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 169.003,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 2,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 94.99,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 95.25,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 95.559,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 93.668,
+            "yawDeg": 9.374
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "aliasWithinGate",
+      "current": {
+        "closures": 1,
+        "firstClosureFrame": 110,
+        "firstClosureAfterMs": 500,
+        "maxPlaces": 1,
+        "heldReturn": 2,
+        "tailPoseRmsCm": 104.496,
+        "tailYawRmsDeg": 0.049,
+        "tailProbeRmsCm": 105.062,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 104.517,
+        "maxOffsetCm": 104.515,
+        "maxYawDeg": 0.047,
+        "visibleProbeFrames": 20,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "candidate": 2,
+          "accepted": 1,
+          "tracking": 19
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.168,
+            "yawDeg": 0.003
+          },
+          {
+            "frame": 108,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.171,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 109,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.378,
+            "yawDeg": 0.002
+          },
+          {
+            "frame": 110,
+            "loop": "accepted",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 3,
+            "poseCm": 104.752,
+            "yawDeg": 0.019
+          },
+          {
+            "frame": 111,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 104.511,
+            "yawDeg": 0.048
+          },
+          {
+            "frame": 112,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 104.265,
+            "yawDeg": 0.074
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 104.25,
+            "yawDeg": 0.02
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": 0.332,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": 0.332,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "differentStreet",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 2,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": 0.376,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "away": 21,
+          "tracking": 1
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.168,
+            "yawDeg": 0.003
+          },
+          {
+            "frame": 108,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 0.171,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 109,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.378,
+            "yawDeg": 0.002
+          },
+          {
+            "frame": 110,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.284,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 111,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.31,
+            "yawDeg": 0.001
+          },
+          {
+            "frame": 112,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 0.3,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 129,
+            "loop": "away",
+            "places": 2,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.417,
+            "yawDeg": 0.026
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": 0.376,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.319,
+        "tailYawRmsDeg": 0.02,
+        "tailProbeRmsCm": 0.376,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.319,
+        "rawTailYawRmsDeg": 0.02,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "noDeparture",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "tracking": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 92.327,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 2,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 94.99,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 95.25,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 95.559,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 93.668,
+            "yawDeg": 9.374
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "noDescriptor",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "learning": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 169.003,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 2,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 94.99,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 95.25,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 95.559,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 93.668,
+            "yawDeg": 9.374
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "interruptCandidate",
+      "current": {
+        "closures": 1,
+        "firstClosureFrame": 113,
+        "firstClosureAfterMs": 1250,
+        "maxPlaces": 1,
+        "heldReturn": 4,
+        "tailPoseRmsCm": 0.8,
+        "tailYawRmsDeg": 0.032,
+        "tailProbeRmsCm": 0.204,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 95.948,
+        "maxOffsetCm": 94.348,
+        "maxYawDeg": 9.423,
+        "visibleProbeFrames": 17,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "candidate": 4,
+          "away": 1,
+          "accepted": 1,
+          "tracking": 16
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 169.003,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.99,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.25,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.559,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.803,
+            "yawDeg": 0.049
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 21,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 21,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "lateCallback",
+      "current": {
+        "closures": 1,
+        "firstClosureFrame": 113,
+        "firstClosureAfterMs": 1250,
+        "maxPlaces": 1,
+        "heldReturn": 4,
+        "tailPoseRmsCm": 0.8,
+        "tailYawRmsDeg": 0.032,
+        "tailProbeRmsCm": 0.204,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 95.948,
+        "maxOffsetCm": 94.348,
+        "maxYawDeg": 9.423,
+        "visibleProbeFrames": 17,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "candidate": 4,
+          "away": 1,
+          "accepted": 1,
+          "tracking": 16
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 169.003,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 94.99,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.25,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 95.559,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.803,
+            "yawDeg": 0.049
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 21,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 21,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "resetBeforeReturn",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 0,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": {
+          "poseErrorCm": 0,
+          "yawDeg": 0,
+          "places": 0,
+          "closures": 0
+        },
+        "states": {
+          "learning": 3,
+          "tracking": 19
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 169.003,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 95.065,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 94.959,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 94.99,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 95.25,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 95.559,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 93.668,
+            "yawDeg": 9.374
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 0,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": {
+          "poseErrorCm": 0,
+          "yawDeg": 0,
+          "places": 0,
+          "closures": 0
+        },
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 0,
+        "tailPoseRmsCm": 93.933,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 52.554,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.933,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": {
+          "poseErrorCm": 0,
+          "yawDeg": 0,
+          "places": 0,
+          "closures": 0
+        },
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "beyondYaw",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 93.633,
+        "tailYawRmsDeg": 22.998,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 93.633,
+        "rawTailYawRmsDeg": 22.998,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 277.302,
+            "yawDeg": 23.003
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 97.244,
+            "yawDeg": 23.027
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 97.263,
+            "yawDeg": 23.002
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 97.397,
+            "yawDeg": 22.973
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 97.726,
+            "yawDeg": 23.001
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 98.061,
+            "yawDeg": 23.027
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 92.638,
+            "yawDeg": 22.974
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.633,
+        "tailYawRmsDeg": 22.998,
+        "tailProbeRmsCm": 10.222,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.633,
+        "rawTailYawRmsDeg": 22.998,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 93.633,
+        "tailYawRmsDeg": 22.998,
+        "tailProbeRmsCm": 10.222,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 93.633,
+        "rawTailYawRmsDeg": 22.998,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "development",
+      "scenario": "beyondTranslation",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 224.789,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 224.789,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.361,
+            "yawDeg": 0.012
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 300.209,
+            "yawDeg": 9.403
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 226.532,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 226.353,
+            "yawDeg": 9.402
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 226.391,
+            "yawDeg": 9.373
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 226.686,
+            "yawDeg": 9.401
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 226.956,
+            "yawDeg": 9.427
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 224.523,
+            "yawDeg": 9.374
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 224.789,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 182.927,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 224.789,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 224.789,
+        "tailYawRmsDeg": 9.398,
+        "tailProbeRmsCm": 182.927,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 224.789,
+        "rawTailYawRmsDeg": 9.398,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "returnDrift",
+      "current": {
+        "closures": 1,
+        "firstClosureFrame": 110,
+        "firstClosureAfterMs": 500,
+        "maxPlaces": 1,
+        "heldReturn": 2,
+        "tailPoseRmsCm": 0.457,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.322,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 113.295,
+        "maxOffsetCm": 111.715,
+        "maxYawDeg": 12.612,
+        "visibleProbeFrames": 20,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "candidate": 2,
+          "accepted": 1,
+          "tracking": 19
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 211.8,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "accepted",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 3,
+            "poseCm": 0.288,
+            "yawDeg": 0.006
+          },
+          {
+            "frame": 111,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.54,
+            "yawDeg": 0.039
+          },
+          {
+            "frame": 112,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.621,
+            "yawDeg": 0.013
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.471,
+            "yawDeg": 0.001
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "returnStable",
+      "current": {
+        "closures": 1,
+        "firstClosureFrame": 110,
+        "firstClosureAfterMs": 500,
+        "maxPlaces": 1,
+        "heldReturn": 2,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.614,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 20,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "candidate": 2,
+          "accepted": 1,
+          "tracking": 19
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.411,
+            "yawDeg": 0.026
+          },
+          {
+            "frame": 108,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 4,
+            "poseCm": 0.404,
+            "yawDeg": 0.009
+          },
+          {
+            "frame": 109,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 4,
+            "poseCm": 0.246,
+            "yawDeg": 0.026
+          },
+          {
+            "frame": 110,
+            "loop": "accepted",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 3,
+            "poseCm": 0.321,
+            "yawDeg": 0.006
+          },
+          {
+            "frame": 111,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.316,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 112,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.325,
+            "yawDeg": 0.002
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.19,
+            "yawDeg": 0.012
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.683,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.683,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "wrongAppearance",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.411,
+            "yawDeg": 0.026
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.404,
+            "yawDeg": 0.009
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.246,
+            "yawDeg": 0.026
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.321,
+            "yawDeg": 0.006
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.316,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.325,
+            "yawDeg": 0.002
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.19,
+            "yawDeg": 0.012
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.66,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.66,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "changedGeometry",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 211.8,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.079,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.688,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.54,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 109.807,
+            "yawDeg": 12.612
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "changedDescriptor",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 211.8,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.079,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.688,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.54,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 109.807,
+            "yawDeg": 12.612
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "partial",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 211.8,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.079,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.688,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.54,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 109.807,
+            "yawDeg": 12.612
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "duplicate",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 211.8,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.079,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.688,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.54,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 109.807,
+            "yawDeg": 12.612
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "ambiguousDescriptors",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "learning": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 211.8,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 2,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 113.079,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 112.688,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 112.54,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 109.807,
+            "yawDeg": 12.612
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "aliasWithinGate",
+      "current": {
+        "closures": 1,
+        "firstClosureFrame": 110,
+        "firstClosureAfterMs": 500,
+        "maxPlaces": 1,
+        "heldReturn": 2,
+        "tailPoseRmsCm": 105.214,
+        "tailYawRmsDeg": 0.021,
+        "tailProbeRmsCm": 105.029,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 105.218,
+        "maxOffsetCm": 105.217,
+        "maxYawDeg": 0.017,
+        "visibleProbeFrames": 20,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "candidate": 2,
+          "accepted": 1,
+          "tracking": 19
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.411,
+            "yawDeg": 0.026
+          },
+          {
+            "frame": 108,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.404,
+            "yawDeg": 0.009
+          },
+          {
+            "frame": 109,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.246,
+            "yawDeg": 0.026
+          },
+          {
+            "frame": 110,
+            "loop": "accepted",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 3,
+            "poseCm": 105.284,
+            "yawDeg": 0.011
+          },
+          {
+            "frame": 111,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 105.483,
+            "yawDeg": 0.044
+          },
+          {
+            "frame": 112,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 105.379,
+            "yawDeg": 0.019
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 105.288,
+            "yawDeg": 0.005
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.66,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.66,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "differentStreet",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 2,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.815,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "away": 21,
+          "tracking": 1
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 0.411,
+            "yawDeg": 0.026
+          },
+          {
+            "frame": 108,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 0.404,
+            "yawDeg": 0.009
+          },
+          {
+            "frame": 109,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.246,
+            "yawDeg": 0.026
+          },
+          {
+            "frame": 110,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.321,
+            "yawDeg": 0.006
+          },
+          {
+            "frame": 111,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.316,
+            "yawDeg": 0.027
+          },
+          {
+            "frame": 112,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 0.325,
+            "yawDeg": 0.002
+          },
+          {
+            "frame": 129,
+            "loop": "away",
+            "places": 2,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.19,
+            "yawDeg": 0.012
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.815,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 0.306,
+        "tailYawRmsDeg": 0.019,
+        "tailProbeRmsCm": 0.815,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 0.306,
+        "rawTailYawRmsDeg": 0.019,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "noDeparture",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "tracking": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 110.35,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 2,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 113.079,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 112.688,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 112.54,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 109.807,
+            "yawDeg": 12.612
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "noDescriptor",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "learning": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 211.8,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 2,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 113.079,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 112.688,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 112.54,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 109.807,
+            "yawDeg": 12.612
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "interruptCandidate",
+      "current": {
+        "closures": 1,
+        "firstClosureFrame": 113,
+        "firstClosureAfterMs": 1250,
+        "maxPlaces": 1,
+        "heldReturn": 4,
+        "tailPoseRmsCm": 0.608,
+        "tailYawRmsDeg": 0.018,
+        "tailProbeRmsCm": 0.367,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 112.562,
+        "maxOffsetCm": 111.545,
+        "maxYawDeg": 12.605,
+        "visibleProbeFrames": 17,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "candidate": 4,
+          "away": 1,
+          "accepted": 1,
+          "tracking": 16
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 211.8,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.079,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.688,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.54,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.641,
+            "yawDeg": 0.007
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 21,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 21,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "lateCallback",
+      "current": {
+        "closures": 1,
+        "firstClosureFrame": 113,
+        "firstClosureAfterMs": 1250,
+        "maxPlaces": 1,
+        "heldReturn": 4,
+        "tailPoseRmsCm": 0.608,
+        "tailYawRmsDeg": 0.018,
+        "tailProbeRmsCm": 0.367,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 112.562,
+        "maxOffsetCm": 111.545,
+        "maxYawDeg": 12.605,
+        "visibleProbeFrames": 17,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "candidate": 4,
+          "away": 1,
+          "accepted": 1,
+          "tracking": 16
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 211.8,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.079,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.688,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "candidate",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 112.54,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 1,
+            "currentPins": 5,
+            "poseCm": 0.641,
+            "yawDeg": 0.007
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 21,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 21,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "resetBeforeReturn",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 0,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": {
+          "poseErrorCm": 0,
+          "yawDeg": 0,
+          "places": 0,
+          "closures": 0
+        },
+        "states": {
+          "learning": 3,
+          "tracking": 19
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 211.8,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 3,
+            "poseCm": 113.543,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 113.435,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "learning",
+            "places": 0,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 113.079,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 112.688,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 112.54,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 109.807,
+            "yawDeg": 12.612
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 0,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": {
+          "poseErrorCm": 0,
+          "yawDeg": 0,
+          "places": 0,
+          "closures": 0
+        },
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 0,
+        "tailPoseRmsCm": 110.04,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 59.916,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 110.04,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": {
+          "poseErrorCm": 0,
+          "yawDeg": 0,
+          "places": 0,
+          "closures": 0
+        },
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "beyondYaw",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 109.254,
+        "tailYawRmsDeg": 23.006,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 109.254,
+        "rawTailYawRmsDeg": 23.006,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 292.569,
+            "yawDeg": 23.026
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 115.086,
+            "yawDeg": 22.991
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 114.93,
+            "yawDeg": 23.026
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 114.51,
+            "yawDeg": 23.006
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 114.034,
+            "yawDeg": 22.973
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 113.783,
+            "yawDeg": 22.998
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 108.795,
+            "yawDeg": 23.012
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 109.254,
+        "tailYawRmsDeg": 23.006,
+        "tailProbeRmsCm": 42.558,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 109.254,
+        "rawTailYawRmsDeg": 23.006,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 109.254,
+        "tailYawRmsDeg": 23.006,
+        "tailProbeRmsCm": 42.558,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 109.254,
+        "rawTailYawRmsDeg": 23.006,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    },
+    {
+      "split": "alternate",
+      "scenario": "beyondTranslation",
+      "current": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 1,
+        "heldReturn": 22,
+        "tailPoseRmsCm": 223.103,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": null,
+        "tailProbeFrames": 0,
+        "rawTailPoseRmsCm": 223.103,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 0,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {
+          "conflict": 22
+        },
+        "trace": [
+          {
+            "frame": 13,
+            "loop": "tracking",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 5,
+            "poseCm": 0.258,
+            "yawDeg": 0.022
+          },
+          {
+            "frame": 86,
+            "loop": "away",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 327.017,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 108,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 226.943,
+            "yawDeg": 12.591
+          },
+          {
+            "frame": 109,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 226.743,
+            "yawDeg": 12.626
+          },
+          {
+            "frame": 110,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 226.281,
+            "yawDeg": 12.606
+          },
+          {
+            "frame": 111,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 225.871,
+            "yawDeg": 12.573
+          },
+          {
+            "frame": 112,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 225.748,
+            "yawDeg": 12.598
+          },
+          {
+            "frame": 129,
+            "loop": "conflict",
+            "places": 1,
+            "closures": 0,
+            "currentPins": 0,
+            "poseCm": 222.95,
+            "yawDeg": 12.612
+          }
+        ]
+      },
+      "disabled": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 223.103,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 169.244,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 223.103,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      },
+      "previous": {
+        "closures": 0,
+        "firstClosureFrame": null,
+        "firstClosureAfterMs": null,
+        "maxPlaces": 0,
+        "heldReturn": 1,
+        "tailPoseRmsCm": 223.103,
+        "tailYawRmsDeg": 12.606,
+        "tailProbeRmsCm": 169.244,
+        "tailProbeFrames": 6,
+        "rawTailPoseRmsCm": 223.103,
+        "rawTailYawRmsDeg": 12.606,
+        "maxPoseShiftCm": 0,
+        "maxOffsetCm": 0,
+        "maxYawDeg": 0,
+        "visibleProbeFrames": 22,
+        "duplicateSlots": 0,
+        "resetBefore": null,
+        "states": {}
+      }
+    }
+  ]
+}

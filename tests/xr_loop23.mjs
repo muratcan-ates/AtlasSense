@@ -1,0 +1,271 @@
+// Frozen deterministic replay of synthetic return routes through SemanticMap.
+// Analytic depth and labelled boxes are supplied; no real detector, image,
+// device IMU or field measurements are used. Run with a frozen v0.22 demo path.
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+
+const frames=130,periodMs=250,depart=14,reentry=108,tail=6
+const scenarios=['returnDrift','returnStable','wrongAppearance','changedGeometry',
+  'changedDescriptor','partial','duplicate','ambiguousDescriptors','aliasWithinGate',
+  'differentStreet','noDeparture','noDescriptor','interruptCandidate','lateCallback',
+  'resetBeforeReturn','beyondYaw','beyondTranslation']
+const rad=d=>d*Math.PI/180
+const deg=r=>r*180/Math.PI
+const zero=()=>[0,0,0]
+const add=(a,b)=>a.map((v,i)=>v+b[i])
+const distance=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))
+const round=x=>Number(x.toFixed(3))
+const cm=m=>round(100*m)
+const degree=x=>round(deg(x))
+const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
+const rotate=(v,h)=>[Math.cos(h)*v[0]+Math.sin(h)*v[2],v[1],-Math.sin(h)*v[0]+Math.cos(h)*v[2]]
+const ramp=(i,a,b)=>Math.max(0,Math.min(1,(i-a)/(b-a)))
+function pose(time,t,h,pitch){
+  const c=Math.cos(h),s=Math.sin(h),cp=Math.cos(pitch),sp=Math.sin(pitch)
+  return {time,worldFromCamera:[c,0,-s,0,s*sp,cp,c*sp,0,s*cp,-sp,c*cp,0,...t,1],
+    projection:[1.04,0,0,0,0,1.48,0,0,0,0,-50.05/49.95,-1,0,0,-5/49.95,0]}
+}
+function project(xyz,{worldFromCamera:m,projection:p}){
+  const [x,y,z]=xyz.map((a,i)=>a-m[12+i])
+  const ax=-(x*m[8]+y*m[9]+z*m[10])
+  return [.5+p[0]*(x*m[0]+y*m[1]+z*m[2])/(2*ax),
+    .5-p[5]*(x*m[4]+y*m[5]+z*m[6])/(2*ax),ax]
+}
+const template=[
+  {key:'west',label:'entrance',xyz:[-1.58,.87,-3.63],width:.68,height:1.44,appearance:[2,15,25,35,4,4,4]},
+  {key:'westStore',label:'storefront',xyz:[-.51,1.78,-4.43],width:.86,height:1.4,appearance:[3,55,65,75,4,4,4]},
+  {key:'eastDoor',label:'entrance',xyz:[.7,.99,-3.22],width:.65,height:1.48,appearance:[2,180,190,200,4,4,4]},
+  {key:'east',label:'storefront',xyz:[1.85,1.62,-4.17],width:.9,height:1.4,appearance:[3,240,250,260,4,4,4]},
+  {key:'probe',label:'trash can',xyz:[.08,.36,-2.58],width:.48,height:.62,appearance:[1,120,125,130,4,4,4]}
+]
+const modHue=(appearance,offset)=>appearance.map((v,i)=>i>=1&&i<=3?(v+offset+360)%360:v)
+function fixture(scenario,split,i){
+  const alt=split==='alternate',phase=alt?1.61:.22,sign=alt?-1:1,time=i*periodMs
+  const returned=i>=reentry,visible=i<depart||returned
+  // A straight outward/backward route is deliberately chosen so camera pose
+  // drift is identifiable only after a return, not through incremental anchors.
+  let travel=4.7*Math.min(ramp(i,depart,34),1-ramp(i,86,reentry))
+  if(scenario==='noDeparture')travel=0
+  const alias=['aliasWithinGate','wrongAppearance'].includes(scenario)?1.05:scenario==='differentStreet'?4.2:0
+  const aliasShift=[returned?alias*sign:0,0,0]
+  const trueT=add(aliasShift,[.12*Math.sin(i*.105+phase),1.28+.022*Math.cos(i*.17+phase),
+    travel+.10*Math.sin(i*.123+phase)])
+  const trueYaw=.035*Math.sin(i*.113+phase),truePitch=.012*Math.cos(i*.187+phase)
+  const real=pose(time,trueT,trueYaw,truePitch)
+  let yawBias=rad((alt?-12.6:9.4)*ramp(i,depart,72))
+  let translation=[(alt?-1.10:.92)*ramp(i,depart,72),.045*ramp(i,depart,72),
+    -.18*sign*ramp(i,depart,72)]
+  if(['returnStable','aliasWithinGate','differentStreet','wrongAppearance'].includes(scenario)){
+    yawBias=0;translation=zero()
+  }
+  if(scenario==='beyondYaw')yawBias=rad(23*sign*ramp(i,depart,72))
+  if(scenario==='beyondTranslation')translation=[2.25*sign*ramp(i,depart,72),.015*ramp(i,depart,72),0]
+  const jitter=[.0027*Math.sin(i*1.13+phase),.0019*Math.sin(i*1.49+phase),.0029*Math.cos(i*1.41+phase)]
+  const recorded=pose(time,add(add(rotate(trueT,yawBias),translation),jitter),
+    trueYaw+yawBias+.00048*Math.sin(i*1.64+phase),truePitch)
+  const truth=template.map(obj=>{
+    const xyz=add(obj.xyz,aliasShift)
+    if(returned&&scenario==='changedGeometry'&&obj.key==='east'){
+      xyz[0]+=.34;xyz[2]+=.13
+    }
+    let appearance=obj.appearance.slice()
+    if(scenario==='ambiguousDescriptors'&&obj.key==='eastDoor')appearance=template[0].appearance.slice()
+    if(scenario==='ambiguousDescriptors'&&obj.key==='east')appearance=template[1].appearance.slice()
+    if(returned&&scenario==='wrongAppearance'&&obj.key!=='probe')appearance=modHue(appearance,90)
+    if(returned&&scenario==='changedDescriptor'&&obj.key==='east')appearance=modHue(appearance,90)
+    return {...obj,xyz,appearance,missing:!visible||returned&&scenario==='partial'&&obj.key==='east'}
+  })
+  const detections=[],surfaces=[]
+  function box(obj,dx=0,score=.94){
+    const xyz=[...obj.xyz]
+    xyz[0]+=dx+.0022*Math.sin(i*1.29+obj.xyz[0]+phase)
+    xyz[1]+=.0025*Math.cos(i*1.47+obj.xyz[1]+phase)
+    const [u,v,z]=project(xyz,real)
+    const w=real.projection[0]*obj.width/(2*z),h=real.projection[5]*obj.height/(2*z)
+    assert.ok(u-w/2>.002&&v-h/2>.002&&u+w/2<.998&&v+h/2<.998,
+      [scenario,split,i,obj.key,u,v,z].join('/'))
+    return {label:obj.label,score,box:[u-w/2,v-h/2,w,h],
+      ...(scenario==='noDescriptor'?{}:{streetAppearance:obj.appearance})}
+  }
+  for(const obj of truth){
+    if(obj.missing)continue
+    const det=box(obj);detections.push(det)
+    surfaces.push({box:det.box,z:obj.xyz[2]})
+    if(returned&&scenario==='duplicate'&&obj.key==='east'){
+      const copy=box(obj,.055,.89)
+      detections.push(copy)
+      surfaces.push({box:copy.box,z:obj.xyz[2]})
+    }
+  }
+  if(i%2)detections.reverse()
+  const {worldFromCamera:m,projection:p}=real
+  const sensor={width:192,height:144,getDepthInMeters(u,v){
+    // Nearest parallel world-Z plane, axial depth. During the route the
+    // supplied depth sees an ideal wall but no landmarks/detector output.
+    if(!visible)return 4+.002*Math.cos(i*1.83+v*7+u*5+phase)
+    const z=Math.max(-4.82,...surfaces.filter(({box:[l,t,w,h]})=>
+      u>=l&&v>=t&&u<=l+w&&v<=t+h).map(s=>s.z))
+    const rayZ=(2*u-1)*m[2]/p[0]+(1-2*v)*m[6]/p[5]-m[10]
+    return (z-m[14])/rayZ+.0028*Math.cos(i*1.83+v*7+u*5+phase)
+  }}
+  return {truth,real,recorded,sensor,trueT,trueYaw,yawBias,translation,detections,
+    reset:scenario==='resetBeforeReturn'&&i===reentry,
+    interrupt:scenario==='interruptCandidate'&&i===reentry+2,
+    late:scenario==='lateCallback'&&i===reentry+2}
+}
+const sequences=['development','alternate'].flatMap(split=>scenarios.map(scenario=>({
+  split,scenario,sequence:Array.from({length:frames},(_,i)=>fixture(scenario,split,i))
+})))
+const digest=createHash('sha256')
+for(const {split,scenario,sequence} of sequences){
+  digest.update(JSON.stringify([split,scenario]))
+  for(const {sensor,...f} of sequence){
+    digest.update(JSON.stringify(f))
+    digest.update(JSON.stringify(Array.from({length:48*48},(_,i)=>
+      sensor.getDepthInMeters((i%48+.5)/48,(Math.floor(i/48)+.5)/48))))
+  }
+}
+const fixtureSha=digest.digest('hex')
+if(process.argv.includes('--fixture')){console.log(fixtureSha);process.exit(0)}
+assert.equal(fixtureSha,'ed37de04d6c2bf636d55105fb1ccb4af05df94f7434c2ee8245b2a8a00812ed0')
+const current=await import('../demo/semantic-map.mjs')
+const versions={current:{api:current,enabled:true},disabled:{api:current,enabled:false}}
+const baseline=process.argv.slice(2).find(x=>!x.startsWith('--'))
+if(baseline)versions.previous={api:await import(pathToFileURL(resolve(baseline,'semantic-map.mjs'))),enabled:false}
+const yaw=m=>Math.atan2(m[8],m[10])
+const rms=(a,convert)=>a.length?convert(Math.sqrt(a.reduce((x,y)=>x+y*y,0)/a.length)):null
+function replay(api,enabled,sequence,scenario){
+  const map=new api.SemanticMap({loopClosure:enabled})
+  let hints=null,previousToken=null,firstClosure=null,closureTotal=0,loopCount=0,maxPlaces=0,
+    heldReturn=0,visibleProbeFrames=0,lastProbe=null,resetBefore=null,
+    maxPoseShift=0,maxOffset=0,maxAngle=0,duplicateSlots=0
+  const tailPosition=[],tailYaw=[],tailProbe=[],tailRawPosition=[],tailRawYaw=[]
+  const states={},trace=[]
+  for(const [i,f] of sequence.entries()){
+    const {truth,real,recorded,sensor,detections,reset,interrupt,late,trueT,trueYaw}=f
+    if(reset){
+      map.clear();hints=null;loopCount=0
+      const before=map.correctedPose(recorded).worldFromCamera
+      resetBefore={poseErrorCm:cm(distance(before.slice(12,15),recorded.worldFromCamera.slice(12,15))),
+        yawDeg:degree(Math.abs(angleDiff(yaw(before),yaw(recorded.worldFromCamera)))),
+        places:map.correction.loop?.places??0,closures:map.correction.loop?.closures??0}
+      assert.deepEqual(resetBefore,{poseErrorCm:0,yawDeg:0,places:0,closures:0})
+    }
+    let updates=[]
+    if(interrupt){
+      map.interrupt(recorded.time)
+      hints=null
+    }else if(late){
+      assert.ok(previousToken)
+      // Replay the prior capture at the next instant; SemanticMap's own
+      // provenance and time gate must refuse this old callback.
+      assert.deepEqual(map.ingest(previousToken,detections,recorded.time+30),[])
+      hints=null
+    }else{
+      const token=api.snapshotDepth(recorded,sensor,hints)
+      assert.ok(token,`snapshot ${scenario}/${i}`)
+      hints=api.depthHints(token,detections.map(d=>({...d,u:d.box[0]+d.box[2]/2,v:d.box[1]+d.box[3]/2})))
+      updates=map.ingest(token,detections,recorded.time+30)
+      previousToken=token
+    }
+    const status=map.correction??{}
+    const loop=status.loop
+    const pins=map.visible(recorded.time+30)
+    const corrected=map.correctedPose(recorded)
+    assert.equal(corrected.time,recorded.time)
+    assert.deepEqual(corrected.projection,recorded.projection)
+    assert.ok(corrected.worldFromCamera.every(Number.isFinite))
+    assert.equal(pins.length,new Set(pins.map(p=>p.number)).size)
+    assert.equal(updates.length,pins.filter(p=>p.current&&p.seen===recorded.time).length)
+    assert.ok(updates.every(p=>p.seen===recorded.time))
+    const raw=recorded.worldFromCamera,m=corrected.worldFromCamera
+    const poseShift=distance(m.slice(12,15),raw.slice(12,15))
+    maxPoseShift=Math.max(maxPoseShift,poseShift)
+    maxOffset=Math.max(maxOffset,Math.hypot(...status.offset??zero()))
+    maxAngle=Math.max(maxAngle,Math.abs(angleDiff(yaw(m),yaw(raw))))
+    maxPlaces=Math.max(maxPlaces,loop?.places??0)
+    const next=loop?.closures??0
+    if(next>loopCount){
+      closureTotal+=next-loopCount
+      if(firstClosure===null)firstClosure=i
+    }
+    loopCount=next
+    if(i>=reentry){
+      if(status.blocked||loop?.state==='candidate')heldReturn++
+      if(loop)states[loop.state]=(states[loop.state]??0)+1
+      const probe=truth.find(t=>t.key==='probe')
+      const shown=pins.filter(p=>p.current&&p.label==='trash can')
+      if(shown.length>1)duplicateSlots++
+      if(shown.length){
+        visibleProbeFrames++
+        lastProbe=Math.min(...shown.map(p=>distance(p.xyz,probe.xyz)))
+      }else lastProbe=null
+      if(i>=frames-tail){
+        tailPosition.push(distance(m.slice(12,15),trueT))
+        tailYaw.push(Math.abs(angleDiff(yaw(m),trueYaw)))
+        tailRawPosition.push(distance(raw.slice(12,15),trueT))
+        tailRawYaw.push(Math.abs(angleDiff(yaw(raw),trueYaw)))
+        if(lastProbe!==null)tailProbe.push(lastProbe)
+      }
+    }
+    if([depart-1,86,reentry,reentry+1,reentry+2,reentry+3,reentry+4,frames-1].includes(i))
+      trace.push({frame:i,loop:loop?.state??null,places:loop?.places??0,closures:loop?.closures??0,
+        currentPins:pins.filter(p=>p.current).length,poseCm:cm(distance(m.slice(12,15),trueT)),
+        yawDeg:degree(Math.abs(angleDiff(yaw(m),trueYaw)))})
+  }
+  return {closures:closureTotal,firstClosureFrame:firstClosure,
+    firstClosureAfterMs:firstClosure===null?null:(firstClosure-reentry)*periodMs,
+    maxPlaces,heldReturn,tailPoseRmsCm:rms(tailPosition,cm),tailYawRmsDeg:rms(tailYaw,degree),
+    tailProbeRmsCm:rms(tailProbe,cm),tailProbeFrames:tailProbe.length,
+    rawTailPoseRmsCm:rms(tailRawPosition,cm),rawTailYawRmsDeg:rms(tailRawYaw,degree),
+    maxPoseShiftCm:cm(maxPoseShift),maxOffsetCm:cm(maxOffset),maxYawDeg:degree(maxAngle),
+    visibleProbeFrames,duplicateSlots,resetBefore,states,trace}
+}
+const rows=[]
+for(const {split,scenario,sequence} of sequences){
+  const results={}
+  for(const [name,{api,enabled}] of Object.entries(versions))results[name]=replay(api,enabled,sequence,scenario)
+  rows.push({split,scenario,...results})
+}
+if(!process.argv.includes('--explore')){
+  for(const row of rows){
+    const {scenario,current:a,disabled:b,previous:p}=row
+    if(p)assert.deepEqual(b,p,`opt-out differs from v0.22: ${row.split}/${scenario}`)
+    assert.ok(a.maxPlaces<=12)
+    assert.ok(a.maxOffsetCm<=200.1&&a.maxYawDeg<=20.1)
+    assert.equal(a.duplicateSlots,0)
+    if(['returnDrift','interruptCandidate','lateCallback'].includes(scenario)){
+      assert.equal(a.closures,1,`not relocalized ${row.split}/${scenario}`)
+      assert.ok(a.tailPoseRmsCm<3&&a.tailYawRmsDeg<.5)
+      assert.ok(a.tailProbeRmsCm!==null&&a.tailProbeRmsCm<5&&a.tailProbeFrames===tail)
+      assert.ok(a.firstClosureAfterMs>=(scenario==='returnDrift'?500:1250))
+    }else if(scenario==='returnStable'){
+      assert.ok(a.tailPoseRmsCm<3&&a.tailYawRmsDeg<.5)
+    }else if(scenario!=='aliasWithinGate'){
+      assert.equal(a.closures,0,`false loop ${row.split}/${scenario}`)
+    }
+  }
+}
+const byScenario={}
+for(const scenario of scenarios){
+  const set=rows.filter(r=>r.scenario===scenario)
+  byScenario[scenario]=Object.fromEntries(Object.keys(versions).map(name=>{
+    const results=set.map(r=>r[name])
+    return [name,{closures:results.reduce((s,r)=>s+r.closures,0),
+      meanTailPoseRmsCm:round(results.reduce((s,r)=>s+r.tailPoseRmsCm,0)/results.length),
+      meanTailYawRmsDeg:round(results.reduce((s,r)=>s+r.tailYawRmsDeg,0)/results.length),
+      firstClosureAfterMs:results.map(r=>r.firstClosureAfterMs),
+      tailProbeFrames:results.reduce((s,r)=>s+r.tailProbeFrames,0)}]
+  }))
+}
+console.log(JSON.stringify({fixtureSha,baseline:'eb9a7005033f7d646febe51d68b68563b6ae659e',
+  benchmark:'Synthetic SemanticMap ingest, depth snapshots and correction; no real-world accuracy claim.',
+  framesPerRoute:frames,periodMs,firstReturnFrame:reentry,departureFrame:depart,tailFrames:tail,
+  routes:rows.length,counts:{routes:rows.length,captures:rows.length*frames},
+  byScenario,rows:rows.map(({split,scenario,...results})=>({split,scenario,
+    ...Object.fromEntries(Object.entries(results).map(([name,r])=>{
+      const {trace,...metrics}=r
+      return [name,name==='current'?r:metrics]
+    }))}))},null,2))

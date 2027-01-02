@@ -9,12 +9,12 @@ const depth={width:96,height:72,getDepthInMeters:()=>2}
 const box=(label,score=.9)=>({label,score,box:[.4,.4,.2,.2],depth:.8})
 const bench=box('bench')
 const hold=()=>Promise.withResolvers()
-function scene(detect=()=>[bench]){
+function scene(detect=()=>[bench],loopClosure=false){
   const events=[]
   const state={time:0,events,changes:0,disposals:0}
   state.auto=autoMapping({
     models:{name:'test',open(){},detect,close(){state.disposals++}},
-    notice:s=>events.push(s),clock:()=>state.time,changed:()=>state.changes++
+    notice:s=>events.push(s),clock:()=>state.time,changed:()=>state.changes++,loopClosure
   })
   state.send=(time,info=depth,x=0,delay=20)=>{
     state.time=time+delay
@@ -403,4 +403,22 @@ test('subpixel motion of a 2.5-cell wide cone keeps fine depth available without
   const [stale]=s.auto.visible(s.time)
   assert.equal(stale.current,false)
   assert.equal(stale.seen,250)
+})
+
+
+test('loop archive diagnostics are opt-in and cleared with the camera session',async()=>{
+  const on=scene(()=>[bench],true),off=scene()
+  await on.auto.start()
+  await off.auto.start()
+  await on.send(0)
+  await off.send(0)
+  assert.equal(on.auto.correction.loop.places,0)
+  assert.match(on.events.at(-1),/Bölge referansları öğreniliyor/)
+  assert.equal(off.auto.correction.loop,undefined)
+  assert.doesNotMatch(off.events.at(-1),/Bölge referansları/)
+  on.auto.reset()
+  assert.equal(on.auto.correction.loop.closures,0)
+  assert.deepEqual(on.auto.visible(20),[])
+  await on.auto.close()
+  await off.auto.close()
 })
