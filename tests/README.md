@@ -40,6 +40,20 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.26 · Belirsizlik ağırlıklı ortak optimizasyon
+
+[36 sentetik rota ve beş modun karşılaştırması](xr-uncertainty26.md). Eski modun sayısal eşdeğerliği, gerçek ve yanlış dönüşler, karışık kalitedeki ve ortak yanlılık içeren analitik derinlik ölçümleri sınanır. Kamera, derinlik, IMU ve tespit girdileri sentetiktir. Ölçüm desteği kalibre edilmiş konum doğruluğu değildir.
+
+```sh
+node --test demo/uncertainty-graph26.test.mjs demo/landmark-uncertainty26.test.mjs demo/uncertainty-lab26.test.mjs
+base=$(mktemp -d)
+git archive 94f19394eebb612733ed9d3c663a97dd02d9581f demo | tar -x -C "$base"
+node tests/xr_uncertainty26.mjs "$base/demo" > /tmp/xr-uncertainty26.json
+python tests/uncertainty26_smoke.py
+```
+
+Tarayıcı testi `--html /path/to/AtlasSense-0.26.0.html` ile tek dosyalık pakette de çalışır. Testler gerçek telefon üzerinde doğrulama yerine geçmez. Kamera-nesne faktörlerinin kalitesi iyi görünse bile özdeş iki bölge hâlâ yanlış kapanabilir.
+
 ### 0.25 · Ortak kamera ve nesne grafiği
 
 [30 yapay rota, beş çalışma modu ve hata karşılaştırması](xr-joint25.md). Kamera/depth, IMU ve nesne tespitleri sentetiktir; gerçek telefon veya güvenli navigasyon doğrulaması değildir.

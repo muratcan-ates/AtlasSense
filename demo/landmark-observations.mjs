@@ -82,6 +82,54 @@ function sameShape(pairs,tolerance=.10){
   }
   return true
 }
+// Research weighting only: these metre-valued proxies are NOT calibrated
+// standard deviations or probabilities. Use physically meaningful capture
+// metadata when present. Absent or malformed metadata must never create a
+// more trustworthy measurement than a supported, low-spread patch.
+const MIN_SIGMA=.015,MAX_SIGMA=.12,NEAR_VIEW=.15
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
+const median=values=>{
+  const a=values.slice().sort((x,y)=>x-y),mid=Math.floor(a.length/2)
+  return a.length%2?a[mid]:(a[mid-1]+a[mid])/2
+}
+function depthNoise(quality,range){
+  if(quality==null)return .04
+  const {depth,spread,coverage,pixels,cellWidth,cellHeight}=quality
+  if(![depth,spread,coverage,pixels,cellWidth,cellHeight].every(Number.isFinite)||
+    depth<.3||depth>5||depth>range+.03||spread<0||spread>5||
+    coverage<.75||coverage>1||!Number.isInteger(pixels)||pixels<7||pixels>25||
+    cellWidth<=0||cellWidth>10||cellHeight<=0||cellHeight>10||
+    ![9,15,25].some(n=>Math.abs(pixels/n-coverage)<1e-8))return MAX_SIGMA
+  // MAD, inlier coverage and physical sampling cell size are snapshot
+  // evidence, not detector claims. None reveal a common-mode depth bias.
+  return Math.hypot(1.4826*spread,.18*Math.hypot(cellWidth,cellHeight),
+    .045*(1-coverage),.025/Math.sqrt(pixels))
+}
+function sigmaFor(pair,pairs,local,referenceYaw,previous){
+  const {a,p}=pair,range=norm(local)
+  const rangeTerm=.018+.004*range
+  const scoreTerm=.045*(1-p.score)/.28
+  const boxTerm=p.box==null?.02:.025*clamp(1-Math.min(p.box[2],p.box[3])/.12,0,1)
+  // Relative inter-landmark lengths are invariant to the proposed rigid
+  // correction. A median across neighbours is less sensitive to a single
+  // incongruent peer than assigning that same bad edge to every endpoint.
+  const differences=pairs.filter(q=>q!==pair).map(({a:b,p:q})=>
+    Math.abs(distance(a.xyz,b.xyz)-distance(p.xyz,q.xyz)))
+  const geometryTerm=.7*median(differences)
+  const base=Math.hypot(rangeTerm,scoreTerm,boxTerm,depthNoise(p.measurementQuality,range),geometryTerm)
+  // The same relative ray from almost the same viewpoint remains correlated
+  // even across a valid return. Compare against committed observations in
+  // the archive-aligned yaw frame, not moving or corrected global positions.
+  // Never rewrite previous factor weights to add a new observation.
+  const ray=yawPoint(local,referenceYaw)
+  let repeats=0
+  for(const b of previous){
+    const old=b.observations.find(o=>o.landmarkId===a.id)
+    if(old&&distance(ray,yawPoint(old.local,b.referenceYaw))<NEAR_VIEW)repeats++
+  }
+  return clamp(base*Math.sqrt(1+.5*repeats),MIN_SIGMA,MAX_SIGMA)
+}
+
 function candidateAnchors(proposal,refs,time){
   return proposal?.time===time&&proposal.support===refs.length&&
     Number.isFinite(proposal.yaw)&&Math.abs(proposal.yaw)<=18*Math.PI/180+1e-9&&
@@ -97,6 +145,11 @@ export class LandmarkObservations{
   #issued=new WeakSet()
   #last=-Infinity
   #lastCommit=-Infinity
+  #uncertaintyAware
+
+  constructor({uncertaintyAware=false}={}){
+    this.#uncertaintyAware=uncertaintyAware===true
+  }
 
   get status(){
     return Object.freeze({places:this.#places.size,
@@ -166,13 +219,26 @@ export class LandmarkObservations{
     }
     return true
   }
-  #packet(match,time,camera,yaw,segment,kind){
-    const observations=match.pairs.map(({a,p})=>Object.freeze({time,landmarkId:a.id,
+  #packet(match,time,camera,yaw,segment,kind,correctionYaw=0){
+    const referenceYaw=wrap(yaw+correctionYaw)
+    const previous=this.#uncertaintyAware?this.#committed.filter(b=>
+      b.segment===segment&&b.placeId===match.place.placeId):[]
+    const observations=match.pairs.map(pair=>{
+      const {a,p}=pair
       // No proposed world correction here. This is a relative vector in
       // the original capture's gravity-aligned yaw camera frame.
-      local:frozen(yawPoint(sub(p.xyz,camera),-yaw))}))
+      const local=frozen(yawPoint(sub(p.xyz,camera),-yaw))
+      return Object.freeze({time,landmarkId:a.id,local,...(this.#uncertaintyAware?
+        {sigma:sigmaFor(pair,match.pairs,local,referenceYaw,previous)}:{})})
+    })
+    // A candidate composed entirely of saturated (least trusted) proxies
+    // supplies no usable quality corroboration. Reject the entire return,
+    // not a convenient subset. Mixed-quality returns still face all the old
+    // appearance/geometry/route checks. This does not resolve clean aliases.
+    if(this.#uncertaintyAware&&kind==='candidate'&&observations.every(o=>o.sigma===MAX_SIGMA))return null
     const batch=Object.freeze({time,placeId:match.place.placeId,segment,kind,
-      camera:frozen(camera),yaw:wrap(yaw),observations:Object.freeze(observations)})
+      camera:frozen(camera),yaw:wrap(yaw),observations:Object.freeze(observations),
+      ...(this.#uncertaintyAware?{referenceYaw}:{})})
     if(!this.#fitsCapacity([batch]))return null
     this.#issued.add(batch)
     return batch
@@ -204,7 +270,7 @@ export class LandmarkObservations{
       distance(camera,yawPoint(camera,proposal.yaw,proposal.offset))>2.000001||
       match.pairs.some(({a,p})=>distance(a.xyz,yawPoint(p.xyz,proposal.yaw,proposal.offset))>.08||
         distance(p.xyz,yawPoint(p.xyz,proposal.yaw,proposal.offset))>2.000001))return null
-    return this.#packet(match,time,camera,yaw,segment,'candidate')
+    return this.#packet(match,time,camera,yaw,segment,'candidate',proposal.yaw)
   }
 
   commit(batch){
@@ -241,7 +307,8 @@ export class LandmarkObservations{
     }
     if(eligible.size<2||extraBatches.some(b=>!eligible.has(b.placeId)))return null
     observations.sort((a,b)=>a.time-b.time||a.landmarkId.localeCompare(b.landmarkId))
-    return Object.freeze({landmarks:Object.freeze(landmarks),observations:Object.freeze(observations)})
+    return Object.freeze({landmarks:Object.freeze(landmarks),observations:Object.freeze(observations),
+      ...(this.#uncertaintyAware?{uncertaintyAware:true}:{})})
   }
 
   // Call only after graph and route transaction acceptance. Validate

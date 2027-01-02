@@ -40,6 +40,21 @@ const unaryResidual=(p,c)=>[...sub(p.slice(0,3),c.position),wrap(p[3]-c.yaw)]
 const edgeWeight=e=>1/Math.max(.2,e.dt/750)
 const yawWeight=2.25, landmarkWeight=48
 const observationWeight=8,priorWeight=1
+// Relative solver weights, not a calibrated covariance model. Sigma is a
+// bounded local measurement-quality proxy in metres. Huber limits influence,
+// but a single excessive residual still rejects the entire solution.
+const sigmaMin=.015,sigmaMax=.12,nominalSigma=.045
+const validSigma=v=>Number.isFinite(v)&&v>=sigmaMin&&v<=sigmaMax
+const baseObservationWeight=f=>observationWeight*Math.max(.2,Math.min(2.25,(nominalSigma/f.sigma)**2))
+const huberLimit=f=>Math.max(.035,Math.min(.10,2*f.sigma))
+const effectiveWeight=(joint,f,r)=>joint.uncertaintyAware?
+  baseObservationWeight(f)*Math.min(1,huberLimit(f)/Math.max(norm(r),1e-12)):observationWeight
+function measurementCost(joint,f,r){
+  const d=norm(r)
+  if(!joint.uncertaintyAware)return observationWeight*d**2
+  const k=huberLimit(f)
+  return baseObservationWeight(f)*(d<=k?d*d:2*k*d-k*k)
+}
 const labelOK=s=>s==='entrance'||s==='storefront'
 const landmarkId=s=>typeof s==='string'&&s.length>0&&s.length<=96
 const predicted=(state,local)=>yawPoint(local,state[3],state.slice(0,3))
@@ -48,7 +63,7 @@ function jointCost(states,joint){
   let cost=0
   for(const f of joint.factors){
     const r=observationResidual(states,f,joint.positions)
-    cost+=observationWeight*norm(r)**2
+    cost+=measurementCost(joint,f,r)
   }
   for(let i=0;i<joint.defs.length;i++)
     cost+=priorWeight*norm(sub(joint.positions[i],joint.defs[i].observedPosition))**2
@@ -57,17 +72,19 @@ function jointCost(states,joint){
 const residualRMSE=(states,joint)=>Math.sqrt(joint.factors.reduce((n,f)=>
   n+norm(observationResidual(states,f,joint.positions))**2,0)/joint.factors.length)
 
-// Conditional landmark solve is exact: each static 3D node is the weighted
-// mean of the current camera predictions and a weak immutable archive prior.
-// Then optimize the 4-DOF pose chain conditional on these landmark estimates.
+// Each static 3D node is the weighted mean of the current camera predictions
+// and a weak immutable archive prior. In uncertainty mode this is a Huber
+// majorization step (IRLS), not an exact robust solve. The true objective is
+// checked for monotonic decrease, and poses are optimized conditionally.
 // This block-coordinate Gauss-Newton avoids a dense mobile Schur matrix.
 function updateLandmarks(states,joint){
   const sums=joint.defs.map(l=>l.observedPosition.map(x=>x*priorWeight))
   const weights=joint.defs.map(()=>priorWeight)
   for(const f of joint.factors){
     const p=predicted(states[f.node],f.local)
-    for(let k=0;k<3;k++)sums[f.landmark][k]+=observationWeight*p[k]
-    weights[f.landmark]+=observationWeight
+    const w=effectiveWeight(joint,f,sub(p,joint.positions[f.landmark]))
+    for(let k=0;k<3;k++)sums[f.landmark][k]+=w*p[k]
+    weights[f.landmark]+=w
   }
   return sums.map((p,i)=>p.map(x=>x/weights[i]))
 }
@@ -176,10 +193,10 @@ function step(states,edges,constraints,start,end,joint=null){
     if(i<0)continue
     const v=yawPoint(f.local,states[f.node][3]),r=observationResidual(states,f,joint.positions)
     // d R_y(theta)q / d theta = [v.z,0,-v.x].
-    const j=[1,0,0,v[2],0,1,0,0,0,0,1,-v[0]]
+    const j=[1,0,0,v[2],0,1,0,0,0,0,1,-v[0]],w=effectiveWeight(joint,f,r)
     for(let row=0;row<3;row++)for(let k=0;k<4;k++){
-      rhs[i][k]-=observationWeight*j[ix(row,k)]*r[row]
-      for(let l=0;l<4;l++)diag[i][ix(k,l)]+=observationWeight*j[ix(row,k)]*j[ix(row,l)]
+      rhs[i][k]-=w*j[ix(row,k)]*r[row]
+      for(let l=0;l<4;l++)diag[i][ix(k,l)]+=w*j[ix(row,k)]*j[ix(row,l)]
     }
   }
   for(const d of diag)for(let i=0;i<4;i++)d[ix(i,i)]+=1e-5
@@ -235,6 +252,10 @@ function optimize(nodes,edges,constraints,start,end){
 function buildJoint(input,nodes,segment,oldDefs,oldFactors,targets){
   if(!input||!Array.isArray(input.landmarks)||!Array.isArray(input.observations)||
       input.landmarks.length>LANDMARK_LIMIT||input.observations.length>OBSERVATION_LIMIT)return null
+  const uncertaintyAware=input.uncertaintyAware===true
+  // A committed segment may not silently change the weighting model or
+  // retrofit/remove uncertainty on observations already accepted.
+  if(oldFactors.some(f=>f.segment===segment&&validSigma(f.sigma)!==uncertaintyAware))return null
   const defs=new Map(oldDefs.map(l=>[l.id,l]))
   const factors=new Map(oldFactors.map(f=>[JSON.stringify([f.time,f.landmarkId]),f]))
   const supplied=new Set(),times=new Map(nodes.filter(n=>n.segment===segment).map(n=>[n.time,n.id]))
@@ -249,12 +270,14 @@ function buildJoint(input,nodes,segment,oldDefs,oldFactors,targets){
   }
   for(const f of input.observations){
     if(!f||!Number.isFinite(f.time)||!times.has(f.time)||!landmarkId(f.landmarkId)||
-      defs.get(f.landmarkId)?.segment!==segment||!finite3(f.local)||norm(f.local)>10)return null
+      defs.get(f.landmarkId)?.segment!==segment||!finite3(f.local)||norm(f.local)>10||
+      uncertaintyAware&&!validSigma(f.sigma))return null
     const key=JSON.stringify([f.time,f.landmarkId]),old=factors.get(key)
     if(old){
-      if(norm(sub(old.local,f.local))>1e-8)return null
+      if(norm(sub(old.local,f.local))>1e-8||uncertaintyAware&&old.sigma!==f.sigma)return null
     }else factors.set(key,Object.freeze({time:f.time,node:times.get(f.time),
-      landmarkId:f.landmarkId,local:frozen(f.local),segment}))
+      landmarkId:f.landmarkId,local:frozen(f.local),segment,
+      ...(uncertaintyAware?{sigma:f.sigma}:{})}))
   }
   if(defs.size>LANDMARK_LIMIT||factors.size>OBSERVATION_LIMIT)return null
   const current=[...defs.values()].filter(l=>l.segment===segment)
@@ -273,7 +296,36 @@ function buildJoint(input,nodes,segment,oldDefs,oldFactors,targets){
     if(here.length<4||new Set(here.map(f=>current[f.landmark].label)).size!==2)return null
   }
   return {defs:current,factors:currentFactors,positions:current.map(l=>Array.from(l.position)),
-    allDefs:[...defs.values()],allFactors:observations,counts,segment}
+    allDefs:[...defs.values()],allFactors:observations,counts,segment,uncertaintyAware}
+}
+
+// Conditional local evidence diagnostics, not world-coordinate covariance or
+// identity certainty. A shared pose bias or a visually identical false place
+// can yield small residuals and a high index; none authorizes navigation.
+// Support is capped when computing spread, because camera errors and
+// correlated depth errors do not disappear as repeated captures accumulate.
+function evidenceDiagnostics(states,joint){
+  const groups=joint.defs.map(()=>({n:0,sigma2:0,r2:0,w:0,w2:0}))
+  let sumSigma=0,sumW=0,sumWR2=0,downweightedObservations=0,robustDownweightedObservations=0
+  for(const f of joint.factors){
+    const r=observationResidual(states,f,joint.positions),d=norm(r),w=effectiveWeight(joint,f,r)
+    const g=groups[f.landmark]
+    g.n++;g.sigma2+=f.sigma*f.sigma;g.r2+=d*d;g.w+=w;g.w2+=w*w
+    sumSigma+=f.sigma;sumW+=w;sumWR2+=w*d*d
+    if(w<observationWeight-1e-9)downweightedObservations++
+    if(d>huberLimit(f))robustDownweightedObservations++
+  }
+  const perLandmark=groups.map(g=>{
+    const measurementSigma=Math.sqrt(g.sigma2/g.n),residualRMSE=Math.sqrt(g.r2/g.n)
+    const effectiveSupport=Math.min(g.n,g.w*g.w/g.w2)
+    const estimatedSigma=Math.hypot(sigmaMin,measurementSigma/Math.sqrt(Math.max(1,Math.min(3,effectiveSupport))),residualRMSE)
+    const confidence=Math.min(1,effectiveSupport/4)/(1+estimatedSigma/nominalSigma)
+    return Object.freeze({measurementSigma,residualRMSE,estimatedSigma,effectiveSupport,confidence})
+  })
+  const summary=Object.freeze({uncertaintyAware:true,meanSigma:sumSigma/joint.factors.length,
+    weightedResidualRMSE:Math.sqrt(sumWR2/sumW),downweightedObservations,robustDownweightedObservations,
+    minLandmarkEvidence:Math.min(...perLandmark.map(e=>e.confidence))})
+  return {perLandmark,summary}
 }
 
 function optimizeJoint(nodes,edges,constraints,start,end,joint){
@@ -304,7 +356,7 @@ function optimizeJoint(nodes,edges,constraints,start,end,joint){
     }
     if(!accepted||previous-cost<1e-9)break
   }
-  // Last exact conditional point update for the final camera solution.
+  // Last conditional point update for the final camera solution.
   joint={...joint,positions:updateLandmarks(states,joint)}
   cost=objective(states,edges,constraints,joint)
   // The original v0.24 acceptance guards still apply to joint estimates.
@@ -326,11 +378,13 @@ function optimizeJoint(nodes,edges,constraints,start,end,joint){
   if(joint.positions.some((p,i)=>!finite3(p)||norm(sub(p,joint.defs[i].observedPosition))>.35))return null
   if(joint.factors.some(f=>norm(observationResidual(states,f,joint.positions))>.10))return null
   if(!Number.isFinite(cost)||cost>initialCost+1e-9)return null
+  const evidence=joint.uncertaintyAware?evidenceDiagnostics(states,joint):null
   const refined=new Map(joint.defs.map((l,i)=>[l.id,Object.freeze({...l,position:frozen(joint.positions[i]),
-    observations:joint.counts[i]})]))
+    observations:joint.counts[i],...(evidence?{uncertainty:evidence.perLandmark[i]}:{})})]))
   const landmarks=joint.allDefs.map(l=>refined.get(l.id)??l)
   const diagnostics=Object.freeze({segment:joint.segment,landmarks:landmarks.length,
-    observations:joint.allFactors.length,initialCost,cost,initialResidualRMSE,residualRMSE:residualRMSE(states,joint)})
+    observations:joint.allFactors.length,initialCost,cost,initialResidualRMSE,residualRMSE:residualRMSE(states,joint),
+    ...(evidence?evidence.summary:{})})
   return {states,cost,initialCost,joint:{landmarks,observations:joint.allFactors,diagnostics}}
 }
 

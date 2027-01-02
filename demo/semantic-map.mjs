@@ -154,7 +154,7 @@ function patchAt({width,height,x0,y0,cols,rows},{box,u,v}){
   return {col:col-x0,row:row-y0,rx,ry}
 }
 
-function worldPoint(grid,point){
+function worldPoint(grid,point,quality=null){
   const {m,p}=grid,{u,v}=point
   let region=grid,bounds=patchAt(grid,point)
   // Refinement only solves undersampling. Never retry missing, noisy or
@@ -179,7 +179,16 @@ function worldPoint(grid,point){
   patch.sort((a,b)=>a-b)
   const z=patch[Math.floor(patch.length/2)]
   const tolerance=Math.max(.1,z*.05)
-  if(Math.abs(center-z)>tolerance || patch.filter(d=>Math.abs(d-z)<=tolerance).length<minimum)return null
+  const inliers=patch.filter(d=>Math.abs(d-z)<=tolerance)
+  if(Math.abs(center-z)>tolerance || inliers.length<minimum)return null
+  // Optional capture-only evidence: no detector depth/uncertainty metadata is
+  // trusted. The patch's dispersion is not a calibrated sensor covariance.
+  if(quality){
+    const deviations=patch.map(d=>Math.abs(d-z)).sort((a,b)=>a-b)
+    Object.assign(quality,{depth:z,spread:deviations[Math.floor(deviations.length/2)],
+      coverage:inliers.length/((2*rx+1)*(2*ry+1)),pixels:inliers.length,
+      cellWidth:2*z/(Math.abs(p[0])*region.width),cellHeight:2*z/(Math.abs(p[5])*region.height)})
+  }
 
   // WebXR depth is axial in metres. Invert the capture-time projection,
   // including asymmetric frusta, then transform along the captured -Z axis.
@@ -275,7 +284,7 @@ function uniqueMeasurements(result,prior,grid){
   return {points,merged,mergedStreet}
 }
 
-function observations(grid,detections,prior,recentShops){
+function observations(grid,detections,prior,recentShops,uncertaintyAware=false){
   const result=[]
   const clipped=[]
   for(const det of detections.slice(0,100)){
@@ -285,9 +294,11 @@ function observations(grid,detections,prior,recentShops){
     const point=fromDetection({label,score:det.score,box:det.box,depth:null},'xr',0,1)
     if(!point || typeof point.name!=='string')continue
     if(streetLabel(label) && partialBox(point.box)){clipped.push(point.name);continue}
-    const xyz=worldPoint(grid,point)
+    const quality=uncertaintyAware&&(label==='entrance'||label==='storefront')?{}:null
+    const xyz=worldPoint(grid,point,quality)
     if(!xyz)continue
     const item={xyz,label,name:point.name,score:point.score,box:point.box,layer:semanticLayer(label)}
+    if(quality)item.measurementQuality=Object.freeze(quality)
     if(label==='traffic cone'){
       const z=-cameraPoint(xyz,grid.m)[2]
       // Approximate transverse dimensions. Never used to estimate depth.
@@ -562,8 +573,11 @@ export class SemanticMap{
   #clock=-Infinity
   #last=-Infinity
 
-  constructor({loopClosure=false,poseGraph=false,jointMap=false}={}){
-    this.#drift=new LoopCorrection({enabled:loopClosure===true,poseGraph:poseGraph===true,jointMap:jointMap===true})
+  #uncertaintyAware=false
+
+  constructor({loopClosure=false,poseGraph=false,jointMap=false,uncertaintyMap=false}={}){
+    this.#uncertaintyAware=uncertaintyMap===true
+    this.#drift=new LoopCorrection({enabled:loopClosure===true,poseGraph:poseGraph===true,jointMap:jointMap===true,uncertaintyMap:this.#uncertaintyAware})
   }
 
   #revoke(){
@@ -668,7 +682,7 @@ export class SemanticMap{
     const correctedGrid=()=>({...raw,m:this.correctedPose({worldFromCamera:raw.m}).worldFromCamera})
     let grid=correctedGrid()
     let recentShops=time-this.#last<=repeatWindow?this.#shops:[]
-    let measurements=observations(grid,detections,usable(),recentShops)
+    let measurements=observations(grid,detections,usable(),recentShops,this.#uncertaintyAware)
     const correction=this.#drift.update(measurements.points,time,raw.imu,grid.m.slice(12,15),raw.m)
     if(correction.closedLoop && correction.changed){
       // Previously projected points from the drifted leg are not a verified
@@ -686,7 +700,7 @@ export class SemanticMap{
     }
     if(correction.changed){
       grid=correctedGrid()
-      measurements=observations(grid,detections,usable(),recentShops)
+      measurements=observations(grid,detections,usable(),recentShops,this.#uncertaintyAware)
     }
     const prior=usable()
     const excluded=stored.filter(t=>exclude(t.marker)&&!t.provisional).map(t=>{

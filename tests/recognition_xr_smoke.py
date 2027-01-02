@@ -271,6 +271,38 @@ def check(page):
     assert page.evaluate("localStorage.length + sessionStorage.length") == 0
 
 
+
+def check_uncertainty(page):
+    # The new option alone must enable the historical joint graph and panel,
+    # without turning a dynamic object into a structural reference.
+    page.set_default_timeout(6500)
+    page.route("**/*", serve)
+    page.route("http://localhost/live-detector.mjs",
+               lambda route: route.fulfill(body=DETECTOR, content_type="text/javascript"))
+    page.add_init_script(XR_DEVICE)
+    page.goto("http://localhost/")
+    page.click("#auto")
+    expect(page.locator("#uncertaintyEnable")).not_to_be_checked()
+    page.check("#uncertaintyEnable")
+    expect(page.locator("#jointEnable")).not_to_be_checked()
+    page.click("#autoXR")
+    page.wait_for_function("testXR.ready")
+    panel=page.locator("#xrJointPanel")
+    expect(panel).to_be_visible()
+    panel.locator("summary").click()
+    expect(page.locator("#xrJointCount")).to_contain_text("0 geçmiş sabit referans")
+    page.evaluate("testXR.step()")
+    expect(page.locator("#xrAutoStatus")).to_contain_text("rota düğümü")
+    expect(page.locator("#xrList")).to_contain_text("Yaya")
+    expect(page.locator("#xrJointList li")).to_have_count(0)
+    page.evaluate("testXR.reset()")
+    expect(page.locator("#xrJointList li")).to_have_count(0)
+    page.click("#xrExit")
+    expect(panel).to_be_hidden()
+    expect(page.locator("#xrJointList li")).to_have_count(0)
+    assert page.evaluate("localStorage.length + sessionStorage.length") == 0
+
+
 if __name__ == "__main__":
     with sync_playwright() as runner:
         browser = runner.chromium.launch(executable_path=os.getenv("CHROMIUM"),
@@ -280,6 +312,10 @@ if __name__ == "__main__":
         page.on("pageerror", lambda err: errors.append(str(err)))
         try:
             check(page)
+            page.close()
+            page=browser.new_page(viewport={"width":390,"height":844}, reduced_motion="reduce")
+            page.on("pageerror", lambda err: errors.append(str(err)))
+            check_uncertainty(page)
             assert not errors, errors
             print("WebGL camera, synthetic detections, XR depth and lifecycle checks passed.")
         finally:

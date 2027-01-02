@@ -29,11 +29,11 @@ function landmarkError(landmarks,key){
     return sum+distance(l[key],same[0].xyz)**2
   },0)/landmarks.length)
 }
-export function jointFrames(mode='same'){
-  if(!['same','single','changed','alias'].includes(mode))throw Error('Bilinmeyen rota')
-  const tracker=new LoopCorrection({jointMap:true}),frames=[]
+export function jointFrames(mode='same',{uncertaintyMap=false}={}){
+  if(!['same','single','changed','alias','mixed','saturated'].includes(mode))throw Error('Bilinmeyen rota')
+  const tracker=new LoopCorrection({jointMap:true,uncertaintyMap}),frames=[]
   for(let i=0;i<=steps.at(-1);i++){
-    const time=i*250,camera=truth(i,mode),drift=['same','changed'].includes(mode)?ramp(i,67,123):0
+    const time=i*250,camera=truth(i,mode),drift=['same','changed','mixed','saturated'].includes(mode)?ramp(i,67,123):0
     const q=yawQuaternion(4.9*Math.PI/180*drift),bias=[.65*drift,.045*drift,-.16*drift]
     const rawMatrix=rotatePose(testCamera({x:camera[0],y:camera[1],forward:-camera[2]}).worldFromCamera,q,bias)
     const fixed=tracker.correctedPose({worldFromCamera:rawMatrix}).worldFromCamera
@@ -45,8 +45,17 @@ export function jointFrames(mode='same'){
       if(mode==='changed'&&b&&i>=177&&j===2)original[0]+=.34
       const noisy=mode==='same'?original.map((v,k)=>v+
         (i<67&&k===2?.018:0)+.003*Math.sin(i*.8+j*1.6+k)):original
+      const weak=mode==='mixed'&&(j===1||j===2)&&(i>=140||i%2===0)
+      const saturated=mode==='saturated'&&i>=140
+      const mixed=mode==='mixed'?original.map((v,k)=>v+(k===2?(weak?.039:0):0)+.004*Math.sin(i*.8+j*1.6+k)):noisy
+      // Artificial metadata for this camera-free lab; production derives it
+      // synchronously from the captured depth patch, not from a detector.
+      const depth=Math.abs(mixed[2]-camera[2])
+      const quality={depth,spread:saturated?.085:weak?.035:.003,coverage:weak||saturated?.8:1,pixels:weak||saturated?20:25,
+        cellWidth:weak||saturated?.12:.06,cellHeight:weak||saturated?.12:.06}
       const look=b?p.look.map((v,k)=>k>0&&k<4?(v+75)%360:v):p.look
-      return {...p,look,score:.96,xyz:measure(noisy)}
+      return {...p,look,score:weak||saturated?.77:.96,xyz:measure(mixed),
+        ...(uncertaintyMap?{measurementQuality:Object.freeze(quality)}:{})}
     }):[]
     points=points.concat(['traffic cone','trash can','person'].map((label,j)=>({
       label,score:.94,xyz:measure([camera[0]+.3+j*.4+Math.sin(i*.12+j)*.8,.45,-2.3+camera[2]])})))

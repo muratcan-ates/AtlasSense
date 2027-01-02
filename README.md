@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.25.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.26.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,20 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.26 · Belirsizlik ağırlıklı ortak optimizasyon (deneysel)
+
+**Kamerasız deney** · **Canlı tanıma → 0.26 · Ölçüm belirsizliği ve sağlam ortak optimizasyon**. Aynı yapay rota üzerinde v0.25 ve v0.26 sonuçlarını karşılaştırın. Karışık ve tutarlı derinlik, tüm ölçümleri düşük kaliteli dönüş, değişmiş referans ve ayırt edilemeyen iki bölge örnekleri vardır. Tümü düşük kaliteli dönüş eski modda kabul edilebilirken yeni modda bekletilir; bu gerçek bir dönüşü de geciktirebilir. Yapay deneyde ölçümler ve kalite bilgisi üretilir, gerçek telefonda konum hatası bilinmez.
+
+**Canlı AR (varsayılan kapalı)** · Güvenli, kontrollü bir ortamda sokak modelini ve **Deneysel belirsizlik ağırlıklı ortak optimizasyonu kullan** seçeneğini açın. Bu seçenek v0.23–v0.25 düzeltme seçeneklerinin yerine geçer.
+
+- **Ölçüm kalitesi**: yalnız mağaza ve girişler için eşzamanlı XR derinlik görüntüsünün zaten doğrulanan 3×3–5×5 yamasından medyan mutlak sapma, geçerli tutarlı piksel sayısı/oranı ve fiziksel örnek hücresi boyutu hesaplanır; kamera mesafesi, kutu boyutu, sınıflandırma skoru ve göreli geometri ile birlikte metre cinsinden sezgisel bir ölçek oluşturulur (1,5–12 cm). Eksik metadata düşük güven alır; bozuk metadata en düşük ağırlığı alır. Algılayıcıdan gelen derinlik ya da belirsizlik iddiası kullanılmaz. Skor kalibre edilmiş olasılık değildir.
+- **Benzer görüşler**: aynı referansın arşive göre hizalanmış kamera-nesne vektörleri 15 cm içinde kaldığında yeni ölçümün belirsizliği artırılır; eski ağırlıklar değiştirilmez. Bütün dönüş ölçümleri en yüksek belirsizlik ölçeğine ulaşmışsa adayın tamamı reddedilir. Birkaç zayıf ölçümü sessizce çıkartarak dönüş doğrulanmaz.
+- **Çözüm**: 4-DOF kamera ve 3-DOF yapısal referans grafiğindeki 3B gözlemlere 4,5 cm nominal ölçeğe göre karesel ters ağırlık (0,2–2,25 katsayı aralığı), büyük artıklara Huber kaybı uygulanır. Koşullu yinelemeli ağırlıklı en küçük kareler ve poz adımları ortak maliyeti artırmamalıdır. Önceki tüm çift bölge, görünüm, hareket, değişim, oturum ve artık hata sınırları (özellikle *her* yapısal ölçüm için 10 cm) korunur. Güvenilir olmayan faktörün düşük ağırlığı bir sert kontrolü atlamaz.
+- **Göstergeler**: her optimize edilmiş yapısal referans için ölçüm belirsizliği, artık hata, etkin ölçüm desteği, yerel ölçek ve 0–100 arası bir destek göstergesi. Ölçek ve gösterge kalibre edilmiş kovaryans, doğruluk olasılığı, mutlak konum hata sınırı ya da güvenli mesafe değildir. Ortak derinlik yanlılığı veya aynı görünen iki farklı yer iyi iç tutarlılığa rağmen yanlış konum üretebilir.
+- **Üç katman ve mahremiyet**: bu sürümün göstergeleri yalnız oturum içi geçmiş yapısal referans tahminleri içindir. Koni, çöp kutusu ve insan gibi nesneler güncel ölçümlerden ayrı izlenir; elle işaretlenen noktalar/kişisel hafıza durakları otomatik değiştirilmez. Ham görüntü, konum ve belirsizlik oturumlar arasında saklanmaz. Oturum kapatılınca veya takip sıfırlanınca silinir. Ses, titreşim ve model ağırlıkları değişmedi.
+
+[36 sentetik rotanın karşılaştırması](tests/xr-uncertainty26.md) gerçek cihaz veya güvenli yönlendirme testi değildir. Temiz sapmalı rotalarda geçmiş kamera RMSE 16,910 → 16,743 cm, yapısal referans 0,489 → 0,325 cm. Farklı kalitedeki derinlikte referans hatası 2,667 → 2,923 cm arttı. 14 gerçek çift dönüş kabul, 20 olumsuz/tek dönüş bekletildi; iki çift taklit yine yanlış kabul edildi (yaklaşık 1,05 m canlı kamera hatası). Tek başına belirsizlik ağırlıklandırması benzer görünen yerlerin kimliğini doğrulamaz.
 
 ## 0.25 · Kamera ve sabit referansların ortak optimizasyonu (deneysel)
 

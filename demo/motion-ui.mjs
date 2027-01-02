@@ -146,7 +146,8 @@ export function motionUI(saveStop){
     for(const [i,l] of refs.entries()){
       let row=jointList.children[i]
       if(!row){row=document.createElement('li');jointList.append(row)}
-      const value=(l.label==='entrance'?'Bina girişi':'Mağaza')+' · '+coords(l.position)+' m · '+l.observations+' ölçüm'+(l.uncertain?' · Değişim şüphesi':'')
+      const quality=l.uncertainty?' · Ölçüm destek göstergesi '+Math.round(100*l.uncertainty.confidence)+'/100 · Belirsizlik ölçeği '+Math.round(100*l.uncertainty.estimatedSigma)+' cm (hata sınırı değil)':''
+      const value=(l.label==='entrance'?'Bina girişi':'Mağaza')+' · '+coords(l.position)+' m · '+l.observations+' ölçüm'+(l.uncertain?' · Değişim şüphesi':'')+quality
       if(row.textContent!==value)row.textContent=value
     }
     while(jointList.children.length>refs.length)jointList.lastChild.remove()
@@ -373,7 +374,7 @@ export function motionUI(saveStop){
     recovering=false
     sessionKey=Date.now().toString(36)
     by(restoreFocus).disabled=true
-    jointPanel.hidden=!(recognize&&by('jointEnable').checked)
+    jointPanel.hidden=!(recognize&&(by('jointEnable').checked||by('uncertaintyEnable').checked))
     jointPanel.open=false
     jointList.replaceChildren()
     by('xrJointCount').textContent=''
@@ -385,7 +386,7 @@ export function motionUI(saveStop){
       const models=localModels({progress:notice,street:by('streetLive').checked,
         streetMode:by('streetLiveMode').value,
         streetStatus:value=>{by('streetXRStatus').textContent=value}})
-      auto=autoMapping({models,clock:sampleTime,notice,loopClosure:by('loopEnable').checked,poseGraph:by('graphEnable').checked,jointMap:by('jointEnable').checked,changed:()=>{
+      auto=autoMapping({models,clock:sampleTime,notice,loopClosure:by('loopEnable').checked,poseGraph:by('graphEnable').checked,jointMap:by('jointEnable').checked,uncertaintyMap:by('uncertaintyEnable').checked,changed:()=>{
         if(!session)return
         const fix=auto.correction
         if(map.setCorrection(fix.offset,fix.rotation??fix.yaw,Boolean(fix.loop?.closures))){
