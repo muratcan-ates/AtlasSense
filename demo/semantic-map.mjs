@@ -125,7 +125,16 @@ export function snapshotDepth(sample,depthInfo,hints=null){
       }
     }
     const token=Object.freeze({time})
-    snapshots.set(token,{...base,m,p,tiles})
+    // Bind sensor evidence to the same captured pose/depth, never borrow
+    // a later IMU event after the asynchronous detector finishes.
+    const supplied=sample.imu
+    const up=supplied?.up
+    const imu=up?.length===3&&Array.from(up).every(Number.isFinite)&&
+      Math.abs(Math.hypot(...up)-1)<.01&&(supplied.time===undefined||supplied.time===time)&&
+      (supplied.sensorTime===undefined||Number.isFinite(supplied.sensorTime)&&
+        supplied.sensorTime<=time&&time-supplied.sensorTime<=100)?
+      Object.freeze({up:Object.freeze(Array.from(up)),time}):supplied==null?null:Object.freeze({})
+    snapshots.set(token,{...base,m,p,tiles,imu})
     return token
   }catch{
     // Even a partial read is unusable if the provider invalidates this frame.
@@ -647,7 +656,7 @@ export class SemanticMap{
     let grid=correctedGrid()
     const recentShops=time-this.#last<=repeatWindow?this.#shops:[]
     let measurements=observations(grid,detections,usable(),recentShops)
-    const correction=this.#drift.update(measurements.points,time)
+    const correction=this.#drift.update(measurements.points,time,raw.imu)
     if(correction.changed){
       grid=correctedGrid()
       measurements=observations(grid,detections,usable(),recentShops)

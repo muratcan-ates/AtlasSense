@@ -6,6 +6,7 @@ import {clipReview} from './clip-review.mjs'
 import {StreetTemporal} from './street-temporal.mjs'
 import {imageResults} from './live-pipeline.mjs'
 import {bindTurnLab} from './turn-lab21.mjs'
+import {bindTiltLab} from './tilt-lab22.mjs'
 import {bindDriftLab} from './drift-lab20.mjs'
 import {bindStreetWalk} from './street-walk19.mjs'
 import {bindConeOrbit} from './cone-orbit18.mjs'
@@ -22,7 +23,7 @@ const noCamera='Kamera açılamadı. HTTPS veya localhost üzerinden açıp izni
 
 export function recognitionUI(startXR,inspectFrame){
   const clearClip=clipReview()
-  const turn=bindTurnLab()
+  const turn=bindTurnLab(),tilt=bindTiltLab()
   const drift=bindDriftLab()
   const walk=bindStreetWalk()
   const orbit=bindConeOrbit()
@@ -147,6 +148,8 @@ export function recognitionUI(startXR,inspectFrame){
   }
   function controls(state){
     turn.reset(state)
+    tilt.reset(state)
+    hide('imuOption',state)
     drift.reset(state)
     walk.reset(state)
     orbit.reset(state)

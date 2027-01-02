@@ -482,3 +482,19 @@ body.immersive>:is(.skip,header,main,footer){visibility:hidden}
   .turnDevice,.turnRawHeading,.turnFixedHeading,.turnRef rect,.turnRef.shifted rect,.turnPrevious>rect,.turnPrevious>line{fill:Canvas;stroke:CanvasText}
   .turnRef text{fill:CanvasText}
 }
+
+/* Sensor opt-in and quantitative, camera-free 3-axis replay. */
+.imuOption{margin-top:16px;display:grid;gap:8px;justify-items:start}
+.imuOption p{margin:0}
+#tilt22 .tiltControls{display:grid;gap:8px;margin-top:12px;max-width:460px}
+#tilt22 .tiltChart{display:grid;gap:14px;margin:18px 0}
+.tiltChart>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.tiltChart strong{font-variant-numeric:tabular-nums}
+.tiltTrack{grid-column:1/-1;background:var(--line);height:12px;border-radius:6px;overflow:hidden}
+.tiltTrack>div{height:100%;max-width:100%;border-radius:6px;background:#f0bf83}
+#tiltFixedBar{background:#87e3bb}
+#tiltMeasures{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}
+#tiltMeasures div{border:1px solid var(--line);border-radius:10px;padding:10px}
+#tiltMeasures dt{color:var(--mute);font-size:.9rem}
+#tiltMeasures dd{margin:5px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
+#xrImuStatus{font-size:.9rem}

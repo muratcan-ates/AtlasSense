@@ -293,3 +293,94 @@ test('multi mode can learn a newly arriving different-class reference when previ
   biasScan(tr,radians(-2),[.05,0,0],2750,refs)
   assertAligned(tr,radians(-2),[.05,0,0],refs)
 })
+
+import {normalizeQuaternion,quaternionAngle,quaternionConjugate,
+  rotatePoint,rotatePose} from './rigid-transform.mjs'
+
+const fullBias=normalizeQuaternion([.5*Math.sin(radians(2.8)),.5*Math.sin(radians(-3.1)),
+  .5*Math.sin(radians(2.2)),1])
+const fullShift=[.07,-.035,.04]
+function fullScan(tr,t,q=fullBias,shift=fullShift,refs=wideFixtures,evidence=true){
+  const pts=refs.map(p=>({...p,xyz:rotatePoint(rotatePoint(p.xyz,q,shift),
+    tr.status.rotation,tr.status.offset)}))
+  const imu=evidence===true?{up:rotatePoint([0,1,0],q),time:t}:evidence
+  return tr.update(pts,t,imu)
+}
+function alignedFull(tr,refs,q=fullBias,shift=fullShift){
+  for(const p of refs){
+    const xyz=rotatePoint(rotatePoint(p.xyz,q,shift),tr.status.rotation,tr.status.offset)
+    assert.ok(Math.hypot(...xyz.map((v,i)=>v-p.xyz[i]))<.002,JSON.stringify(xyz))
+  }
+}
+test('fused gravity and noncollinear reference observations correct all three axes over two confirmed captures',()=>{
+  for(const refs of [wideFixtures,wideFixtures.slice(0,3)]){
+    const tr=train(refs)
+    assert.equal(fullScan(tr,1250).hold,true)
+    assert.equal(tr.status.fusion,'imu')
+    assert.deepEqual(tr.status.rotation,[0,0,0,1])
+    assert.equal(fullScan(tr,1500).changed,true)
+    assert.ok(quaternionAngle(tr.status.rotation)<=radians(3)+1e-9)
+    for(let t=1750;t<=2250;t+=250)fullScan(tr,t)
+    alignedFull(tr,refs)
+    assert.ok(quaternionAngle(tr.status.rotation,quaternionConjugate(fullBias))<1e-7)
+    assert.ok(Math.abs(tr.status.pitch)>radians(1)&&Math.abs(tr.status.roll)>radians(1)&&Math.abs(tr.status.yaw)>radians(1))
+    assert.ok(Object.isFrozen(tr.status.rotation))
+    const raw={time:2250,...testCamera({x:.3,y:.6,forward:.4,roll:4,pitch:-2,yaw:10})}
+    const got=tr.correctedPose(raw)
+    const want=rotatePose(raw.worldFromCamera,tr.status.rotation,tr.status.offset)
+    want.forEach((v,i)=>near(got.worldFromCamera[i],v))
+    assert.equal(got.projection,raw.projection)
+    assert.equal(got.time,raw.time)
+  }
+})
+test('full transform survives a temporarily absent inertial sample and clears on reset; stale or contradictory gravity cannot alter it',()=>{
+  const tr=train(wideFixtures),q=fullBias
+  for(let t=1250;t<=2000;t+=250)fullScan(tr,t)
+  alignedFull(tr,wideFixtures)
+  const rotation=tr.status.rotation,offset=tr.status.offset
+  assert.equal(fullScan(tr,2250,q,fullShift,wideFixtures,null).hold,true)
+  assert.equal(tr.status.fusion,'imu-waiting')
+  assert.equal(fullScan(tr,2500,q,fullShift,wideFixtures,{up:[0,1,0],time:2200}).hold,true)
+  assert.equal(tr.status.fusion,'imu-conflict')
+  assert.equal(fullScan(tr,2750,q,fullShift,wideFixtures,{up:[0,1,0],time:2750}).hold,true)
+  assert.equal(tr.status.fusion,'imu-conflict')
+  assert.equal(tr.status.rotation,rotation)
+  assert.equal(tr.status.offset,offset)
+  assert.equal(fullScan(tr,3000).hold,false)
+  tr.clear()
+  assert.deepEqual(tr.status.rotation,[0,0,0,1])
+  assert.equal(tr.status.fusion,'visual')
+})
+test('full inlier geometry must be conditioned; two or nearly collinear anchors cannot grant rotation',()=>{
+  const refs=wideFixtures.slice(0,3).map((p,i)=>({...p,xyz:[i*1.2-1.2,.9,-4]}))
+  for(const set of [wideFixtures.slice(0,2),refs]){
+    const tr=train(set)
+    for(let t=1250;t<=2250;t+=250)assert.equal(fullScan(tr,t,fullBias,fullShift,set).hold,true)
+    assert.deepEqual(tr.status.rotation,[0,0,0,1])
+    assert.deepEqual(tr.status.offset,[0,0,0])
+  }
+})
+test('full fusion excludes changed fourth reference with 3 corroborators but cannot guess which of 3 total moved',()=>{
+  const changed=wideFixtures.map((p,i)=>i===3?{...p,xyz:[p.xyz[0]+.21,p.xyz[1],p.xyz[2]-.11]}:p)
+  const tr=train(wideFixtures)
+  for(let t=1250;t<=2250;t+=250)fullScan(tr,t,fullBias,fullShift,changed)
+  alignedFull(tr,wideFixtures.slice(0,3))
+  assert.equal(tr.status.rejected,1)
+  assert.equal(tr.isExcluded(wideFixtures[3]),true)
+  assert.equal(tr.isExcluded(changed[3]),true)
+  assert.equal(tr.isExcluded(wideFixtures[1]),false)
+  const three=wideFixtures.slice(0,3),tr3=train(three)
+  const moved=three.map((p,i)=>i===2?{...p,xyz:[p.xyz[0]+.2,p.xyz[1],p.xyz[2]-.18]}:p)
+  for(let t=1250;t<=2250;t+=250)assert.equal(fullScan(tr3,t,fullBias,fullShift,moved).hold,true)
+  assert.equal(tr3.status.rejected,0)
+  assert.deepEqual(tr3.status.rotation,[0,0,0,1])
+})
+test('single inconsistent inertial-visual frame cannot move the map or authorize a stale candidate',()=>{
+  const tr=train(wideFixtures)
+  assert.equal(fullScan(tr,1250).hold,true)
+  assert.equal(fullScan(tr,1500,fullBias,fullShift,wideFixtures,{up:[0,1,0],time:1500}).hold,true)
+  assert.deepEqual(tr.status.rotation,[0,0,0,1])
+  assert.equal(fullScan(tr,1750).hold,true)
+  assert.equal(tr.status.rotation[3],1)
+  assert.equal(fullScan(tr,2000).changed,true)
+})

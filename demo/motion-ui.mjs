@@ -5,6 +5,7 @@ import {autoMapping,layerNames} from './live-pipeline.mjs'
 import {localModels} from './live-models.mjs'
 import {xrSession} from './xr-session.mjs'
 import {tiers} from './space.mjs'
+import {ImuEvidence} from './imu-evidence.mjs'
 
 const by=id=>document.getElementById(id)
 const fmt=n=>n.toFixed(2).replace('.',',').replace(/0$/,'')
@@ -100,7 +101,40 @@ function rehearsal(){
 export function motionUI(saveStop){
   const sim=rehearsal()
   const overlay=by('xrOverlay'),pin=by('xrPin'),type=by('xrLabel'),keep=by('xrKeep')
-  const map=new MotionMap(),grid=new DepthGrid()
+  const map=new MotionMap(),grid=new DepthGrid(),imu=new ImuEvidence()
+  let motionEnabled=false,imuActive=false,imuFresh=false,permissionPending=false
+  const opt=by('imuEnable'),optStatus=by('imuPermission')
+  const motionText=()=>{
+    const status=imu.state
+    const text={
+      ready:'Hareket sensörü · Yerçekimi ölçümü hazır.',
+      orientation:'Hareket sensörü · Telefonu dikey ekran yönüne getir.',
+      calibrating:'Hareket sensörü · Sabit dur, telefonu hafifçe eğ ve tekrar sabit tut.',
+      waiting:'Hareket sensörü · Durağan ve eşzamanlı ölçüm bekleniyor.'
+    }[status]??'Hareket sensörü · Ölçüm yok; görsel referanslar kullanılıyor.'
+    if(by('xrImuStatus').textContent!==text)by('xrImuStatus').textContent=text
+  }
+  opt.onclick=async()=>{
+    if(session||permissionPending)return
+    if(motionEnabled){
+      motionEnabled=false
+      imu.stop()
+      opt.textContent='Hareket sensörü izni ver'
+      opt.setAttribute('aria-pressed','false')
+      optStatus.textContent='Hareket sensörü kapalı. Görsel düzeltme kullanılacak.'
+      return
+    }
+    permissionPending=true
+    opt.disabled=true
+    optStatus.textContent='Hareket sensörü izni bekleniyor…'
+    try{motionEnabled=await imu.authorize(window)}
+    catch{motionEnabled=false}
+    finally{permissionPending=false;opt.disabled=false}
+    opt.setAttribute('aria-pressed',String(motionEnabled))
+    opt.textContent=motionEnabled?'Hareket sensörünü kapat':'Hareket sensörü izni ver'
+    optStatus.textContent=motionEnabled?'İzin hazır. Sensör yalnız tanıma AR oturumu sırasında okunacak.':
+      'Hareket sensörü izni veya desteği yok. Görsel düzeltme kullanılacak.'
+  }
   const say=message=>{by('xrNotice').textContent=message}
   let auto,restoreFocus,nextGrid=0
   let session, lastFrame, lastText, watchdog, sessionKey, recovering=false
@@ -122,12 +156,19 @@ export function motionUI(saveStop){
     keep.checked=false
     by('xrLocus').hidden=labels[+type.value].layer!==2
   }
+  function correctionBlocked(){
+    const fix=auto?.correction
+    // A capture already in flight must not leave an approval enabled as
+    // soon as trustworthy gravity disappears after a tilt correction.
+    return Boolean(fix?.blocked || imuActive&&!imuFresh&&fix&&
+      Math.abs(fix.pitch??0)+Math.abs(fix.roll??0)>1e-9)
+  }
   function paint(force=false){
     const stale=lastFrame!==undefined && performance.now()-lastFrame>200
     const pose=stale?null:map.pose,manual=stale?[]:map.pins
     const estimated=auto && pose?auto.visible(sampleTime()):[]
     const pins=overlayPins(manual,estimated)
-    const target=pose&&!auto?.correction.blocked?map.target:null
+    const target=pose&&!correctionBlocked()?map.target:null
     const depthPoints=pose?Array.from(grid.surface(map.time)):[]
     const surface=!pose?[]:depthPoints.length?depthPoints:Array.from(map.surface())
     drawView(by('xrView'),pose,pins,null,{surface,target})
@@ -160,7 +201,7 @@ export function motionUI(saveStop){
       const s=p.number+'. '+p.name+layer+estimate+match+' · '+meters(d.distance)+' · '+bearing(d)+' · '+(old?'Son görülen konum':where(d))
       if(!row.firstChild)row.append(document.createElement('span'))
       if(row.firstChild.textContent!==s)row.firstChild.textContent=s
-      const canSave=!auto?.correction.blocked && !p.referenceChanged && p.current && p.repeated && d.screen && sampleTime()-p.seen<=1200 && !map.full
+      const canSave=!correctionBlocked() && !p.referenceChanged && p.current && p.repeated && d.screen && sampleTime()-p.seen<=1200 && !map.full
       let button=row.querySelector('button')
       // Recycled numbers are not identities. Only reuse the control for the
       // exact frozen position object belonging to this same candidate track.
@@ -182,7 +223,7 @@ export function motionUI(saveStop){
   function confirmCandidate(anchor){
     const now=sampleTime()
     const latest=auto?.visible(now).find(p=>p.xyz===anchor)
-    if(auto?.correction.blocked || map.confirmLandmark(latest,now)!=='added'){
+    if(correctionBlocked() || map.confirmLandmark(latest,now)!=='added'){
       say('Aday artık doğrulanamıyor. Hedefi yeniden görüntüle.')
       return
     }
@@ -199,6 +240,9 @@ export function motionUI(saveStop){
     grid.clear()
     nextGrid=0
     auto?.reset()
+    imu.reset()
+    imuFresh=false
+    if(imuActive)motionText()
     lastFrame=undefined
     latestTime=-Infinity
     keep.checked=false
@@ -216,6 +260,8 @@ export function motionUI(saveStop){
       grid.clear()
       nextGrid=0
       auto?.reset()
+      imu.reset()
+      imuFresh=false
       keep.checked=false
       say('Konum değişimi doğrulanamadı. Harita sıfırlandı.')
     }else if(first){
@@ -226,11 +272,15 @@ export function motionUI(saveStop){
       grid.integrate(sample.time,map.pose.worldFromCamera,sample.projection,depth)
       nextGrid=sample.time+100
     }
-    auto?.capture(sample,depth,canvas)
-    paint(first || state==='reset')
+    const wasBlocked=correctionBlocked()
+    const evidence=imuActive?imu.sample(sample):null
+    imuFresh=Boolean(evidence)
+    if(imuActive)motionText()
+    auto?.capture(evidence?{...sample,imu:evidence}:sample,depth,canvas)
+    paint(first || state==='reset' || wasBlocked!==correctionBlocked())
   }
   pin.onclick=()=>{
-    if(!session || pin.disabled || auto?.correction.blocked || lastFrame===undefined)return
+    if(!session || pin.disabled || correctionBlocked() || lastFrame===undefined)return
     const result=map.pin(Number(type.value),sampleTime())
     if(result!=='added'){
       say(result==='duplicate'?'Bu konumda aynı işaret zaten var.':
@@ -249,7 +299,7 @@ export function motionUI(saveStop){
     paint(true)
   }
   by('xrCheck').onclick=()=>{
-    const check=auto?.correction.blocked?null:map.compareLastStop(sampleTime())
+    const check=correctionBlocked()?null:map.compareLastStop(sampleTime())
     if(!check){say('Yeni ölçüm bekleniyor.');return}
     const {stop,meters:gap}=check
     say(stop.number+'. '+stop.name+' · İki işaret arası '+gap.toFixed(2).replace('.',',')+' m. İlk işaret korundu.')
@@ -265,6 +315,11 @@ export function motionUI(saveStop){
   }
   function finish(message){
     session=null
+    imu.stop()
+    imuActive=false
+    imuFresh=false
+    by('xrImuStatus').hidden=true
+    by('xrImuStatus').textContent=''
     auto?.close()
     auto=null
     nextGrid=0
@@ -291,7 +346,7 @@ export function motionUI(saveStop){
   overlay.addEventListener('beforexrselect',e=>e.preventDefault())
   by('xrStart').onclick=()=>start(false)
   async function start(recognize){
-    if(session)return
+    if(session||permissionPending)return
     restoreFocus=recognize?'autoXR':'xrStart'
     sim.pause()
     type.value='0';type.onchange()
@@ -299,6 +354,7 @@ export function motionUI(saveStop){
     sessionKey=Date.now().toString(36)
     by(restoreFocus).disabled=true
     by('xrAutoStatus').hidden=!recognize
+    by('xrImuStatus').hidden=true
     if(recognize){
       const notice=value=>{by('xrAutoStatus').textContent=value}
       by('streetLive').disabled=by('streetLiveMode').disabled=true
@@ -307,7 +363,7 @@ export function motionUI(saveStop){
         streetStatus:value=>{by('streetXRStatus').textContent=value}})
       auto=autoMapping({models,clock:sampleTime,notice,changed:()=>{
         if(!session)return
-        if(map.setCorrection(auto.correction.offset,auto.correction.yaw)){
+        if(map.setCorrection(auto.correction.offset,auto.correction.rotation??auto.correction.yaw)){
           grid.clear()
           nextGrid=0
         }
@@ -324,6 +380,11 @@ export function motionUI(saveStop){
     try{
       await current.start()
       if(session!==current)return
+      if(recognize&&motionEnabled){
+        try{imuActive=imu.start(window)}catch{imuActive=false}
+        by('xrImuStatus').hidden=false
+        motionText()
+      }
       auto?.start()
       if(lastFrame===undefined)say('Takip bekleniyor. Telefonu yavaşça hareket ettir.')
       by('xrExit').focus({preventScroll:true})

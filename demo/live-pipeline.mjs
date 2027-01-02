@@ -86,8 +86,14 @@ export function autoMapping({models,clock,notice,changed=()=>{}}){
       else if(fix.state==='waiting'&&(fix.blocked||fix.support||fix.offset.some(Boolean)||fix.yaw))
         summary+=' · '+fix.support+' referans · Düzeltme bekleniyor'
       else if(fix.state==='corrected'&&fix.offset.some(Boolean))
-        summary+=' · '+fix.support+' referans · '+(fix.yaw?'Yerel öteleme bileşeni ':'Konum sapması düzeltme tahmini ')+Math.round(Math.hypot(...fix.offset)*100)+' cm'
+        summary+=' · '+fix.support+' referans · '+(fix.yaw||fix.pitch||fix.roll?'Yerel öteleme bileşeni ':'Konum sapması düzeltme tahmini ')+Math.round(Math.hypot(...fix.offset)*100)+' cm'
       if(fix.yaw)summary+=' · Yatay yön düzeltme tahmini '+(fix.yaw*180/Math.PI).toFixed(1).replace('.',',')+'°'
+      const angleLabel=value=>(value*180/Math.PI).toFixed(1).replace('.',',')+'°'
+      if(fix.pitch||fix.roll)summary+=' · Eğim '+angleLabel(fix.pitch)+' · Yatış '+angleLabel(fix.roll)
+      if(fix.fusion==='imu')summary+=fix.state==='corrected'?' · Yerçekimi doğrulamalı 3B dönüş':' · Yerçekimi ölçümü var, referans doğrulaması bekleniyor'
+      if(fix.fusion==='imu-conflict')summary+=' · Sensör ve görüntü uyuşmadı'
+      if(fix.fusion==='imu-waiting')summary+=' · Güvenilir sensör ölçümü bekleniyor'
+
       if(fix.suspect)summary+=' · '+fix.suspect+' referansta değişim şüphesi'
       if(fix.rejected)summary+=' · '+fix.rejected+' değişmiş olabilecek referans düzeltme dışında'
       if(map.mergedCones)summary+=' · '+map.mergedCones+' yinelenen koni kutusu birleştirildi'

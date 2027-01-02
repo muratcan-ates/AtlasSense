@@ -19,15 +19,19 @@ XR_DEVICE = """
     ready:false, captures:[], released:false, ended:false,
     reset(){local.dispatchEvent(new Event('reset'))},
     release(){this.resume();this.resume=null},
-    step({x=0,depth=2,ms=250,hit=false,yaw=0}={}){
+    step({x=0,depth=2,ms=250,hit=false,yaw=0,pitch=0,roll=0}={}){
       const cb=tick
       tick=null
-      const c=Math.cos(yaw),s=Math.sin(yaw)
-      const m=new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, x,0,0,1])
+      const c=Math.cos(yaw),s=Math.sin(yaw),p=Math.cos(pitch),q=Math.sin(pitch)
+      const r=Math.cos(roll),t=Math.sin(roll)
+      const m=new Float32Array([c*r+s*q*t,p*t,-s*r+c*q*t,0,
+        -c*t+s*q*r,p*r,s*t+c*q*r,0,s*p,-q,c*p,0,x,0,0,1])
       const projectionMatrix=new Float32Array([2,0,0,0, 0,1,0,0, 0,0,-1.002,-1, 0,0,-.1,0])
       const view={transform:{matrix:m},projectionMatrix,camera:{width:640,height:1280}}
       let active=true
-      cb(clock+=ms,{
+      clock+=ms
+      device.beforeFrame?.(clock)
+      cb(clock,{
         getViewerPose(space){return space===local?{views:[view]}:null},
         getDepthInformation(current){
           if(current!==view || depth===null)return null

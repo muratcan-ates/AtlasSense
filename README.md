@@ -2,7 +2,7 @@
 
 AtlasSense, görme engelli ve az gören kişilerle birlikte denenmek üzere geliştirilen bir çevre haritası ve hafıza sarayı prototipidir. Kadranın merkezinde kullanıcı vardır. Yakındaki nesneler merkeze yakın görünür. Nesnenin katmanı, ne kadar süreyle hatırlanacağını belirler.
 
-**Tarayıcı araştırma sürümü 0.21.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
+**Tarayıcı araştırma sürümü 0.22.0.** Sabit durarak veya masa başında deneyin. Radarın boş görünmesi yolun açık olduğunu göstermez. Bu sürüm yönlendirme, engelden kaçınma veya güvenli geçiş kararı için kullanılmamalıdır. Ses, titreşim ve saat entegrasyonu yoktur.
 
 ## İlk deneme
 
@@ -21,6 +21,19 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 5. **Hafıza sarayı** bölümünde durakları sıralayın. Sırayla veya tersten çalışırken ipucuna bakıp durağı tahmin edin. Yanıtı açarak kontrol edin.
 
 **İki yakın nesneyi deneyin.** Kamera açmadan **Canlı tanıma → İki koniyi adım adım izle** yolunu izleyin. **Sonraki adım** ile telefonu soldan sağa kaydırın. Üçüncü adımda 36 cm aralıklı iki koni ayrı numaralar alır. Beşinci adımda sağdaki koni algılanmaz. Altıncı adımda aynı numarayla geri döner. Bu örnek hazır kutuları ve yapay derinliği gerçek takip koduyla işler.
+
+## 0.22 · Üç eksenli dönüş ve hareket sensörü doğrulaması
+
+**Kamerasız deney** · **Canlı tanıma → 0.22 · Üç eksenli dönüş ve sensör doğrulaması** bölümünde uyumlu, eksik ve çelişkili yerçekimi ölçümlerini karşılaştırın. 24 adımlık örnekte bir giriş de yer değiştirir. Üretimde kullanılan düzeltme çekirdeği yapay referansları işler.
+
+**İsteğe bağlı canlı sensör** · Uyumlu telefonda, güvenli bir yerde sabit durun. Dikey doğal ekran yönünü kullanın. Canlı tanıma ekranında **Hareket sensörü izni ver** düğmesine basın, ardından **3B AR ile tanı** seçeneğini başlatın. Telefonu önce sabit tutun, daha sonra bulunduğunuz yerde kontrollü şekilde farklı bir açıya eğip yeniden sabit tutun. Kalibrasyon sensör gövde eksenlerini XR kamera pozuna karşı iki farklı duruşta denetler. Sensör/izin yoksa normal görsel yöntem çalışmaya devam eder.
+
+- İvmeölçerin durağan yerçekimi vektörü kullanılır. Jiroskop ve doğrusal ivme ölçümleri hareketli/güvenilmez örnekleri ayırır. Jiroskop hızları veya ivmeölçer değerleri konum ve yönelim üretmek için entegre edilmez. Zamanı, yönü veya bileşenleri doğrulanamayan ölçüm kullanılmaz. Durağanlık için en az 250 ms, en fazla 100 ms örnek aralığı/yaşı gerekir. Yatay doğal ekran, eksik bileşenler ve belirsiz cihaz/kamera eksenleri desteklenmez.
+- En az üç bağımsız, iki farklı sınıftan ve yeterli üçgen açıklığına sahip üç boyutlu referansla uygun katı dönüşüm (kuaterniyon) hesaplanır. Çoğunluk referans ve ölçülen yerçekimi uyuşursa iki ardışık ölçümden sonra yön, eğim ve yatış düzeltmesi uygulanır. Üç eksenli dönüş toplam 10°, adım 3° ile, öteleme 60 cm ve adım 15 cm ile sınırlıdır.
+- Görsel konumlar, XR kamera matrisi, radar ve yeni derinlik isabetleri aynı dönüşümü kullanır. Durağan yerçekimi olmasa 0.21 görsel düzeltmesi kullanılabilir; bir üç eksenli eğim düzeltmesi uygulanmışsa sensör kesintisinde son düzeltme tutulur ve yeni konumlar bekletilir. Uyuşmayan referans ancak önceki geometrik çoğunluk kurallarıyla karantinaya alınır.
+- Sensör verileri sadece tanıma AR oturumu sırasında cihazda okunur; kaydedilmez, gönderilmez ve oturum kapatıldığında silinir. WebXR kendi görsel-ataletsel poz kestirimini yapabilir; bu ek yöntem yerel semantik referans düzeltmesi olarak çalışır.
+
+[Teknik deneyler](tests/xr-tilt22.md) gerçek telefon ölçümü değildir. Hızlı hareket sırasında sensör kanıtı kaybolabilir. Tüm referansların birlikte hareket etmesi, özellikle yatay düzlemde, kamera sapmasından ayırt edilemeyebilir. Yatay yön ve yerçekimi aynı dünya referansına göre mutlak poz/konum garantisi vermez. Bu sürüm navigasyon veya yürüyüş güvenliği için kullanılmamalıdır.
 
 ## 0.21 · Yatay yön sapması ve değişen referanslar
 

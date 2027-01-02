@@ -223,6 +223,40 @@
     </div>
     <p id="autoStatus" role="status">Örnek ölçümler gösteriliyor. Kamera kapalı, model çalışmıyor.</p>
     <p id="autoConsent">Başlatınca model dosyaları indirilir. Görüntü cihazda işlenir. Normal kamera göreli derinlik tahmini yapar. AR için ek kamera izni ve uyumlu derinlik verisi gerekir.</p>
+    <div id="imuOption" class="imuOption">
+      <button id="imuEnable" aria-pressed="false" aria-describedby="imuHelp">Hareket sensörü izni ver</button>
+      <p id="imuPermission" role="status">İsteğe bağlı. Sensör kapalıyken görsel düzeltme kullanılır.</p>
+      <p class="helper" id="imuHelp">Uyumlu telefonda yalnız 3B AR tanıma oturumunda ivmeölçer ve jiroskop ölçülür. Dikey ekran yönünde, güvenli bir yerde sabit durarak kalibrasyon yap. Veriler kaydedilmez veya gönderilmez.</p>
+    </div>
+    <details id="tilt22">
+      <summary>0.22 · Üç eksenli dönüş ve sensör doğrulaması</summary>
+      <p id="tiltHelp">Yapay telefonun yön, eğim ve yatış hatalarını karşılaştır. Referanslardan biri yer değiştirebilir; güvenilir yerçekimi ölçümü yoksa önceki görsel yöntem devreye girer veya düzeltme bekletilir.</p>
+      <div class="tiltControls">
+        <label for="tiltMode">Ölçüm durumu</label>
+        <select id="tiltMode">
+          <option value="valid">Yerçekimi ölçümü uyumlu</option>
+          <option value="missing">Hareket sensörü yok</option>
+          <option value="conflict">Yerçekimi ölçümü çelişkili</option>
+        </select>
+        <div class="orbitActions">
+          <button id="tiltPrev" disabled>Önceki adım</button>
+          <button id="tiltNext" class="primary">Sonraki adım</button>
+        </div>
+      </div>
+      <p id="tiltStatus" role="status" aria-atomic="true"></p>
+      <div class="tiltChart">
+        <div><span>Ham yönelim hatası</span><strong id="tiltRaw">0,0°</strong><div class="tiltTrack"><div id="tiltRawBar"></div></div></div>
+        <div><span>Düzeltmeden sonra</span><strong id="tiltFixed">0,0°</strong><div class="tiltTrack"><div id="tiltFixedBar"></div></div></div>
+      </div>
+      <dl id="tiltMeasures">
+        <div><dt>Yön düzeltmesi</dt><dd id="tiltYaw">0,0°</dd></div>
+        <div><dt>Eğim düzeltmesi</dt><dd id="tiltPitch">0,0°</dd></div>
+        <div><dt>Yatış düzeltmesi</dt><dd id="tiltRoll">0,0°</dd></div>
+        <div><dt>Destekleyen referans</dt><dd id="tiltSupport">0</dd></div>
+        <div><dt>Karantinaya alınan referans</dt><dd id="tiltRejected">0</dd></div>
+      </dl>
+      <p class="helper">Bu deneyde gerçek yönelim önceden bilinir. Gerçek telefon verisi, kamera veya model kullanılmaz.</p>
+    </details>
     <details id="turn21">
       <summary>0.21 · Dönüş sapması ve değişen referanslar</summary>
       <p id="turnHelp">Yapay telefonun yatay yönü zamanla sapıyor. C girişi daha sonra yer değiştiriyor. Dört ve üç referansla düzeltmenin nasıl değiştiğini karşılaştır.</p>
@@ -619,6 +653,7 @@
     <div class="between"><strong>AtlasSense · Canlı 3B</strong><button id="xrExit">AR’yi kapat</button></div>
     <p id="xrNotice" role="status">Konum bekleniyor…</p>
     <p id="xrAutoStatus" hidden></p>
+    <p id="xrImuStatus" role="status" hidden></p>
     <p class="streetStatus" id="streetXRStatus" role="status"></p>
     <div class="xrStrip">
       <canvas id="xrRadar" aria-hidden="true"></canvas>
@@ -637,7 +672,7 @@
     <p class="sub">Konum ölçümleri ve merkez tahminleri hatalı olabilir. Yürürken kullanma.</p>
   </div>
 </div>
-<footer>AtlasSense · 0.21.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
+<footer>AtlasSense · 0.22.0 · <a href="https://github.com/muratcan-ates/AtlasSense">GitHub</a> · Kod MIT · <a href="https://github.com/muratcan-ates/AtlasSense/tree/main/ml">Model kartı ve lisanslar</a></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

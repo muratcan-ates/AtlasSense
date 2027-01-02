@@ -40,6 +40,25 @@ Beşinci test, sokak modelinin isteğe bağlı yüklenmesini, arıza durumunda t
 
 Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests -p 'test_*.py'` komutu, veri bölümlerini, kutu dönüşümlerini, eşleştirme kurallarını, sentetik veri üretimini ve tarayıcı ile PyTorch arasındaki 5.120 çıkışın sayısal uyumunu denetler. Bu testlerde internet veya eğitim fotoğrafı gerekmez.
 
+### 0.22 · Üç eksenli dönüş ve hareket sensörü
+
+[Karşılaştırma raporu](xr-tilt22.md) sabit sentetik kamera/depth ve sensör girdileriyle önceki sürümü karşılaştırır. Sensör örnekleri gerçek telefon verisi değildir.
+
+```sh
+node --test demo/rigid-transform.test.mjs demo/landmark-correction.test.mjs demo/imu-evidence.test.mjs demo/tilt-lab22.test.mjs
+base=$(mktemp -d)
+git archive 4105be433122246f604c0471f300907eb2714c08 demo | tar -x -C "$base"
+node tests/xr_tilt22.mjs "$base/demo"
+python tests/imu_fusion_xr_smoke.py
+python tests/tilt22_smoke.py
+python scripts/build_demo.py /tmp/AtlasSense-0.22.0.html
+python tests/tilt22_smoke.py --html /tmp/AtlasSense-0.22.0.html
+```
+
+- Sahte DeviceMotion olayları ve WebGL kamera cihazıyla izin öncesi/sensör oturumu sonrası dinleyicilerin açık olmadığını, iki durağan duruşla kalibrasyonu, kamera poz hatası sırasında yeni işaretlerin aynı koordinat sisteminde kalmasını ve sensör kesintisinde onayın beklemesini kontrol edin.
+- Eksik, geciken, dönen, doğrusal ivmelenen, farklı ekran yönündeki veya eksenleri uyuşmayan sensör örneklerini sınayın. Gerçek telefon için izin ve eksen kalibrasyonu ayrıca ölçülmelidir.
+- Eğim düzeltmesi kullanılabiliyor olsa da yürürken kullanılmamalıdır. Sistem kayıp ölçümde yolun açık olduğunu kanıtlamaz.
+
 ### 0.21 · Yatay yön ve değişen referanslar
 
 [Karşılaştırma ve kapsam](xr-turn21.md) 18 senaryoyu iki farklı sentetik dizide inceler. Girdi kutuları ve derinlik bilgisi hazırdır; gerçek model veya telefon gerekli değildir.
@@ -47,8 +66,10 @@ Eğitim bağımlılıkları kurulduğunda `python -m unittest discover -s tests 
 ```sh
 node --test demo/landmark-correction.test.mjs demo/yaw-transform.test.mjs demo/turn-lab21.test.mjs
 base=$(mktemp -d)
+v21=$(mktemp -d)
 git archive 973efdd85a3308d407eb1b41dfc3631926e9468a demo | tar -x -C "$base"
-node tests/xr_turn21.mjs "$base/demo"
+git archive 4105be433122246f604c0471f300907eb2714c08 demo tests/xr_turn21.mjs | tar -x -C "$v21"
+node "$v21/tests/xr_turn21.mjs" "$base/demo"
 python tests/yaw_correction_xr_smoke.py
 python tests/turn21_smoke.py
 python scripts/build_demo.py /tmp/AtlasSense-0.21.0.html

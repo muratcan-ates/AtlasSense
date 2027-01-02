@@ -1,4 +1,4 @@
-import {yawPoint,yawPose} from './yaw-transform.mjs'
+import {rotatePoint,rotatePose,yawQuaternion,quaternionAngle} from './rigid-transform.mjs'
 // Native WebXR coordinates, metres. Right-handed, camera looks down -Z.
 // Matrices are column-major. Never mix these coordinates with sample/photograph XYZ.
 const finite=(v,n)=>v?.length===n && Array.from(v).every(Number.isFinite)
@@ -117,7 +117,7 @@ export class MotionMap{
   #pose=null
   #rawPose=null
   #translation=[0,0,0]
-  #yaw=0
+  #rotation=yawQuaternion(0)
   #samples=[]
   #cells=new Map()
   #pins=[]
@@ -136,7 +136,7 @@ export class MotionMap{
     this.#pose=null
     this.#rawPose=null
     this.#translation=[0,0,0]
-    this.#yaw=0
+    this.#rotation=yawQuaternion(0)
     this.#time=-Infinity
     this.#pins=[]
     this.#samples=[]
@@ -146,14 +146,18 @@ export class MotionMap{
   // Automatic and manual pins share the session map frame. Existing
   // pins stay fixed; fresh poses and hits use the same rigid transform.
   // Always recalculate the last raw pose, never accumulate rotations.
-  setCorrection(offset,yaw=0){
+  setCorrection(offset,rotation=0){
+    // Preserve the numeric yaw API used by earlier experiments.
+    if(typeof rotation==='number'&&(!Number.isFinite(rotation)||Math.abs(rotation)>radians(10)+1e-6))return false
+    const q=typeof rotation==='number'?yawQuaternion(rotation):rotation
     if(!finite(offset,3)||Math.hypot(...offset)>.601||
-       !Number.isFinite(yaw)||Math.abs(yaw)>radians(10)+1e-6)return false
-    if(yaw===this.#yaw&&offset.every((n,i)=>n===this.#translation[i]))return false
+       !finite(q,4)||Math.abs(Math.hypot(...q)-1)>.00001||
+       quaternionAngle(q,yawQuaternion(0))>radians(10)+1e-6)return false
+    if(quaternionAngle(q,this.#rotation)<1e-9&&offset.every((n,i)=>n===this.#translation[i]))return false
     this.#translation=Array.from(offset)
-    this.#yaw=yaw
+    this.#rotation=Array.from(q)
     if(this.#rawPose){
-      this.#pose={...this.#pose,worldFromCamera:yawPose(this.#rawPose,yaw,this.#translation)}
+      this.#pose={...this.#pose,worldFromCamera:rotatePose(this.#rawPose,this.#rotation,this.#translation)}
     }
     this.#samples=[]
     this.#cells.clear()
@@ -171,7 +175,7 @@ export class MotionMap{
       const dt=time-this.#time
       const prior=this.#pose.worldFromCamera
       // Reject implausible jumps or stale gaps rather than moving the old map.
-      if(dt>750 || distance(yawPoint(Array.from(m).slice(12,15),this.#yaw,this.#translation),
+      if(dt>750 || distance(rotatePoint(Array.from(m).slice(12,15),this.#rotation,this.#translation),
                             prior.slice(12,15))>.35+.004*dt){
         this.clear()
         reset=true
@@ -179,8 +183,8 @@ export class MotionMap{
     }
     this.#time=time
     this.#rawPose=Array.from(m)
-    const corrected=yawPose(this.#rawPose,this.#yaw,this.#translation)
-    if(finite(hit,3))hit=yawPoint(hit,this.#yaw,this.#translation)
+    const corrected=rotatePose(this.#rawPose,this.#rotation,this.#translation)
+    if(finite(hit,3))hit=rotatePoint(hit,this.#rotation,this.#translation)
     this.#pose={worldFromCamera:corrected,projection:Array.from(projection)}
     this.#pins=this.#pins.filter(p=>time-p.created<life[p.layer])
     for(const [key,cell] of this.#cells){
