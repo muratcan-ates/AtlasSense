@@ -7,13 +7,16 @@ from browser_smoke import serve
 
 def check(page, html):
     requests=[]
-    def route(req):
-        requests.append(req.request.url)
-        if html:
-            req.abort()
-        else:
-            serve(req)
-    page.route("**/*",route)
+    page.on("request",lambda req:requests.append(req.url))
+    page.add_init_script("""window.cameraRequests=0
+      if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=async()=>{
+        window.cameraRequests++;throw Error('Camera must stay closed')
+      }""")
+    if html:
+        # Block network, not the local file navigation itself.
+        page.route("http*://**/*",lambda route:route.abort())
+    else:
+        page.route("**/*",serve)
     page.goto(Path(html).resolve().as_uri() if html else "http://localhost/")
     page.click("#auto")
     page.locator("#tilt22 summary").click()
@@ -31,7 +34,8 @@ def check(page, html):
         expect(page.locator("#tiltStatus")).to_contain_text("bekletiliyor")
         expect(page.locator("#tiltRejected")).to_have_text("0")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    assert not [r for r in requests if r.startswith(("http:","https:")) and not r.startswith("http://localhost/")]
+    assert not [r for r in requests if r.startswith(("http:","https:")) and (html or not r.startswith("http://localhost/"))]
+    assert page.evaluate("cameraRequests")==0
     assert page.evaluate("localStorage.length + sessionStorage.length")==0
 
 if __name__=="__main__":
